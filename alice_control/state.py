@@ -374,3 +374,11 @@ def extract_deezer_cover(data: Any, title: str, artist: str) -> str | None:
             score = int(candidate_title == wanted_title) * 2 + int(candidate_artist == wanted_artist)
             ranked.append((score, image))
     return max(ranked, default=(0, None))[1]
+
+
+def is_allowed_cover_host(host: str) -> bool:
+    """Allow only known HTTPS image CDNs used by supported music catalogs."""
+    host = str(host or "").lower().rstrip(".")
+    return any(host.endswith("." + domain) for domain in (
+        "yandex.net", "yandex.ru", "mzstatic.com", "dzcdn.net",
+    ))
