@@ -475,3 +475,9 @@ button:not(:disabled), .station-row { transition-property: transform,box-shadow,
 
 .button.danger { color: #ffdce3; border-color: #b94d664d; background: linear-gradient(135deg,#a92f4933,#71243626); }
 .button.danger:hover { border-color: #e16c826e; background: linear-gradient(135deg,#b83b563d,#7b263a35); }
+
+/* Keep model menu above neighboring quick-command cards instead of clipping it. */
+.device-surface { position: relative; z-index: 3; overflow: visible; }
+.model-picker { z-index: 12; }
+.model-picker-menu { z-index: 30; }
+#speakerCanvas { display: block; }
