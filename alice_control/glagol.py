@@ -11,7 +11,7 @@ from typing import Any, Callable
 
 import aiohttp
 
-from .state import extract_state
+from .state import extract_search_cover, extract_state
 
 
 class GlagolClient:
@@ -19,6 +19,7 @@ class GlagolClient:
         self._token_provider = token_provider
         self._token_cache: dict[str, tuple[float, str]] = {}
         self._cache_lock = threading.Lock()
+        self._cover_cache: dict[str, tuple[float, str | None]] = {}
 
     async def _token(self, session: aiohttp.ClientSession, device: dict[str, Any]) -> str:
         key = str(device.get("device_id") or device["ip"])
@@ -87,6 +88,42 @@ class GlagolClient:
                     elif message.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR):
                         break
                 return "Команда отправлена; станция не прислала текстовый ответ."
+
+    async def resolve_track_cover(self, title: str, artist: str = "") -> str | None:
+        """Fallback to public Yandex Music search when station firmware omits artwork."""
+        query = f"{title} {artist}".strip()
+        if not title.strip():
+            return None
+        key = query.casefold()
+        now = time.monotonic()
+        with self._cache_lock:
+            cached = self._cover_cache.get(key)
+            if cached and cached[0] > now:
+                return cached[1]
+        timeout = aiohttp.ClientTimeout(total=5)
+        cover = None
+        try:
+            async with aiohttp.ClientSession(timeout=timeout, headers={
+                "User-Agent": "AliceControl/0.9",
+                "Accept": "application/json",
+                "Referer": "https://music.yandex.ru/",
+            }) as session:
+                async with session.get(
+                    "https://api.music.yandex.net/search",
+                    params={"text": query, "type": "track", "page": 0, "nocorrect": "true"},
+                ) as response:
+                    response.raise_for_status()
+                    payload = await response.json(content_type=None)
+                    cover = extract_search_cover(payload, title, artist)
+        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+            cover = None
+        with self._cache_lock:
+            self._cover_cache[key] = (time.monotonic() + (600 if cover else 60), cover)
+            if len(self._cover_cache) > 128:
+                oldest = sorted(self._cover_cache.items(), key=lambda item: item[1][0])[:32]
+                for old_key, _ in oldest:
+                    self._cover_cache.pop(old_key, None)
+        return cover
 
     async def read_state(self, device: dict[str, Any]) -> dict[str, Any] | None:
         timeout = aiohttp.ClientTimeout(total=8)
