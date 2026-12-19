@@ -1,0 +1,468 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.IO;
+using System.IO.Compression;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+namespace AliceControlSetup
+{
+    internal static class Program
+    {
+        [STAThread]
+        private static void Main(string[] args)
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Application.Run(new SetupForm(args));
+        }
+    }
+
+    internal sealed class SetupForm : Form
+    {
+        private readonly string[] args;
+        private string installDirectory;
+        private readonly Label installPathLabel;
+        private readonly bool updateMode;
+        private readonly int waitPid;
+        private readonly Label status;
+        private readonly Label progressLabel;
+        private readonly ProgressTrack progress;
+        private readonly CheckBox desktopShortcut;
+        private readonly FlatButton actionButton;
+        private bool completed;
+        private bool installing;
+        private bool createDesktopShortcut;
+
+        private static readonly Color Ink = Color.FromArgb(17, 14, 23);
+        private static readonly Color Surface = Color.FromArgb(27, 21, 36);
+        private static readonly Color Lavender = Color.FromArgb(207, 174, 245);
+        private static readonly Color TextColor = Color.FromArgb(246, 240, 251);
+        private static readonly Color Muted = Color.FromArgb(164, 151, 177);
+
+        [DllImport("user32.dll")]
+        private static extern bool ReleaseCapture();
+        [DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr handle, int message, int wParam, int lParam);
+        [DllImport("gdi32.dll")]
+        private static extern IntPtr CreateRoundRectRgn(int left, int top, int right, int bottom, int width, int height);
+
+        public SetupForm(string[] arguments)
+        {
+            args = arguments ?? new string[0];
+            updateMode = HasArgument("--update");
+            waitPid = ReadIntArgument("--wait-pid");
+            string requestedPath = ReadArgument("--install-dir");
+            installDirectory = String.IsNullOrWhiteSpace(requestedPath)
+                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Alice Control")
+                : Path.GetFullPath(requestedPath);
+
+            Text = "Alice Control — установка";
+            StartPosition = FormStartPosition.CenterScreen;
+            FormBorderStyle = FormBorderStyle.None;
+            ClientSize = new Size(620, 438);
+            BackColor = Ink;
+            ForeColor = TextColor;
+            Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
+            DoubleBuffered = true;
+            Region = Region.FromHrgn(CreateRoundRectRgn(0, 0, Width + 1, Height + 1, 24, 24));
+
+            Panel header = new Panel();
+            header.SetBounds(0, 0, 620, 70);
+            header.BackColor = Color.FromArgb(24, 19, 32);
+            header.MouseDown += DragWindow;
+            Controls.Add(header);
+
+            Label mark = new Label();
+            mark.Text = "A";
+            mark.Font = new Font("Segoe UI Semibold", 15F, FontStyle.Bold);
+            mark.ForeColor = TextColor;
+            mark.TextAlign = ContentAlignment.MiddleCenter;
+            mark.BackColor = Color.FromArgb(119, 72, 162);
+            mark.SetBounds(25, 18, 35, 35);
+            mark.MouseDown += DragWindow;
+            header.Controls.Add(mark);
+
+            Label brand = new Label();
+            brand.Text = "ALICE CONTROL";
+            brand.Font = new Font("Segoe UI Semibold", 10F, FontStyle.Bold);
+            brand.ForeColor = TextColor;
+            brand.SetBounds(73, 21, 165, 18);
+            brand.MouseDown += DragWindow;
+            header.Controls.Add(brand);
+
+            Label beta = new Label();
+            beta.Text = "БЕТА";
+            beta.AutoSize = true;
+            beta.Font = new Font("Segoe UI Semibold", 7.5F, FontStyle.Bold);
+            beta.ForeColor = Lavender;
+            beta.BackColor = Color.FromArgb(53, 38, 67);
+            beta.Padding = new Padding(7, 4, 7, 4);
+            beta.SetBounds(238, 22, 46, 22);
+            header.Controls.Add(beta);
+
+            Label close = new Label();
+            close.Text = "×";
+            close.Font = new Font("Segoe UI", 18F, FontStyle.Regular);
+            close.ForeColor = Muted;
+            close.TextAlign = ContentAlignment.MiddleCenter;
+            close.SetBounds(570, 13, 36, 36);
+            close.Cursor = Cursors.Hand;
+            close.Click += delegate { Close(); };
+            header.Controls.Add(close);
+
+            Label eyebrow = MakeLabel("УСТАНОВКА ПРИЛОЖЕНИЯ", 29, 94, 280, 17, 8F, Color.FromArgb(163, 139, 184), true);
+            Controls.Add(eyebrow);
+            Label title = MakeLabel(updateMode ? "Alice Control обновится" : "Знакомься с Alice Control", 27, 117, 550, 38, 22F, TextColor, true);
+            Controls.Add(title);
+            Label description = MakeLabel("Управляй Яндекс Станцией: музыка, громкость и быстрые команды — в одном спокойном интерфейсе.", 29, 160, 552, 41, 9.5F, Muted, false);
+            description.MaximumSize = new Size(552, 44);
+            Controls.Add(description);
+
+            Panel releaseCard = new Panel();
+            releaseCard.SetBounds(28, 218, 564, 66);
+            releaseCard.BackColor = Surface;
+            Controls.Add(releaseCard);
+            Label releaseTitle = MakeLabel("Alice Control · 0.9.0 Beta 6", 15, 13, 280, 18, 10F, TextColor, true);
+            releaseCard.Controls.Add(releaseTitle);
+            Label releaseDescription = MakeLabel("Подключение, оформление и управление станцией на твоём компьютере.", 15, 35, 520, 17, 8.5F, Muted, false);
+            releaseCard.Controls.Add(releaseDescription);
+
+            Label destinationTitle = MakeLabel("ПАПКА УСТАНОВКИ", 29, 303, 190, 14, 7.5F, Color.FromArgb(152, 136, 168), true);
+            Controls.Add(destinationTitle);
+            installPathLabel = MakeLabel(installDirectory, 29, 321, 445, 22, 9F, Color.FromArgb(220, 207, 231), false);
+            installPathLabel.AutoEllipsis = true;
+            Controls.Add(installPathLabel);
+            FlatButton browseButton = new FlatButton("Обзор…", false);
+            browseButton.SetBounds(485, 314, 107, 34);
+            browseButton.Click += BrowseInstallDirectory;
+            browseButton.Enabled = !updateMode;
+            Controls.Add(browseButton);
+
+            desktopShortcut = new CheckBox();
+            desktopShortcut.Text = "Создать ярлык на рабочем столе";
+            desktopShortcut.ForeColor = Muted;
+            desktopShortcut.BackColor = Color.Transparent;
+            desktopShortcut.Font = new Font("Segoe UI", 8.5F);
+            desktopShortcut.SetBounds(29, 352, 275, 22);
+            desktopShortcut.Checked = updateMode && File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Alice Control.lnk"));
+            Controls.Add(desktopShortcut);
+
+            status = MakeLabel("Готово к установке", 29, 386, 320, 17, 8.5F, Muted, false);
+            Controls.Add(status);
+            progressLabel = MakeLabel("", 380, 386, 212, 17, 8F, Muted, false);
+            progressLabel.TextAlign = ContentAlignment.MiddleRight;
+            Controls.Add(progressLabel);
+            progress = new ProgressTrack();
+            progress.SetBounds(29, 407, 562, 4);
+            Controls.Add(progress);
+
+            FlatButton cancelButton = new FlatButton("Закрыть", false);
+            cancelButton.SetBounds(365, 344, 98, 36);
+            cancelButton.Click += delegate { Close(); };
+            Controls.Add(cancelButton);
+
+            actionButton = new FlatButton(updateMode ? "Обновить" : "Установить", true);
+            actionButton.SetBounds(473, 344, 119, 36);
+            actionButton.Click += StartInstall;
+            Controls.Add(actionButton);
+        }
+
+        private Label MakeLabel(string value, int x, int y, int width, int height, float size, Color color, bool semibold)
+        {
+            Label label = new Label();
+            label.Text = value;
+            label.SetBounds(x, y, width, height);
+            label.ForeColor = color;
+            label.BackColor = Color.Transparent;
+            label.Font = new Font("Segoe UI", size, semibold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Point);
+            return label;
+        }
+
+
+        private void BrowseInstallDirectory(object sender, EventArgs e)
+        {
+            using (FolderBrowserDialog dialog = new FolderBrowserDialog())
+            {
+                dialog.Description = "Выбери папку для установки Alice Control";
+                dialog.ShowNewFolderButton = true;
+                string parent = Path.GetDirectoryName(installDirectory);
+                if (Directory.Exists(installDirectory)) dialog.SelectedPath = installDirectory;
+                else if (!String.IsNullOrEmpty(parent) && Directory.Exists(parent)) dialog.SelectedPath = parent;
+                if (dialog.ShowDialog(this) == DialogResult.OK && !String.IsNullOrWhiteSpace(dialog.SelectedPath))
+                {
+                    installDirectory = Path.GetFullPath(dialog.SelectedPath);
+                    installPathLabel.Text = installDirectory;
+                }
+            }
+        }
+
+        private void DragWindow(object sender, MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left)
+            {
+                ReleaseCapture();
+                SendMessage(Handle, 0xA1, 0x2, 0);
+            }
+        }
+
+        private bool HasArgument(string name)
+        {
+            foreach (string value in args) if (String.Equals(value, name, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
+        private string ReadArgument(string name)
+        {
+            for (int i = 0; i + 1 < args.Length; i++) if (String.Equals(args[i], name, StringComparison.OrdinalIgnoreCase)) return args[i + 1];
+            return "";
+        }
+
+        private int ReadIntArgument(string name)
+        {
+            int value;
+            return Int32.TryParse(ReadArgument(name), out value) ? value : 0;
+        }
+
+        private void StartInstall(object sender, EventArgs e)
+        {
+            if (installing) return;
+            if (completed)
+            {
+                LaunchInstalledApp();
+                return;
+            }
+            installing = true;
+            createDesktopShortcut = desktopShortcut.Checked;
+            actionButton.Enabled = false;
+            status.Text = updateMode ? "Закрываем Alice Control и готовим обновление…" : "Устанавливаем Alice Control…";
+            progress.Value = 2;
+            ThreadPool.QueueUserWorkItem(delegate { InstallWorker(); });
+        }
+
+        private void InstallWorker()
+        {
+            try
+            {
+                if (waitPid > 0) WaitForProcess(waitPid);
+                Directory.CreateDirectory(installDirectory);
+                Stream payload = Assembly.GetExecutingAssembly().GetManifestResourceStream("AliceControlSetup.Payload.zip");
+                if (payload == null) throw new InvalidOperationException("Не найден пакет приложения внутри установщика.");
+                using (payload)
+                using (ZipArchive archive = new ZipArchive(payload, ZipArchiveMode.Read, false))
+                {
+                    int count = 0;
+                    foreach (ZipArchiveEntry entry in archive.Entries) if (!String.IsNullOrEmpty(entry.Name)) count++;
+                    int done = 0;
+                    string root = Path.GetFullPath(installDirectory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                    foreach (ZipArchiveEntry entry in archive.Entries)
+                    {
+                        string target = Path.GetFullPath(Path.Combine(installDirectory, entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
+                        if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Пакет содержит недопустимый путь.");
+                        if (String.IsNullOrEmpty(entry.Name))
+                        {
+                            Directory.CreateDirectory(target);
+                            continue;
+                        }
+                        Directory.CreateDirectory(Path.GetDirectoryName(target));
+                        using (Stream input = entry.Open())
+                        using (FileStream output = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None)) input.CopyTo(output);
+                        done++;
+                        int value = count == 0 ? 100 : Math.Min(96, 5 + (done * 91 / count));
+                        BeginInvoke((MethodInvoker)delegate { progress.Value = value; progressLabel.Text = done + " / " + count + " файлов"; });
+                    }
+                }
+                CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Alice Control.lnk"));
+                CreateShortcut(
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Удалить Alice Control.lnk"),
+                    Path.Combine(installDirectory, "Uninstall Alice Control.exe"),
+                    installDirectory,
+                    "Удаление Alice Control");
+                if (createDesktopShortcut)
+                    CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Alice Control.lnk"));
+                RegisterUninstallEntry();
+                BeginInvoke((MethodInvoker)delegate
+                {
+                    completed = true;
+                    installing = false;
+                    progress.Value = 100;
+                    progressLabel.Text = "Готово";
+                    status.Text = "Alice Control успешно установлен.";
+                    actionButton.Text = updateMode ? "Запустить" : "Открыть приложение";
+                    actionButton.Enabled = true;
+                    if (updateMode) { LaunchInstalledApp(); Close(); }
+                });
+            }
+            catch (Exception error)
+            {
+                BeginInvoke((MethodInvoker)delegate
+                {
+                    installing = false;
+                    status.Text = error is TimeoutException
+                        ? "Alice Control ещё работает. Закрой приложение и повтори установку."
+                        : "Не удалось завершить установку. Проверь место на диске и повтори.";
+                    progressLabel.Text = error.GetType().Name;
+                    actionButton.Text = "Повторить";
+                    actionButton.Enabled = true;
+                });
+            }
+        }
+
+        private static void WaitForProcess(int pid)
+        {
+            Process process;
+            try { process = Process.GetProcessById(pid); }
+            catch (ArgumentException) { return; }
+            using (process)
+            {
+                if (!process.WaitForExit(90000))
+                    throw new TimeoutException("Alice Control is still running.");
+            }
+        }
+
+        private void CreateShortcut(string path)
+        {
+            CreateShortcut(path, Path.Combine(installDirectory, "AliceControl.exe"), installDirectory,
+                "Alice Control — управление Яндекс Станцией");
+        }
+
+        private void CreateShortcut(string path, string executable, string workingDirectory, string description)
+        {
+            Type shellType = Type.GetTypeFromProgID("WScript.Shell");
+            if (shellType == null) return;
+            object shell = Activator.CreateInstance(shellType);
+            object shortcut = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { path });
+            Type shortcutType = shortcut.GetType();
+            shortcutType.InvokeMember("TargetPath", BindingFlags.SetProperty, null, shortcut, new object[] { executable });
+            shortcutType.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, shortcut, new object[] { workingDirectory });
+            shortcutType.InvokeMember("Description", BindingFlags.SetProperty, null, shortcut, new object[] { description });
+            shortcutType.InvokeMember("IconLocation", BindingFlags.SetProperty, null, shortcut, new object[] { Path.Combine(installDirectory, "AliceControl.exe") + ",0" });
+            shortcutType.InvokeMember("Save", BindingFlags.InvokeMethod, null, shortcut, null);
+            Marshal.ReleaseComObject(shortcut);
+            Marshal.ReleaseComObject(shell);
+        }
+
+        private void RegisterUninstallEntry()
+        {
+            string uninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\AliceControl";
+            using (RegistryKey key = Registry.CurrentUser.CreateSubKey(uninstallKey))
+            {
+                if (key == null) return;
+                string executable = Path.Combine(installDirectory, "AliceControl.exe");
+                string uninstaller = Path.Combine(installDirectory, "Uninstall Alice Control.exe");
+                key.SetValue("DisplayName", "Alice Control Beta", RegistryValueKind.String);
+                key.SetValue("DisplayVersion", "0.9.0-beta.6", RegistryValueKind.String);
+                key.SetValue("Publisher", "Alice Control", RegistryValueKind.String);
+                key.SetValue("InstallLocation", installDirectory, RegistryValueKind.String);
+                key.SetValue("DisplayIcon", executable, RegistryValueKind.String);
+                key.SetValue("UninstallString", "\"" + uninstaller + "\"", RegistryValueKind.String);
+                key.SetValue("NoModify", 1, RegistryValueKind.DWord);
+                key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+            }
+        }
+
+        private void LaunchInstalledApp()
+        {
+            try { Process.Start(new ProcessStartInfo(Path.Combine(installDirectory, "AliceControl.exe")) { WorkingDirectory = installDirectory, UseShellExecute = true }); }
+            catch { status.Text = "Ярлык создан. Приложение можно открыть через меню «Пуск»."; }
+            if (!updateMode) Close();
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            using (Pen pen = new Pen(Color.FromArgb(70, 193, 149, 232), 1F))
+                e.Graphics.DrawPath(pen, RoundedRectangle(new Rectangle(0, 0, Width - 1, Height - 1), 23));
+        }
+
+        private static GraphicsPath RoundedRectangle(Rectangle bounds, int radius)
+        {
+            int diameter = radius * 2;
+            GraphicsPath path = new GraphicsPath();
+            path.AddArc(bounds.X, bounds.Y, diameter, diameter, 180, 90);
+            path.AddArc(bounds.Right - diameter, bounds.Y, diameter, diameter, 270, 90);
+            path.AddArc(bounds.Right - diameter, bounds.Bottom - diameter, diameter, diameter, 0, 90);
+            path.AddArc(bounds.X, bounds.Bottom - diameter, diameter, diameter, 90, 90);
+            path.CloseFigure();
+            return path;
+        }
+    }
+
+    internal sealed class FlatButton : Button
+    {
+        private readonly bool primary;
+        public FlatButton(string text, bool isPrimary)
+        {
+            Text = text;
+            primary = isPrimary;
+            FlatStyle = FlatStyle.Flat;
+            FlatAppearance.BorderSize = 1;
+            FlatAppearance.BorderColor = isPrimary ? Color.FromArgb(221, 193, 255) : Color.FromArgb(67, 57, 78);
+            BackColor = isPrimary ? Color.FromArgb(202, 165, 241) : Color.FromArgb(31, 25, 40);
+            ForeColor = isPrimary ? Color.FromArgb(34, 22, 47) : Color.FromArgb(229, 218, 238);
+            Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold);
+            Cursor = Cursors.Hand;
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            Rectangle bounds = new Rectangle(0, 0, Width - 1, Height - 1);
+            using (GraphicsPath path = new GraphicsPath())
+            using (SolidBrush fill = new SolidBrush(Enabled ? BackColor : Color.FromArgb(65, BackColor)))
+            using (Pen border = new Pen(FlatAppearance.BorderColor))
+            {
+                int d = 13;
+                path.AddArc(bounds.X, bounds.Y, d, d, 180, 90);
+                path.AddArc(bounds.Right - d, bounds.Y, d, d, 270, 90);
+                path.AddArc(bounds.Right - d, bounds.Bottom - d, d, d, 0, 90);
+                path.AddArc(bounds.X, bounds.Bottom - d, d, d, 90, 90);
+                path.CloseFigure();
+                e.Graphics.FillPath(fill, path);
+                e.Graphics.DrawPath(border, path);
+                TextRenderer.DrawText(e.Graphics, Text, Font, bounds, ForeColor, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            }
+        }
+        protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); if (primary) BackColor = Color.FromArgb(220, 193, 255); }
+        protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); BackColor = primary ? Color.FromArgb(202, 165, 241) : Color.FromArgb(31, 25, 40); }
+    }
+
+    internal sealed class ProgressTrack : Control
+    {
+        private int value;
+        public int Value { get { return value; } set { this.value = Math.Max(0, Math.Min(100, value)); Invalidate(); } }
+        public ProgressTrack() { DoubleBuffered = true; BackColor = Color.FromArgb(49, 40, 60); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            using (SolidBrush background = new SolidBrush(Color.FromArgb(49, 40, 60))) e.Graphics.FillRoundedRectangle(background, ClientRectangle, 3);
+            if (value > 0)
+            {
+                Rectangle fill = new Rectangle(0, 0, Math.Max(3, Width * value / 100), Height);
+                using (LinearGradientBrush brush = new LinearGradientBrush(fill, Color.FromArgb(164, 110, 211), Color.FromArgb(221, 188, 255), LinearGradientMode.Horizontal))
+                    e.Graphics.FillRoundedRectangle(brush, fill, 3);
+            }
+        }
+    }
+
+    internal static class GraphicsExtensions
+    {
+        public static void FillRoundedRectangle(this Graphics graphics, Brush brush, Rectangle bounds, int radius)
+        {
+            using (GraphicsPath path = new GraphicsPath())
+            {
+                int diameter = radius * 2;
+                path.AddArc(bounds.X, bounds.Y, diameter, diameter, 180, 90);
+                path.AddArc(bounds.Right - diameter, bounds.Y, diameter, diameter, 270, 90);
+                path.AddArc(bounds.Right - diameter, bounds.Bottom - diameter, diameter, diameter, 0, 90);
+                path.AddArc(bounds.X, bounds.Bottom - diameter, diameter, diameter, 90, 90);
+                path.CloseFigure();
+                graphics.FillPath(brush, path);
+            }
+        }
+    }
+}

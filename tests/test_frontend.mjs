@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+
+const root = path.resolve(import.meta.dirname, '..');
+const html = fs.readFileSync(path.join(root, 'ui', 'index.html'), 'utf8');
+const app = fs.readFileSync(path.join(root, 'ui', 'app.js'), 'utf8');
+
+test('all literal DOM ids referenced by the app exist in the page', () => {
+  const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]));
+  const references = [...app.matchAll(/\bel\("([^"]+)"\)/g)].map((match) => match[1]);
+  const missing = [...new Set(references.filter((id) => !ids.has(id)))];
+  assert.deepEqual(missing, []);
+});
+
+test('every backend slot called by the UI is exposed by the Python backend', () => {
+  const backend = fs.readFileSync(path.join(root, 'main.py'), 'utf8');
+  const calls = [...app.matchAll(/\bbackend\.([A-Za-z][A-Za-z0-9_]*)\s*\(/g)].map((match) => match[1]);
+  const missing = [...new Set(calls.filter((name) => !new RegExp(`def ${name}\\s*\\(`).test(backend)))];
+  assert.deepEqual(missing, []);
+});
+
+test('music UI uses the custom picker and exposes conditional station seeking', () => {
+  assert.match(html, /id="modelPickerMenu"/);
+  assert.doesNotMatch(html, /<select[^>]*id="modelSelect"/);
+  assert.match(html, /id="overviewSeek"[^>]+type="range"/);
+  assert.match(html, /id="musicSeek"[^>]+type="range"/);
+  assert.equal([...html.matchAll(/data-seek-offset=/g)].length, 4);
+  assert.match(app, /function updateSeekJumps\(seekable\)/);
+  assert.match(app, /Math\.min\(stateDuration, Math\.max\(0, current \+ offset\)\)/);
+  assert.match(app, /backend\.seek\(selected/);
+  assert.match(app, /state\.seekable === true/);
+  assert.match(app, /backend\.transportFinished\.connect/);
+});
+
+test('choosing a station updates selection in place and keeps the Ask Alice panel mounted', () => {
+  const selection = app.match(/function selectDevice\([\s\S]*?\n\}/)?.[0] || '';
+  assert.ok(selection);
+  assert.doesNotMatch(selection, /renderStationLists\(/);
+  assert.match(app, /button\.dataset\.stationKey = key/);
+  assert.match(app, /button\.classList\.toggle\("selected", button\.dataset\.stationKey === selected\)/);
+  assert.match(html, /<section class="surface quick-command-surface">[\s\S]*?id="quickCommandForm"[\s\S]*?id="quickResult"/);
+  assert.doesNotMatch(selection, /quickCommandSurface|quickCommandForm\.remove|quickResult\.remove/);
+});
+
+test('Alice uses a triangular emblem and animates its violet fill for active states', () => {
+  assert.match(html, /class="assistant-orb" id="assistantOrb"[\s\S]*?class="alice-mark-fill"/);
+  assert.match(html, /<symbol id="i-alice"[^>]*>[\s\S]*?L[0-9.]+ [0-9.]+/);
+  assert.match(app, /assistantOrb"\)\.classList\.toggle\("active", !!active\)/);
+  const styles = fs.readFileSync(path.join(root, 'ui', 'styles.css'), 'utf8');
+  assert.match(styles, /\.assistant-orb\.active \.alice-mark-fill\s*\{[^}]*clip-path:\s*inset\(0\)/);
+  assert.match(styles, /prefers-reduced-motion:\s*reduce/);
+});
+
+test('3D preview opens on the front and keeps the clock visible until the user rotates it', () => {
+  assert.match(app, /mode:\s*0,\s*angle:\s*0,\s*tilt:\s*-0\.14/);
+  assert.match(app, /const idleSway = !renderer\.dragging[^;]*\* 0\.035/);
+  assert.match(app, /renderer\.angle = 0;/);
+  assert.doesNotMatch(app, /renderer\.angle \+= frameDelta/);
+  assert.match(app, /base\*=0\.985\+0\.012\*warp\*weft\+0\.004\*grain/);
+});
+
+test('QR login instructions disappear after the Yandex account connects', () => {
+  assert.match(html, /class="settings-row qr-row" id="qrRow"/);
+  assert.match(app, /el\("qrRow"\)\.hidden = authConnected/);
+});
+
+test('settings expose saved animation, graphics, notification, and autostart controls', () => {
+  for (const id of ['autoStartToggle', 'notificationsToggle', 'animationsToggle', 'preferencesStatus']) assert.match(html, new RegExp(`id="${id}"`));
+  for (const quality of ['economy', 'balanced', 'high']) assert.match(html, new RegExp(`data-graphics-quality="${quality}"`));
+  for (const slot of ['getPreferences', 'savePreferences', 'getAutoStart', 'setAutoStart', 'notifyUser']) assert.match(app, new RegExp(`backend\\.${slot}\\s*\\(`));
+  assert.match(app, /pixelRatioLimit = appPreferences\.graphics/);
+  assert.match(app, /appPreferences\.animations !== true/);
+  assert.match(app, /previousOnlineState\.get\(key\) === device\.online/);
+});
+
+
+
+test('playback refresh is fast and transport acknowledgements trigger a fresh state read', () => {
+  assert.match(app, /refreshTimer = window\.setInterval\(\(\) => \{ if \(!document\.hidden && selected\) refresh\(\); \}, 2500\)/);
+  assert.match(app, /window\.setTimeout\(refresh, completedAction === "seek" \? 350 : 300\)/);
+  assert.match(app, /window\.setTimeout\(refresh, 1000\)/);
+  assert.match(app, /window\.setTimeout\(refresh, 2200\)/);
+  assert.match(app, /1000 \/ 30/);
+  assert.match(app, /preserveDrawingBuffer: false/);
+});

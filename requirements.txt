@@ -1,0 +1,6 @@
+PySide6>=6.8
+PySide6-WebEngine>=6.8
+zeroconf>=0.154
+aiohttp>=3.10
+keyring>=25
+qrcode[pil]>=8

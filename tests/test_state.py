@@ -1,0 +1,110 @@
+import unittest
+
+from alice_control.devices import guess_station_model
+from alice_control.state import _cover_url, extract_state, normalize_volume
+
+
+class VolumeNormalizationTests(unittest.TestCase):
+    def test_percent_values_are_not_multiplied(self):
+        expected = {0: 0, 1: 1, 5: 5, 10: 10, 15: 15, 20: 20, 25: 25, 30: 30, 50: 50, 75: 75, 100: 100}
+        for raw, percent in expected.items():
+            with self.subTest(raw=raw):
+                self.assertEqual(normalize_volume(raw), percent)
+
+    def test_fractional_protocol_values_become_percent(self):
+        self.assertEqual(normalize_volume(0.05), 5)
+        self.assertEqual(normalize_volume(0.1), 10)
+        self.assertEqual(normalize_volume(0.5), 50)
+        self.assertEqual(normalize_volume(1.0), 100)
+
+    def test_invalid_values_stay_unknown(self):
+        for raw in (None, True, "", -1, 101, "quiet"):
+            with self.subTest(raw=raw):
+                self.assertIsNone(normalize_volume(raw))
+
+
+class StateExtractionTests(unittest.TestCase):
+    def setUp(self):
+        self.device = {"device_id": "device-1", "ip": "192.168.1.50", "model": "Яндекс Станция Миди"}
+
+    def test_nested_state_and_cover_url(self):
+        state = extract_state({
+            "payload": {"state": {"playing": True, "playerState": {
+                "title": "Композиция", "artist": ["Группа", {"name": "Гость"}],
+                "extra": {"coverURI": "//avatars.yandex.net/get-music-content/abc/%%"},
+                "volume": 0.45, "hasPause": True, "duration": 201, "progress": 32, "hasProgressBar": True,
+            }}}
+        }, self.device)
+        self.assertEqual(state["title"], "Композиция")
+        self.assertEqual(state["artist"], "Группа, Гость")
+        self.assertEqual(state["cover"], "https://avatars.yandex.net/get-music-content/abc/400x400")
+        self.assertEqual(state["volume"], 45)
+        self.assertTrue(state["playing"])
+        self.assertEqual(state["duration"], 201)
+        self.assertEqual(state["position"], 32)
+        self.assertTrue(state["seekable"])
+
+    def test_cover_urls_accept_yandex_image_subdomains_only(self):
+        self.assertEqual(
+            _cover_url("//avatars.mds.yandex.net/get-music-content/id/%%"),
+            "https://avatars.mds.yandex.net/get-music-content/id/400x400",
+        )
+        self.assertEqual(_cover_url("http://music.yandex.ru/album/1/cover"), "https://music.yandex.ru/album/1/cover")
+        self.assertIsNone(_cover_url("https://example.com/cover.jpg"))
+
+    def test_has_pause_is_not_a_playback_status(self):
+        state = extract_state({"state": {"playerState": {"hasPause": True, "title": "Композиция"}}}, self.device)
+        self.assertIsNone(state["playing"])
+
+    def test_glagol_progress_is_measured_in_seconds(self):
+        state = extract_state({"state": {"playerState": {
+            "duration": 240, "progress": 75, "hasProgressBar": True,
+        }}}, self.device)
+        self.assertEqual(state["position"], 75)
+        self.assertTrue(state["seekable"])
+
+    def test_seek_is_only_offered_when_station_confirms_progress_bar(self):
+        state = extract_state({"state": {"playerState": {"duration": 240, "progress": 75}}}, self.device)
+        self.assertFalse(state["seekable"])
+        state = extract_state({"state": {"playerState": {
+            "duration": 240, "progress": 75, "hasProgressBar": False,
+        }}}, self.device)
+        self.assertFalse(state["seekable"])
+
+    def test_known_platforms_have_a_retail_model(self):
+        self.assertEqual(guess_station_model("cucumber"), "Яндекс Станция Миди")
+        self.assertEqual(guess_station_model("yandexmidi"), "Яндекс Станция 2")
+        self.assertEqual(guess_station_model("plum"), "Яндекс Станция Лайт 2")
+        self.assertEqual(guess_station_model("bergamot"), "Яндекс Станция Мини 3")
+        self.assertEqual(guess_station_model("pickle"), "Яндекс Станция Мини 3 Про")
+        self.assertEqual(guess_station_model("orion"), "Яндекс Станция 3")
+        self.assertEqual(guess_station_model("chiron"), "Яндекс Станция Дуо Макс")
+        self.assertEqual(guess_station_model("mango"), "Яндекс Станция Стрит")
+        self.assertEqual(guess_station_model("future_device"), "Яндекс Станция")
+
+    def test_timer_remains_unknown_when_station_does_not_send_it(self):
+        state = extract_state({"state": {"aliceState": "IDLE", "playerState": None}}, self.device)
+        self.assertIsNone(state["timer_active"])
+
+    def test_unknown_playback_is_not_reported_as_stopped(self):
+        state = extract_state({"state": {"volume": 5}}, self.device)
+        self.assertIsNone(state["playing"])
+        self.assertEqual(state["volume"], 5)
+
+
+    def test_string_transport_state_is_normalized(self):
+        playing = extract_state({"state": {"playerState": {"playerState": "PLAYING", "title": "Композиция"}}}, self.device)
+        paused = extract_state({"state": {"playerState": {"playerState": "PAUSED", "title": "Композиция"}}}, self.device)
+        self.assertTrue(playing["playing"])
+        self.assertFalse(paused["playing"])
+
+    def test_top_level_string_player_state_is_normalized(self):
+        playing = extract_state({"state": {"playerState": "PLAYING", "title": "Композиция"}}, self.device)
+        self.assertTrue(playing["playing"])
+
+    def test_non_state_payload_is_ignored(self):
+        self.assertIsNone(extract_state({"status": "ok"}, self.device))
+
+
+if __name__ == "__main__":
+    unittest.main()

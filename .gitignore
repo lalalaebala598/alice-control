@@ -1,0 +1,9 @@
+.build-venv/
+build/
+build-fast/
+dist/
+artifacts/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/

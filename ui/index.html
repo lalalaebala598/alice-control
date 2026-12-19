@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Alice Control</title>
+  <link rel="icon" href="../assets/alice-control-icon.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+</head>
+<body>
+  <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="6"/><path d="M8.5 7h7M9 17.5h6"/><circle cx="12" cy="12" r="1.7"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+    <symbol id="i-alice" viewBox="0 0 24 24"><path d="M12 3.8 20 17.9a1.45 1.45 0 0 1-1.26 2.17H5.26A1.45 1.45 0 0 1 4 17.9L12 3.8Z"/><path d="m12 9.3-4.1 7.3h8.2L12 9.3Z"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1a1.8 1.8 0 1 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.3a1.8 1.8 0 1 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.2.1a1.8 1.8 0 1 1-2.5-2.5l.2-.1a1.8 1.8 0 0 0-.9-3H3.7a1.8 1.8 0 1 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.2a1.8 1.8 0 1 1 2.5-2.5l.1.2a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 1 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.2a1.8 1.8 0 1 1 2.5 2.5l-.1.2a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 1 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 11.9-3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Zm7 11 .8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8L19 14ZM5 2l.7 1.8L7.5 4.5l-1.8.7L5 7l-.7-1.8L2.5 4.5l1.8-.7L5 2Z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 12 7-12 7z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5h3v14H8zm6 0h3v14h-3z"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m5 5 10 7-10 7zM19 5v14"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="m19 5-10 7 10 7zM5 5v14"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM17 9a5 5 0 0 1 0 6m2.5-9a9 9 0 0 1 0 12"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1 0l3-3A5 5 0 0 0 13 2.9l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3A5 5 0 0 0 11 21.1l1.7-1.7"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+    <symbol id="i-weather" viewBox="0 0 24 24"><path d="M7 17h10a4 4 0 0 0 .4-8A6 6 0 0 0 6 10a3.5 3.5 0 0 0 1 7Z"/><path d="M12 2v2m-7 1 1.4 1.4m11.2 0L19 5"/></symbol>
+    <symbol id="i-alarm" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 1.5M5 3 2 6m17-3 3 3M5 21l2-2m12 2-2-2"/></symbol>
+    <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.3 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></symbol>
+    <symbol id="i-news" viewBox="0 0 24 24"><path d="M4 4h15v16H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm15 3h3v11a2 2 0 0 1-2 2h-1"/><path d="M7 8h4v4H7zm7 0h3m-3 4h3M7 15h10"/></symbol>
+  </svg>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#overview" aria-label="Alice Control — обзор">
+        <span class="brand-mark"><img src="../assets/alice-control-icon.png" alt=""></span>
+        <span class="brand-name">ALICE<br><b>CONTROL</b></span><span class="beta-pill">БЕТА</span>
+      </a>
+      <div class="rail-label">ПРОСТРАНСТВО</div>
+      <nav class="main-nav" aria-label="Основная навигация">
+        <button class="nav-item active" data-page="overview"><svg><use href="#i-overview"/></svg><span>Обзор</span></button>
+        <button class="nav-item" data-page="stations"><svg><use href="#i-speaker"/></svg><span>Мои станции</span></button>
+        <button class="nav-item" data-page="music"><svg><use href="#i-music"/></svg><span>Музыка</span></button>
+        <button class="nav-item" data-page="alice"><img class="nav-alice-icon" src="../assets/alice-control-icon.png" alt=""><span>Алиса</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="network-indicator"><span class="status-pulse"></span><span id="sideNetwork">Ожидаем поиск</span></div>
+        <div class="rail-label">ПРИЛОЖЕНИЕ</div>
+        <button class="nav-item" data-page="settings"><svg><use href="#i-settings"/></svg><span>Настройки</span></button>
+        <p>Локальное управление колонками в домашней сети.</p>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">ALICE CONTROL <span>/</span> <b id="crumb">ОБЗОР</b></div>
+          <h1 id="pageTitle">Твоя экосистема</h1>
+        </div>
+        <div class="top-actions">
+          <span class="network-pill"><span class="tiny-dot" id="networkDot"></span><span id="network">Поиск станций</span></span>
+          <button class="button primary" id="scanButton"><svg><use href="#i-search"/></svg><span>Найти станции</span></button>
+        </div>
+      </header>
+
+      <section class="page active" id="page-overview" data-title="Твоя экосистема" data-crumb="ОБЗОР">
+        <div class="update-banner" id="updateBanner" hidden role="status" aria-live="polite">
+          <span class="update-banner-icon"><svg><use href="#i-sparkles"/></svg></span>
+          <div class="update-banner-copy"><strong id="updateTitle">Вышло обновление Alice Control</strong><small id="updateSummary">Новая версия уже готова.</small></div>
+          <button class="button primary" id="updateAction"><svg><use href="#i-download"/></svg><span>Скачать</span></button>
+        </div>
+        <div class="auth-banner" id="authBanner" hidden>
+          <span class="auth-banner-icon"><svg><use href="#i-link"/></svg></span>
+          <div class="auth-banner-copy"><strong id="authBannerTitle">Аккаунт Яндекса не подключён</strong><small>Подключи аккаунт, чтобы отправлять команды Алисе и получать музыкальные обложки.</small></div>
+          <button class="button quiet" id="overviewLoginButton"><svg><use href="#i-link"/></svg><span>Подключить</span></button>
+        </div>
+        <div class="overview-grid">
+          <section class="surface device-surface">
+            <div class="device-heading">
+              <div><div class="eyebrow">АКТИВНОЕ УСТРОЙСТВО</div><h2 id="overviewDeviceTitle">Выбери станцию</h2></div>
+              <span class="connection-badge unknown" id="connectionBadge"><span></span><b>Не выбрана</b></span>
+            </div>
+            <div class="station-strip" id="stationStrip"><span class="subtle">Станции появятся после поиска.</span></div>
+
+            <div class="speaker-stage" id="speakerStage">
+              <div class="stage-orbit orbit-a"></div><div class="stage-orbit orbit-b"></div>
+              <div class="stage-glow" id="stageGlow"></div>
+              <canvas id="speakerCanvas" aria-label="Интерактивная трёхмерная модель выбранной Яндекс Станции"></canvas>
+              <div class="model-loading" id="modelLoading">Загружаем модель станции…</div>
+              <div class="stage-caption"><span class="model-dot"></span><span id="speakerName">Выбери станцию</span></div>
+              <div class="drag-hint">Потяни, чтобы повернуть · колесо — масштаб</div>
+            </div>
+
+            <div class="appearance-row">
+              <div class="appearance-label"><span class="eyebrow">ВИЗУАЛИЗАЦИЯ</span><strong>Модель и цвет</strong><small>Цвет меняет только превью в приложении.</small></div>
+              <div class="model-picker" id="modelPicker">
+                <button class="model-picker-trigger" id="modelPickerButton" type="button" aria-haspopup="listbox" aria-expanded="false"><svg><use href="#i-speaker"/></svg><span id="modelPickerLabel">Выбрать модель</span><svg class="picker-chevron"><use href="#i-chevron"/></svg></button>
+                <div class="model-picker-menu" id="modelPickerMenu" role="listbox" aria-label="Модель станции" hidden></div>
+              </div>
+            </div>
+            <div class="swatches" id="colorSwatches" aria-label="Цвет визуализации"></div>
+            <div class="appearance-save-row"><span class="inline-note" id="colorName">Визуальный цвет</span><button class="button quiet" id="saveAppearance">Сохранить оформление</button></div>
+            <div class="model-note" id="modelNote">Трёхмерная модель и цвет подстраиваются под выбранную станцию.</div>
+          </section>
+
+          <section class="surface player-surface">
+            <div class="section-heading"><div><div class="eyebrow">ПРОИГРЫВАНИЕ</div><h2>Сейчас играет</h2></div><button class="icon-button" id="refreshButton" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button></div>
+            <div class="now-playing">
+              <div class="cover-art"><img id="cover" alt="Обложка текущего трека"><div class="cover-placeholder" id="coverPlaceholder"><span class="cover-wave"><i></i><i></i><i></i><i></i><i></i></span><strong class="cover-fallback-title"></strong><small class="cover-fallback-artist">ALICE CONTROL</small></div></div>
+              <div class="track-info">
+                <span class="play-state"><span class="tiny-dot unknown" id="playDot"></span><span id="playStatus">Статус неизвестен</span></span>
+                <h3 id="trackTitle">Сейчас ничего не играет</h3>
+                <p id="trackArtist">Исполнитель не определён</p>
+                <small class="track-album" id="trackAlbum"></small>
+                <small class="updated-at" id="lastUpdate">Станция ещё не ответила</small>
+              </div>
+            </div>
+
+            <div class="progress-block">
+              <div class="progress-times"><span id="positionText">—:—</span><span id="durationText">—:—</span></div>
+              <div class="progress-track"><div class="progress-fill" id="progressFill"></div><input id="overviewSeek" class="seek-range" type="range" min="0" max="100" value="0" step="1" aria-label="Позиция воспроизведения" hidden></div>
+            </div>
+
+            <div class="transport-row">
+              <button class="icon-button transport" data-playback="previous" aria-label="Предыдущий трек"><svg><use href="#i-prev"/></svg></button>
+              <button class="button primary play-button" id="playPause"><svg><use href="#i-play"/></svg><span>Включить музыку</span></button>
+              <button class="icon-button transport" data-playback="next" aria-label="Следующий трек"><svg><use href="#i-next"/></svg></button>
+            </div>
+
+            <div class="volume-block">
+              <div class="volume-heading"><div><svg><use href="#i-volume"/></svg><b>Громкость</b></div><strong id="volumeValue">—</strong></div>
+              <input id="volume" class="range volume-range" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled>
+              <div class="range-marks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+              <small class="inline-note" id="volumeHint">Текущее значение появится после ответа станции.</small>
+            </div>
+          </section>
+        </div>
+
+        <section class="surface quick-command-surface">
+          <div class="quick-command-copy"><div class="eyebrow">БЫСТРЫЙ ДОСТУП</div><h2>Спросить Алису</h2><p>Команда отправится на выбранную станцию.</p></div>
+          <form id="quickCommandForm" class="command-form"><input id="quickCommand" class="text-input" placeholder="Например: включи музыку" autocomplete="off"><button class="button primary" type="submit"><svg><use href="#i-send"/></svg><span>Отправить</span></button></form>
+          <p class="command-result" id="quickResult">Ожидаем команду.</p>
+        </section>
+      </section>
+
+      <section class="page" id="page-stations" data-title="Мои станции" data-crumb="УСТРОЙСТВА">
+        <section class="surface page-surface">
+          <div class="section-heading"><div><div class="eyebrow">ЛОКАЛЬНАЯ СЕТЬ</div><h2>Мои станции</h2></div><button class="button quiet" id="scanAgain"><svg><use href="#i-refresh"/></svg><span>Обновить список</span></button></div>
+          <p class="page-description">Устройства обнаруживаются автоматически через mDNS. Если станция временно пропала из сети, она останется в списке с актуальным статусом.</p>
+          <div id="stationList" class="station-list"><div class="empty-state">Список станций пока пуст.</div></div>
+        </section>
+      </section>
+
+      <section class="page" id="page-music" data-title="Музыка" data-crumb="ПЛЕЕР">
+        <section class="surface music-page-surface">
+          <div class="eyebrow">ПЛЕЕР СТАНЦИИ</div><h2>Музыка</h2>
+          <div class="music-hero">
+            <div class="music-cover cover-art"><img id="musicCover" alt="Обложка текущего трека"><div class="cover-placeholder"><span class="cover-wave"><i></i><i></i><i></i><i></i><i></i></span><strong class="cover-fallback-title"></strong><small class="cover-fallback-artist">ALICE CONTROL</small></div></div>
+            <div class="music-details"><span class="play-state"><span class="tiny-dot unknown" id="musicPlayDot"></span><span id="musicPlayStatus">Статус неизвестен</span></span><h3 id="musicTitle">Сейчас ничего не играет</h3><p id="musicArtist">Исполнитель не определён</p><small id="musicAlbum" class="track-album"></small><div class="music-station"><svg><use href="#i-speaker"/></svg><span id="musicStation">Станция не выбрана</span></div></div>
+          </div>
+          <div class="music-timeline"><div class="progress-times"><span id="musicPosition">—:—</span><span id="musicDuration">—:—</span></div><div class="progress-track"><div class="progress-fill" id="musicProgressFill"></div><input id="musicSeek" class="seek-range" type="range" min="0" max="100" value="0" step="1" aria-label="Позиция воспроизведения" hidden></div><p class="inline-note seek-hint" id="musicSeekHint" hidden>Перемотка появится, когда станция передаст позицию и длительность.</p></div>
+          <div class="music-controls">
+            <button class="button quiet seek-jump" type="button" data-seek-offset="-30" aria-label="Назад на 30 секунд" disabled>−30</button>
+            <button class="button quiet seek-jump" type="button" data-seek-offset="-10" aria-label="Назад на 10 секунд" disabled>−10</button>
+            <button class="icon-button transport" data-playback="previous" aria-label="Предыдущий трек"><svg><use href="#i-prev"/></svg></button>
+            <button class="button primary play-button" data-music-toggle><svg><use href="#i-play"/></svg><span>Включить музыку</span></button>
+            <button class="icon-button transport" data-playback="next" aria-label="Следующий трек"><svg><use href="#i-next"/></svg></button>
+            <button class="button quiet seek-jump" type="button" data-seek-offset="10" aria-label="Вперёд на 10 секунд" disabled>+10</button>
+            <button class="button quiet seek-jump" type="button" data-seek-offset="30" aria-label="Вперёд на 30 секунд" disabled>+30</button>
+            <button class="button quiet" id="musicRefresh"><svg><use href="#i-refresh"/></svg><span>Обновить</span></button>
+          </div>
+          <div class="music-volume-block">
+            <div class="volume-heading"><div><svg><use href="#i-volume"/></svg><b>Громкость станции</b></div><strong id="musicVolumeValue">—</strong></div>
+            <input id="musicVolume" class="range volume-range" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled>
+            <div class="range-marks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+          </div>
+        </section>
+      </section>
+
+      <section class="page" id="page-alice" data-title="Алиса" data-crumb="АССИСТЕНТ">
+        <div class="alice-layout">
+          <section class="surface alice-surface">
+            <div class="eyebrow">ГОЛОСОВОЙ ПОМОЩНИК</div><h2>Алиса</h2><p class="page-description">Напиши команду или надиктуй её через микрофон компьютера. Распознавание речи зависит от поддержки Web Speech в сборке Qt WebEngine.</p>
+            <form id="aliceCommandForm" class="command-form alice-form"><input id="aliceCommand" class="text-input" placeholder="Скажи Алисе что-нибудь…" autocomplete="off"><button class="button icon-button quiet mic-button" type="button" id="micButton" aria-label="Начать диктовку"><svg><use href="#i-mic"/></svg></button><button class="button primary" type="submit"><svg><use href="#i-send"/></svg><span>Отправить</span></button></form>
+            <div class="mic-status" id="micStatus">Микрофон не активен.</div>
+            <div class="assistant-state"><span class="assistant-orb" id="assistantOrb" role="img" aria-label="Знак Алисы"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="aliceDisc" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b15de8"/><stop offset="1" stop-color="#6538c5"/></linearGradient><linearGradient id="aliceFill" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#f2bdff"/><stop offset=".55" stop-color="#bd74f2"/><stop offset="1" stop-color="#8072ff"/></linearGradient></defs><circle class="alice-disc" cx="12" cy="12" r="11"/><path class="alice-mark-base" fill-rule="evenodd" d="M12 4.1c.54 0 1.03.29 1.3.77l6.58 11.58c.58 1.02-.16 2.28-1.33 2.28H5.45c-1.17 0-1.91-1.26-1.33-2.28L10.7 4.87c.27-.48.76-.77 1.3-.77Zm0 4.8-4.35 7.69h8.7L12 8.9Z"/><path class="alice-mark-fill" fill-rule="evenodd" d="M12 4.1c.54 0 1.03.29 1.3.77l6.58 11.58c.58 1.02-.16 2.28-1.33 2.28H5.45c-1.17 0-1.91-1.26-1.33-2.28L10.7 4.87c.27-.48.76-.77 1.3-.77Zm0 4.8-4.35 7.69h8.7L12 8.9Z"/></svg></span><div><small>СОСТОЯНИЕ АЛИСЫ</small><strong id="aliceState">Ожидание</strong></div></div>
+            <div class="timer-status" id="timerStatus"><span class="timer-icon"><svg><use href="#i-clock"/></svg></span><div><small>ТАЙМЕР</small><strong id="timerSummary">Станция не передала состояние таймера.</strong></div><button class="button quiet" id="checkTimerButton" type="button">Уточнить</button></div>
+            <div class="command-result" id="aliceResult">Ожидаем команду.</div>
+          </section>
+          <section class="surface quick-actions-surface">
+            <div class="eyebrow">КОМАНДЫ В ОДНО КАСАНИЕ</div><h2>Быстрые команды</h2>
+            <div class="quick-actions">
+              <button class="quick-action" data-command="Включи музыку"><span class="quick-glyph"><svg><use href="#i-music"/></svg></span><span>Включить музыку</span></button>
+              <button class="quick-action" data-command="Останови музыку"><span class="quick-glyph"><svg><use href="#i-pause"/></svg></span><span>Остановить</span></button>
+              <button class="quick-action" data-command="Поставь музыку на паузу"><span class="quick-glyph"><svg><use href="#i-pause"/></svg></span><span>Пауза</span></button>
+              <button class="quick-action" data-command="Продолжи воспроизведение"><span class="quick-glyph"><svg><use href="#i-play"/></svg></span><span>Продолжить</span></button>
+              <button class="quick-action" data-command="Следующий трек"><span class="quick-glyph"><svg><use href="#i-next"/></svg></span><span>Следующий трек</span></button>
+              <button class="quick-action" data-command="Предыдущий трек"><span class="quick-glyph"><svg><use href="#i-prev"/></svg></span><span>Предыдущий трек</span></button>
+              <button class="quick-action" data-command="Какая погода?"><span class="quick-glyph"><svg><use href="#i-weather"/></svg></span><span>Погода</span></button>
+              <button class="quick-action" data-command="Поставь таймер на 10 минут"><span class="quick-glyph"><svg><use href="#i-clock"/></svg></span><span>Таймер на 10 минут</span></button>
+              <button class="quick-action" data-command="Поставь будильник на 8 утра"><span class="quick-glyph"><svg><use href="#i-alarm"/></svg></span><span>Будильник</span></button>
+              <button class="quick-action" data-command="Расскажи анекдот"><span class="quick-glyph"><svg><use href="#i-smile"/></svg></span><span>Анекдот</span></button>
+              <button class="quick-action" data-command="Расскажи последние новости"><span class="quick-glyph"><svg><use href="#i-news"/></svg></span><span>Новости</span></button>
+              <button class="quick-action" data-command="Сколько осталось до таймера?"><span class="quick-glyph"><svg><use href="#i-clock"/></svg></span><span>Проверить таймер</span></button>
+            </div>
+            <div class="quick-volume"><label for="quickVolume">Установить громкость</label><input id="quickVolume" class="text-input" type="number" min="0" max="100" step="5" value="35"><button class="button quiet" id="quickVolumeButton">Применить</button></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="page" id="page-settings" data-title="Настройки" data-crumb="ПРИЛОЖЕНИЕ">
+        <section class="surface page-surface settings-surface">
+          <div class="eyebrow">ПРИЛОЖЕНИЕ</div><h2>Настройки</h2>
+          <div class="settings-row"><div><strong>Аккаунт Яндекса</strong><p id="authText">Проверяем статус авторизации…</p></div><div class="settings-buttons"><button class="button primary" id="loginButton">Войти по QR-коду</button><button class="button quiet" id="logoutButton" hidden>Отключить аккаунт</button></div></div>
+          <div class="settings-row"><div><strong>Локальная сеть</strong><p>Станции ищутся по сервису _yandexio._tcp.local. в текущей сети.</p></div><button class="button quiet" id="settingsScan"><svg><use href="#i-search"/></svg><span>Найти станции</span></button></div>
+          <div class="settings-row"><div><strong>Запуск вместе с Windows</strong><p id="autoStartHint">Приложение запускается только по твоему выбору.</p></div><button class="switch-button" id="autoStartToggle" type="button" role="switch" aria-checked="false" aria-label="Запускать Alice Control вместе с Windows" disabled><span></span></button></div>
+          <div class="settings-row"><div><strong>Уведомления</strong><p>Сообщать о новых версиях и потере связи со станцией.</p></div><button class="switch-button" id="notificationsToggle" type="button" role="switch" aria-checked="true" aria-label="Системные уведомления"><span></span></button></div>
+          <div class="settings-row"><div><strong>Анимации</strong><p>Можно отключить движение и свечение для спокойного режима.</p></div><button class="switch-button" id="animationsToggle" type="button" role="switch" aria-checked="true" aria-label="Анимации интерфейса и станции"><span></span></button></div>
+          <div class="settings-row"><div><strong>Качество 3D</strong><p>Более высокое качество использует больше ресурсов видеокарты.</p></div><div class="quality-options" role="group" aria-label="Качество трёхмерной графики"><button class="quality-option" type="button" data-graphics-quality="economy">Эконом</button><button class="quality-option" type="button" data-graphics-quality="balanced">Баланс</button><button class="quality-option" type="button" data-graphics-quality="high">Высокое</button></div></div>
+          <p class="settings-feedback" id="preferencesStatus" role="status" aria-live="polite"></p>
+          <div class="settings-row update-settings-row"><div><strong>Обновления <span class="inline-beta">БЕТА</span></strong><p id="updateStatus">Версия приложения: проверяем…</p></div><div class="update-settings-actions"><small id="updateCheckStatus">Проверка при запуске включена</small><button class="button quiet" id="updateCheckButton"><svg><use href="#i-refresh"/></svg><span>Проверить обновления</span></button></div></div>
+          <div class="settings-row qr-row" id="qrRow"><div><strong>QR-код авторизации</strong><p>Отсканируй код приложением Яндекса и подтверди вход.</p></div><img id="qr" alt="QR-код авторизации Яндекса"></div>
+          <div class="settings-row"><div><strong>Сведения о протоколе</strong><p>Alice Control использует неофициальный локальный Glagol. Доступность статуса, обложек и команд зависит от модели и прошивки.</p></div></div>
+          <div class="settings-row"><div><strong>Данные приложения</strong><p>Токен хранится в защищённом хранилище Windows. Профили и кэш обложек находятся в локальных данных пользователя.</p></div></div>
+        </section>
+      </section>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

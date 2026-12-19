@@ -1,0 +1,1901 @@
+"use strict";
+
+let backend = null;
+let stations = [];
+let catalog = [];
+let selected = null;
+let currentModel = "";
+let currentColor = "Серый";
+let currentState = null;
+let actualVolume = null;
+let volumeTimer = null;
+let volumePending = false;
+let volumeDragging = false;
+let seekTimer = null;
+let seekDragging = false;
+let seekPending = false;
+let seekOptimisticPosition = null;
+let seekOptimisticAt = 0;
+let seekOptimisticTrackKey = "";
+let playbackPending = false;
+let pendingPlaybackAction = "";
+let stateReceivedAt = 0;
+let progressPaintAt = 0;
+let statePosition = null;
+let stateDuration = null;
+let coverSequence = 0;
+let activeCoverId = "";
+let pendingCoverUrl = "";
+let displayedCoverUrl = "";
+let coverTrackKey = "";
+let coverByUrl = new Map();
+let authConnected = false;
+let toastTimer = 0;
+let refreshTimer = 0;
+let discoveryTimer = 0;
+let scanTimer = 0;
+let recognition = null;
+let renderer = null;
+let renderLoopActive = false;
+let modelLoadSequence = 0;
+let timerQuestionPending = false;
+let timerQuestionTimer = 0;
+let availableUpdate = null;
+let downloadedInstaller = "";
+let appPreferences = { animations: true, graphics: "balanced", notifications: true };
+let hasDeviceSnapshot = false;
+let previousOnlineState = new Map();
+
+const pageNames = {
+  overview: ["Твоя экосистема", "ОБЗОР"],
+  stations: ["Мои станции", "УСТРОЙСТВА"],
+  music: ["Музыка", "ПЛЕЕР"],
+  alice: ["Алиса", "АССИСТЕНТ"],
+  settings: ["Настройки", "ПРИЛОЖЕНИЕ"],
+};
+
+const palette = {
+  "Чёрный": "#30303b", "Серый": "#90909b", "Лиловый": "#9b789f",
+  "Бирюзовый": "#408d84", "Синий": "#547394", "Красный": "#a84f5b",
+  "Фиолетовый": "#785d99", "Белый": "#d8d4d7", "Жёлтый": "#c2a756",
+  "Мятный": "#7eb4a3", "Розовый": "#bf7b98", "Зелёный": "#57846c",
+  "Изумрудный": "#236f5b", "Изумруд": "#236f5b", "Оранжевый": "#bd6a3e", "Малиновый": "#9e4869",
+};
+
+function el(id) { return document.getElementById(id); }
+function stationKey(device) { return device.device_id || device.ip; }
+function selectedDevice() { return stations.find((device) => stationKey(device) === selected) || null; }
+function stateHasTrack(state) {
+  return !!(state && (String(state.title || "").trim() || String(state.artist || "").trim() || String(state.album || "").trim()));
+}
+function trackSignature(state) {
+  if (!stateHasTrack(state)) return "";
+  return [state.track_id, state.title, state.artist, state.album].map((part) => String(part || "").trim().toLowerCase()).join("\u001f");
+}
+
+function toast(message) {
+  const node = el("toast");
+  node.textContent = message;
+  node.classList.add("show");
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => node.classList.remove("show"), 2800);
+}
+
+function renderPreferences() {
+  for (const [id, key] of [["notificationsToggle", "notifications"], ["animationsToggle", "animations"]]) {
+    const button = el(id);
+    const enabled = appPreferences[key] === true;
+    button.classList.toggle("enabled", enabled);
+    button.setAttribute("aria-checked", String(enabled));
+  }
+  document.documentElement.classList.toggle("animations-off", appPreferences.animations !== true);
+  document.querySelectorAll("[data-graphics-quality]").forEach((button) => {
+    const selectedQuality = button.dataset.graphicsQuality === appPreferences.graphics;
+    button.classList.toggle("selected", selectedQuality);
+    button.setAttribute("aria-pressed", String(selectedQuality));
+  });
+}
+
+function persistPreferences() {
+  if (!backend) return;
+  el("preferencesStatus").textContent = "Сохраняем настройки…";
+  window.clearTimeout(preferenceSaveTimer);
+  preferenceSaveTimer = window.setTimeout(() => {
+    backend.savePreferences(JSON.stringify(appPreferences), (raw) => {
+      let result;
+      try { result = JSON.parse(raw); } catch { result = { ok: false }; }
+      el("preferencesStatus").textContent = result.ok ? "Настройки сохранены на этом компьютере." : "Не удалось сохранить настройки. Попробуй ещё раз.";
+    });
+  }, 180);
+}
+
+function loadPreferences() {
+  backend.getPreferences((raw) => {
+    try { appPreferences = { ...appPreferences, ...JSON.parse(raw) }; } catch { /* Оставляем безопасные значения по умолчанию. */ }
+    renderPreferences();
+  });
+  backend.getAutoStart((raw) => {
+    let result;
+    try { result = JSON.parse(raw); } catch { result = { enabled: false, error: "Не удалось прочитать состояние автозапуска." }; }
+    const button = el("autoStartToggle");
+    button.disabled = false;
+    button.classList.toggle("enabled", result.enabled === true);
+    button.setAttribute("aria-checked", String(result.enabled === true));
+    el("autoStartHint").textContent = result.error || (result.enabled ? "Alice Control запускается при входе в Windows." : "Приложение запускается только по твоему выбору.");
+  });
+}
+
+let preferenceSaveTimer = 0;
+
+el("notificationsToggle").addEventListener("click", () => {
+  appPreferences.notifications = !appPreferences.notifications;
+  renderPreferences();
+  persistPreferences();
+});
+el("animationsToggle").addEventListener("click", () => {
+  appPreferences.animations = !appPreferences.animations;
+  renderPreferences();
+  persistPreferences();
+});
+document.querySelectorAll("[data-graphics-quality]").forEach((button) => button.addEventListener("click", () => {
+  appPreferences.graphics = button.dataset.graphicsQuality;
+  renderPreferences();
+  persistPreferences();
+}));
+el("autoStartToggle").addEventListener("click", () => {
+  const button = el("autoStartToggle");
+  const enabled = button.getAttribute("aria-checked") !== "true";
+  button.disabled = true;
+  backend.setAutoStart(enabled, (raw) => {
+    let result;
+    try { result = JSON.parse(raw); } catch { result = { enabled: !enabled, error: "Не удалось изменить автозапуск Windows." }; }
+    button.disabled = false;
+    button.classList.toggle("enabled", result.enabled === true);
+    button.setAttribute("aria-checked", String(result.enabled === true));
+    el("autoStartHint").textContent = result.error || (result.enabled ? "Alice Control запускается при входе в Windows." : "Приложение запускается только по твоему выбору.");
+    el("preferencesStatus").textContent = result.error || "Настройка автозапуска сохранена.";
+  });
+});
+
+function go(page) {
+  if (!pageNames[page]) return;
+  document.querySelectorAll(".page").forEach((section) => section.classList.toggle("active", section.id === `page-${page}`));
+  document.querySelectorAll(".nav-item[data-page]").forEach((button) => {
+    const active = button.dataset.page === page;
+    button.classList.toggle("active", active);
+    if (active) { button.classList.remove("nav-arrive"); void button.offsetWidth; button.classList.add("nav-arrive"); }
+  });
+  el("pageTitle").textContent = pageNames[page][0];
+  el("crumb").textContent = pageNames[page][1];
+}
+
+document.querySelectorAll(".nav-item[data-page]").forEach((button) => button.addEventListener("click", () => go(button.dataset.page)));
+
+function setNetworkStatus(message, online = null) {
+  el("network").textContent = message;
+  el("sideNetwork").textContent = message;
+  const dot = el("networkDot");
+  const side = document.querySelector(".status-pulse");
+  dot.classList.toggle("playing", online === true);
+  dot.classList.toggle("offline", online === false);
+  side.classList.toggle("online", online === true);
+}
+
+function scan() {
+  if (!backend) return;
+  const controls = [el("scanButton"), el("scanAgain"), el("settingsScan")];
+  controls.forEach((button) => button.classList.add("scan-button", "is-loading"));
+  window.clearTimeout(scanTimer);
+  scanTimer = window.setTimeout(() => controls.forEach((button) => button.classList.remove("is-loading")), 8000);
+  setNetworkStatus("Ищем станции…");
+  backend.scan();
+}
+
+el("scanButton").addEventListener("click", scan);
+el("scanAgain").addEventListener("click", scan);
+el("settingsScan").addEventListener("click", scan);
+el("refreshButton").addEventListener("click", refresh);
+el("musicRefresh").addEventListener("click", refresh);
+el("loginButton").addEventListener("click", () => backend && backend.startQrLogin());
+el("logoutButton").addEventListener("click", () => backend && backend.logout());
+el("updateCheckButton").addEventListener("click", () => {
+  if (!backend) return;
+  backend.checkForUpdates(true);
+});
+
+el("updateAction").addEventListener("click", () => {
+  if (!backend) return;
+  if (downloadedInstaller) {
+    el("updateAction").disabled = true;
+    el("updateSummary").textContent = "Открываем мастер установки…";
+    backend.installUpdate(downloadedInstaller);
+    return;
+  }
+  if (!availableUpdate) return;
+  el("updateAction").disabled = true;
+  el("updateAction").querySelector("span").textContent = "Скачиваем…";
+  el("updateSummary").textContent = `Загружаем версию ${availableUpdate.version} и проверяем файл.`;
+  el("updateCheckStatus").textContent = `Загрузка ${availableUpdate.version}…`;
+  backend.downloadUpdate(availableUpdate.downloadUrl, availableUpdate.digest, availableUpdate.assetName);
+});
+
+function renderUpdateCheckStarted(manual) {
+  el("updateCheckButton").disabled = true;
+  el("updateCheckButton").querySelector("span").textContent = "Проверяем…";
+  el("updateStatus").textContent = "Проверяем версию приложения…";
+  el("updateCheckStatus").textContent = manual ? "Подключаемся к GitHub…" : "Тихо проверяем релизы GitHub…";
+}
+
+function renderUpdateCheck(raw) {
+  let result;
+  try { result = JSON.parse(raw); } catch { result = { available: false, error: "Не удалось прочитать ответ GitHub." }; }
+  el("updateCheckButton").disabled = false;
+  el("updateCheckButton").querySelector("span").textContent = "Проверить обновления";
+  const currentVersion = result.currentVersion || "0.9.0-beta.6";
+  if (!result.available) {
+    availableUpdate = null;
+    downloadedInstaller = "";
+    el("updateBanner").hidden = true;
+    el("updateStatus").textContent = `Установлена версия ${currentVersion}`;
+    el("updateCheckStatus").textContent = result.error || "Установлена последняя версия.";
+    if (result.manual) toast(result.error || "У тебя установлена последняя версия.");
+    return;
+  }
+  availableUpdate = result;
+  downloadedInstaller = "";
+  el("updateTitle").textContent = `Доступно обновление ${result.version}`;
+  const notes = String(result.notes || "").replace(/[`*_>#]/g, " ").replace(/\s+/g, " ").trim();
+  el("updateSummary").textContent = notes ? notes.slice(0, 210) : "Новая версия Alice Control уже вышла. Её можно скачать прямо здесь.";
+  el("updateAction").disabled = false;
+  el("updateAction").querySelector("span").textContent = "Скачать обновление";
+  el("updateBanner").hidden = false;
+  el("updateStatus").textContent = `Найдена версия ${result.version} · установлена ${currentVersion}`;
+  el("updateCheckStatus").textContent = "Доступна новая бета-версия.";
+  const notifiedVersionKey = "aliceControl.notifiedUpdateVersion";
+  let notifiedVersion = "";
+  try { notifiedVersion = localStorage.getItem(notifiedVersionKey) || ""; } catch { /* Локальная плашка обновления всё равно работает. */ }
+  if (notifiedVersion !== result.version) {
+    backend.notifyUser("Доступно обновление Alice Control", `Вышла версия ${result.version}. Открой приложение, чтобы установить её.`);
+    try { localStorage.setItem(notifiedVersionKey, result.version); } catch { /* Повторное уведомление при новой проверке допустимо. */ }
+  }
+}
+
+function renderUpdateProgress(percent) {
+  const message = percent >= 100 ? "Проверяем файл обновления…" : `Загружаем обновление… ${percent}%`;
+  el("updateSummary").textContent = message;
+  el("updateCheckStatus").textContent = message;
+}
+
+function renderUpdateDownload(raw) {
+  let result;
+  try { result = JSON.parse(raw); } catch { result = { error: "Не удалось подготовить установщик." }; }
+  if (result.error) {
+    el("updateAction").disabled = false;
+    el("updateAction").querySelector("span").textContent = "Повторить загрузку";
+    el("updateSummary").textContent = result.error;
+    el("updateCheckStatus").textContent = result.error;
+    toast(result.error);
+    return;
+  }
+  downloadedInstaller = result.path;
+  el("updateTitle").textContent = `Обновление ${result.version} готово`;
+  el("updateSummary").textContent = "Файл проверен. Нажми, чтобы открыть мастер установки.";
+  el("updateAction").disabled = false;
+  el("updateAction").querySelector("span").textContent = "Установить";
+  el("updateAction").querySelector("svg use").setAttribute("href", "#i-download");
+  el("updateCheckStatus").textContent = `Версия ${result.version} скачана и проверена.`;
+  toast(`Обновление ${result.version} готово к установке.`);
+}
+
+function renderDevices(raw) {
+  try { stations = JSON.parse(raw) || []; } catch { stations = []; }
+  const onlineState = new Map(stations.map((device) => [stationKey(device), device.online === true]));
+  if (hasDeviceSnapshot) {
+    for (const device of stations) {
+      const key = stationKey(device);
+      if (!previousOnlineState.has(key) || previousOnlineState.get(key) === device.online) continue;
+      const stateText = device.online ? "снова в сети" : "потеряла связь";
+      backend?.notifyUser("Состояние Яндекс Станции изменилось", `${device.model || "Станция"} ${stateText}.`);
+    }
+  }
+  previousOnlineState = onlineState;
+  hasDeviceSnapshot = true;
+  const activeCount = stations.filter((device) => device.online).length;
+  setNetworkStatus(`В сети: ${activeCount}`, activeCount > 0);
+  renderStationLists();
+  window.clearTimeout(scanTimer);
+  document.querySelectorAll(".scan-button").forEach((button) => button.classList.remove("is-loading"));
+  if (!selected || !stations.some((device) => stationKey(device) === selected)) {
+    const first = stations.find((device) => device.online) || stations[0];
+    if (first) selectDevice(stationKey(first), false);
+  } else {
+    updateStationSelection();
+  }
+}
+
+function renderStationLists() {
+  const strip = el("stationStrip");
+  strip.replaceChildren();
+  if (!stations.length) {
+    const empty = document.createElement("span");
+    empty.className = "subtle";
+    empty.textContent = "Станции появятся после поиска.";
+    strip.append(empty);
+  }
+  for (const device of stations) {
+    const key = stationKey(device);
+    const button = document.createElement("button");
+    button.className = `station-chip${selected === key ? " selected" : ""}${device.online ? "" : " offline"}`;
+    button.type = "button";
+    button.textContent = device.model || "Яндекс Станция";
+    button.title = `${device.model || "Яндекс Станция"} · ${device.ip}`;
+    button.dataset.stationKey = key;
+    button.addEventListener("click", () => selectDevice(key));
+    strip.append(button);
+  }
+
+  const list = el("stationList");
+  list.replaceChildren();
+  if (!stations.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = "Станции не найдены. Проверь, что компьютер и колонка подключены к одной сети.";
+    list.append(empty);
+    return;
+  }
+  for (const device of stations) {
+    const key = stationKey(device);
+    const row = document.createElement("article");
+    row.className = `station-row${selected === key ? " selected" : ""}`;
+    row.dataset.stationKey = key;
+    const main = document.createElement("div");
+    main.className = "station-main";
+    const avatar = document.createElement("div");
+    avatar.className = "station-avatar";
+    avatar.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="6"/><path d="M8 7h8M9 17h6"/></svg>';
+    const meta = document.createElement("div");
+    meta.className = "station-meta";
+    const name = document.createElement("strong");
+    name.textContent = device.model || "Яндекс Станция";
+    const details = document.createElement("small");
+    details.textContent = `${device.ip} · ${device.platform || "модель не определена"}`;
+    meta.append(name, details);
+    main.append(avatar, meta);
+    const status = document.createElement("span");
+    status.className = `station-status${device.online ? "" : " offline"}`;
+    status.innerHTML = `<span class="tiny-dot ${device.online ? "playing" : "offline"}"></span>${device.online ? "В сети" : "Не в сети"}`;
+    const choose = document.createElement("button");
+    choose.type = "button";
+    choose.className = `button ${selected === key ? "primary" : "quiet"} station-select`;
+    choose.setAttribute("aria-pressed", String(selected === key));
+    choose.textContent = selected === key ? "Выбрана" : "Выбрать";
+    choose.addEventListener("click", () => selectDevice(key));
+    row.append(main, status, choose);
+    list.append(row);
+  }
+}
+
+function selectDevice(key, notify = true) {
+  selected = key;
+  currentState = null;
+  actualVolume = null;
+  const device = selectedDevice();
+  if (!device) return;
+  const savedModel = findCatalogModel(device.model);
+  currentModel = savedModel ? savedModel.name : (catalog[0] && catalog[0].name) || device.model;
+  currentColor = (savedModel && savedModel.colors.includes(device.color) && device.color) || (device.color && palette[device.color] ? device.color : "Серый");
+  if (savedModel) currentModel = savedModel.name;
+  updateStationSelection();
+  renderDevicesStateForSelected();
+  if (notify) toast(`Выбрана станция: ${device.model || device.ip}`);
+  refresh();
+}
+
+function updateStationSelection() {
+  const device = selectedDevice();
+  const isOnline = !!(device && device.online);
+  const name = device ? (device.model || "Яндекс Станция") : "Выбери станцию";
+  el("overviewDeviceTitle").textContent = name;
+  el("speakerName").textContent = device ? `${name} · ${device.ip}` : "Выбери станцию";
+  const badge = el("connectionBadge");
+  badge.className = `connection-badge ${device ? (isOnline ? "online" : "offline") : "unknown"}`;
+  badge.querySelector("b").textContent = device ? (isOnline ? "В сети" : "Не в сети") : "Не выбрана";
+  el("musicStation").textContent = device ? `${name} · ${device.ip}` : "Станция не выбрана";
+  el("volume").disabled = !device;
+  document.querySelectorAll("[data-playback], #playPause, [data-music-toggle], #overviewSeek, #musicSeek").forEach((button) => { button.disabled = !device || !isOnline || !authConnected; });
+  updateModelPicker();
+  renderStationStripSelection();
+  document.querySelectorAll(".station-row").forEach((row) => {
+    const active = row.dataset.stationKey === selected;
+    row.classList.toggle("selected", active);
+    const choose = row.querySelector(".station-select");
+    if (choose) {
+      choose.classList.toggle("primary", active);
+      choose.classList.toggle("quiet", !active);
+      choose.setAttribute("aria-pressed", String(active));
+      choose.textContent = active ? "Выбрана" : "Выбрать";
+    }
+  });
+  renderColorSwatches();
+  updatePlayButtons(currentState && currentState.playing);
+  updateSeekJumps(false);
+  updateVolumeControls();
+  loadModel(currentModel);
+}
+
+function renderStationStripSelection() {
+  document.querySelectorAll(".station-chip").forEach((button) => {
+    button.classList.toggle("selected", button.dataset.stationKey === selected);
+  });
+}
+
+function renderDevicesStateForSelected() {
+  if (currentState && currentState.device_key === selected) {
+    renderStateObject(currentState);
+    return;
+  }
+  clearPlayerState();
+}
+
+function clearPlayerState() {
+  currentState = null;
+  coverTrackKey = "";
+  el("trackTitle").textContent = "Сейчас ничего не играет";
+  el("trackArtist").textContent = "Исполнитель не определён";
+  el("trackAlbum").textContent = "";
+  el("lastUpdate").textContent = "Станция ещё не ответила";
+  el("playStatus").textContent = "Статус неизвестен";
+  el("musicTitle").textContent = "Сейчас ничего не играет";
+  el("musicArtist").textContent = "Исполнитель не определён";
+  el("musicAlbum").textContent = "";
+  el("positionText").textContent = "—:—";
+  el("durationText").textContent = "—:—";
+  el("musicPosition").textContent = "—:—";
+  el("musicDuration").textContent = "—:—";
+  el("progressFill").style.width = "0%";
+  el("musicProgressFill").style.width = "0%";
+  el("overviewSeek").hidden = true;
+  el("musicSeek").hidden = true;
+  el("musicSeekHint").hidden = true;
+  el("overviewSeek").value = "0";
+  el("musicSeek").value = "0";
+  if (volumeTimer !== null) window.clearTimeout(volumeTimer);
+  volumeTimer = null;
+  volumePending = false;
+  volumeDragging = false;
+  if (seekTimer !== null) window.clearTimeout(seekTimer);
+  seekTimer = null;
+  seekDragging = false;
+  seekPending = false;
+  seekOptimisticPosition = null;
+  seekOptimisticAt = 0;
+  seekOptimisticTrackKey = "";
+  playbackPending = false;
+  pendingPlaybackAction = "";
+  statePosition = null;
+  stateDuration = null;
+  el("speakerStage").classList.remove("is-playing", "is-listening", "is-processing", "is-speaking");
+  document.documentElement.classList.remove("music-playing");
+  if (renderer) renderer.mode = 0;
+  el("playDot").className = "tiny-dot unknown";
+  el("musicPlayDot").className = "tiny-dot unknown";
+  el("playStatus").textContent = "Статус неизвестен";
+  el("musicPlayStatus").textContent = "Статус неизвестен";
+  el("volumeValue").textContent = "—";
+  el("volume").value = "0";
+  if (el("musicVolume")) { el("musicVolume").value = "0"; el("musicVolumeValue").textContent = "—"; }
+  el("volumeHint").textContent = "Текущее значение появится после ответа станции.";
+  showCover(null);
+  pendingCoverUrl = "";
+  activeCoverId = "";
+  coverSequence++;
+  document.querySelectorAll(".cover-art").forEach((cover) => cover.classList.remove("is-playing"));
+  el("timerSummary").textContent = "Станция не передала состояние таймера.";
+  timerQuestionPending = false;
+  window.clearTimeout(timerQuestionTimer);
+  updatePlayButtons(null);
+  updateSeekJumps(false);
+  updateVolumeControls();
+  setAliceState("Ожидание", false);
+}
+
+function refresh() {
+  if (!backend || !selected || document.hidden) return;
+  if (!authConnected) {
+    el("lastUpdate").textContent = "Подключи аккаунт Яндекса в настройках, чтобы читать состояние станции.";
+    return;
+  }
+  backend.refreshState(selected);
+}
+
+function renderState(raw) {
+  let state;
+  try { state = JSON.parse(raw); } catch { return; }
+  if (!state || state.device_key !== selected) return;
+  currentState = state;
+  stateReceivedAt = performance.now();
+  renderStateObject(state);
+}
+
+function renderStateObject(state) {
+  const playing = state.playing;
+  const title = String(state.title || "").trim();
+  const hasTrack = stateHasTrack(state);
+  const trackKey = trackSignature(state);
+  if (trackKey !== coverTrackKey) {
+    coverTrackKey = trackKey;
+    pendingCoverUrl = "";
+    activeCoverId = "";
+    displayedCoverUrl = "";
+    coverSequence++;
+    showCover(null);
+  }
+  const waiting = !hasTrack && playing !== true;
+  const statusText = playing === true ? "Воспроизводится" : hasTrack ? "На паузе" : waiting ? "Ожидание" : "Статус неизвестен";
+  el("playStatus").textContent = statusText;
+  el("musicPlayStatus").textContent = statusText;
+  el("playDot").className = `tiny-dot ${playing === true ? "playing" : playing === false ? "" : "unknown"}`;
+  el("musicPlayDot").className = `tiny-dot ${playing === true ? "playing" : playing === false ? "" : "unknown"}`;
+  el("trackTitle").textContent = title || (hasTrack ? "Без названия" : waiting ? "Сейчас ничего не играет" : "Название трека не передано");
+  el("trackArtist").textContent = state.artist || (waiting ? "Попроси Алису включить музыку" : "Исполнитель не передан станцией");
+  el("trackAlbum").textContent = state.album || "";
+  el("musicTitle").textContent = title || (hasTrack ? "Без названия" : waiting ? "Сейчас ничего не играет" : "Название трека не передано");
+  el("musicArtist").textContent = state.artist || (waiting ? "Можно попросить Алису включить музыку" : "Исполнитель не передан станцией");
+  el("musicAlbum").textContent = state.album || "";
+  el("lastUpdate").textContent = waiting ? "Станция в режиме ожидания" : state.updated ? `Обновлено: ${new Date(state.updated * 1000).toLocaleTimeString()}` : "Станция ответила";
+  const duration = hasTrack && Number.isFinite(state.duration) && state.duration > 0 ? state.duration : null;
+  let position = duration && Number.isFinite(state.position) ? Math.min(duration, Math.max(0, state.position)) : null;
+  if (seekOptimisticPosition !== null) {
+    if (trackKey !== seekOptimisticTrackKey) {
+      seekOptimisticPosition = null;
+    } else {
+      const age = Math.max(0, (performance.now() - seekOptimisticAt) / 1000);
+      const activeDuration = duration || stateDuration;
+      const expected = activeDuration ? Math.min(activeDuration, seekOptimisticPosition + (playing === true ? age : 0)) : seekOptimisticPosition;
+      if ((position !== null && Math.abs(position - expected) <= 3) || age >= 12) {
+        seekOptimisticPosition = null;
+      } else {
+        position = expected;
+      }
+    }
+  }
+  statePosition = position;
+  stateDuration = duration;
+  progressPaintAt = performance.now();
+  if (!seekDragging && !seekPending) updateProgress(position, duration, hasTrack && state.seekable === true);
+  el("durationText").textContent = duration === null ? "—:—" : formatTime(duration);
+  el("musicDuration").textContent = duration === null ? "—:—" : formatTime(duration);
+  document.querySelectorAll(".cover-art").forEach((cover) => cover.classList.toggle("is-playing", playing === true && !cover.classList.contains("has-image")));
+  setModelAnimation(state);
+  updatePlayButtons(playing);
+  setAliceStateFromStation(state.alice_state);
+  renderTimerState(state);
+  if (state.cover) requestCover(state.cover);
+  else if (!hasTrack) {
+    pendingCoverUrl = "";
+    activeCoverId = "";
+    displayedCoverUrl = "";
+    coverTrackKey = "";
+    showCover(null);
+  }
+  if (state.volume !== null && state.volume !== undefined) {
+    actualVolume = state.volume;
+    if (!volumePending && !volumeDragging) {
+      el("volumeValue").textContent = `${state.volume}%`;
+      el("volume").value = String(Math.round(state.volume / 5) * 5);
+      if (el("musicVolume")) { el("musicVolume").value = String(Math.round(state.volume / 5) * 5); el("musicVolumeValue").textContent = `${state.volume}%`; }
+      el("volumeHint").textContent = "Синхронизировано с фактическим значением станции.";
+    }
+  } else if (!volumePending && actualVolume === null) {
+    el("volumeValue").textContent = "—";
+    el("volumeHint").textContent = "Станция не передала значение громкости.";
+  }
+  updateVolumeControls();
+}
+
+function updateSeekJumps(seekable) {
+  const canSeek = !!(seekable && authConnected && selectedDevice()?.online && !seekPending && !playbackPending);
+  document.querySelectorAll("[data-seek-offset]").forEach((button) => {
+    button.hidden = !seekable;
+    button.disabled = !canSeek;
+  });
+}
+
+function updateProgress(position, duration, seekable) {
+  const valid = Number.isFinite(duration) && duration > 0;
+  const available = !!(valid && seekable);
+  const current = valid && Number.isFinite(position) ? Math.min(duration, Math.max(0, position)) : null;
+  for (const [rangeId, fillId, positionId] of [
+    ["overviewSeek", "progressFill", "positionText"],
+    ["musicSeek", "musicProgressFill", "musicPosition"],
+  ]) {
+    const range = el(rangeId);
+    el(positionId).textContent = current === null ? "—:—" : formatTime(current);
+    el(fillId).style.width = current === null ? "0%" : `${Math.min(100, current / duration * 100)}%`;
+    range.hidden = !available;
+    range.disabled = !available || seekPending || !authConnected || !selectedDevice()?.online;
+    if (available) {
+      range.max = String(Math.floor(duration));
+      range.value = String(Math.floor(current ?? 0));
+    }
+  }
+  updateSeekJumps(available);
+  el("musicSeekHint").textContent = "Потяни ползунок, чтобы перемотать трек.";
+  el("musicSeekHint").hidden = !available;
+}
+
+function renderTimerState(state) {
+  if (state.timer_active === true) {
+    const remaining = Number.isFinite(state.timer_remaining) ? ` · осталось ${formatTime(state.timer_remaining)}` : "";
+    el("timerSummary").textContent = `По состоянию станции активен${remaining}.`;
+  } else if (state.timer_active === false) {
+    el("timerSummary").textContent = "Активный таймер не обнаружен.";
+  } else {
+    el("timerSummary").textContent = "Станция не передаёт таймер. Можно спросить Алису.";
+  }
+}
+
+function formatTime(seconds) {
+  const value = Math.max(0, Math.floor(seconds));
+  const minutes = Math.floor(value / 60);
+  return `${String(minutes).padStart(2, "0")}:${String(value % 60).padStart(2, "0")}`;
+}
+
+function updatePlayButtons(playing) {
+  const hasTrack = stateHasTrack(currentState);
+  const label = playing === true ? "Пауза" : hasTrack ? "Продолжить" : "Включить музыку";
+  const icon = playing === true && !playbackPending ? "#i-pause" : "#i-play";
+  const device = selectedDevice();
+  for (const button of [el("playPause"), ...document.querySelectorAll("[data-music-toggle]")]) {
+    button.innerHTML = `<svg><use href="${icon}"/></svg><span>${label}</span>`;
+    button.disabled = !device || !device.online || !authConnected || playbackPending;
+  }
+  document.querySelectorAll("[data-playback]").forEach((button) => {
+    button.disabled = !device || !device.online || !authConnected || playbackPending;
+  });
+}
+
+function setModelAnimation(state) {
+  const alice = (state.alice_state || "").toUpperCase();
+  const listening = ["LISTENING", "RECOGNIZING", "LISTEN"].includes(alice);
+  const processing = ["THINKING", "PROCESSING", "COMPUTING"].includes(alice);
+  const speaking = ["SPEAKING", "RESPONDING", "TALKING"].includes(alice);
+  const stage = el("speakerStage");
+  document.documentElement.classList.toggle("music-playing", state.playing === true);
+  stage.classList.toggle("is-playing", state.playing === true);
+  stage.classList.toggle("is-listening", listening);
+  stage.classList.toggle("is-processing", processing);
+  stage.classList.toggle("is-speaking", speaking);
+  if (renderer) renderer.mode = listening ? 2 : processing ? 4 : speaking ? 3 : state.playing === true ? 1 : 0;
+}
+
+function showCover(dataUrl) {
+  if (!dataUrl) {
+    activeCoverId = ""; displayedCoverUrl = "";
+    if (stateHasTrack(currentState)) {
+      const hue = fallbackCoverHue(currentState);
+      document.documentElement.style.setProperty("--cover-accent", `hsl(${hue} 52% 48%)`);
+    } else {
+      document.documentElement.style.removeProperty("--cover-accent");
+    }
+  }
+  for (const imageId of ["cover", "musicCover"]) {
+    const image = el(imageId);
+    const frame = image.closest(".cover-art");
+    const placeholder = frame.querySelector(".cover-placeholder");
+    const hasTrack = stateHasTrack(currentState);
+    const title = String(currentState && currentState.title || "").trim();
+    const artist = String(currentState && currentState.artist || "").trim();
+    const fallbackTitle = placeholder.querySelector(".cover-fallback-title");
+    const fallbackArtist = placeholder.querySelector(".cover-fallback-artist");
+    placeholder.classList.toggle("has-track", hasTrack);
+    if (fallbackTitle) fallbackTitle.textContent = title || artist || "Сейчас играет";
+    if (fallbackArtist) fallbackArtist.textContent = artist || "Alice Control";
+    placeholder.style.setProperty("--cover-hue", String(hasTrack ? fallbackCoverHue(currentState) : 273));
+    if (dataUrl) {
+      if (image.dataset.coverData === dataUrl && frame.classList.contains("has-image")) continue;
+      image.onload = () => {
+        frame.classList.add("has-image");
+        if (imageId === "cover") tintFromCover(image);
+      };
+      image.onerror = () => { frame.classList.remove("has-image"); displayedCoverUrl = ""; };
+      image.dataset.coverData = dataUrl;
+      image.src = dataUrl;
+    } else {
+      image.removeAttribute("src");
+      delete image.dataset.coverData;
+      frame.classList.remove("has-image");
+    }
+  }
+}
+
+function fallbackCoverHue(state) {
+  const source = `${state && state.title || ""}|${state && state.artist || ""}|${state && state.album || ""}`;
+  let hash = 0;
+  for (const character of source) hash = (Math.imul(hash, 31) + character.codePointAt(0)) | 0;
+  return Math.abs(hash) % 360;
+}
+
+function tintFromCover(image) {
+  try {
+    const sample=document.createElement("canvas"); sample.width=12; sample.height=12;
+    const context=sample.getContext("2d",{willReadFrequently:true});
+    context.drawImage(image,0,0,12,12);
+    const pixels=context.getImageData(0,0,12,12).data;
+    let r=0,g=0,b=0,total=0;
+    for(let i=0;i<pixels.length;i+=4){
+      if(pixels[i+3]<100) continue;
+      const luminance=(pixels[i]*.2126+pixels[i+1]*.7152+pixels[i+2]*.0722)/255;
+      const weight=.25+Math.min(.75,luminance);
+      r+=pixels[i]*weight; g+=pixels[i+1]*weight; b+=pixels[i+2]*weight; total+=weight;
+    }
+    if(total) document.documentElement.style.setProperty("--cover-accent",`rgb(${Math.round(r/total)} ${Math.round(g/total)} ${Math.round(b/total)})`);
+  } catch { /* The artwork still appears if color sampling is unavailable. */ }
+}
+
+function rememberCover(url, data) {
+  if (coverByUrl.has(url)) coverByUrl.delete(url);
+  coverByUrl.set(url, data);
+  while (coverByUrl.size > 24) coverByUrl.delete(coverByUrl.keys().next().value);
+}
+
+function requestCover(url) {
+  if (!url) { pendingCoverUrl = ""; showCover(null); return; }
+  if (displayedCoverUrl === url || pendingCoverUrl === url) return;
+  if (coverByUrl.has(url)) {
+    const cached = coverByUrl.get(url);
+    coverByUrl.delete(url);
+    coverByUrl.set(url, cached);
+    pendingCoverUrl = "";
+    activeCoverId = "";
+    coverSequence++;
+    if (cached) { showCover(cached); displayedCoverUrl = url; }
+    else showCover(null);
+    return;
+  }
+  if (pendingCoverUrl === url) return;
+  if (!backend || !url) { showCover(null); return; }
+  const id = `cover-${++coverSequence}`;
+  activeCoverId = id;
+  pendingCoverUrl = url;
+  backend.loadCover(id, url);
+}
+
+function renderCoverReady(raw) {
+  let result;
+  try { result = JSON.parse(raw); } catch { return; }
+  if (!result || result.id !== activeCoverId) return;
+  const state = currentState;
+  const requestedUrl = state && state.cover;
+  pendingCoverUrl = "";
+  if (result.data) {
+    if (requestedUrl) rememberCover(requestedUrl, result.data);
+    showCover(result.data);
+    displayedCoverUrl = requestedUrl || "";
+  } else {
+    showCover(null);
+  }
+}
+
+function performPlayback(action) {
+  if (!canControl()) return;
+  if (playbackPending) return;
+  if (action === "toggle") {
+    if (currentState && currentState.playing === true) action = "pause";
+    else if (currentState && currentState.title) action = "play";
+    else {
+      sendText("Включи музыку", "quickResult");
+      setAliceState("Включаем музыку", true);
+      window.setTimeout(refresh, 1200);
+      return;
+    }
+  }
+  playbackPending = true;
+  pendingPlaybackAction = action;
+  if (currentState && (action === "pause" || action === "play")) {
+    currentState = { ...currentState, playing: action === "play", updated: Date.now() / 1000 };
+    stateReceivedAt = performance.now();
+    renderStateObject(currentState);
+  }
+  updatePlayButtons(currentState && currentState.playing);
+  setAliceState(action === "pause" ? "Пауза" : action === "play" ? "Воспроизведение" : "Управляем плеером", true);
+  backend.playback(selected, action);
+}
+
+function canControl() {
+  const device = selectedDevice();
+  if (!backend || !device) { toast("Сначала выбери станцию."); return false; }
+  if (!authConnected) { toast("Подключи аккаунт Яндекса в настройках."); go("settings"); return false; }
+  if (!device.online) { toast("Станция сейчас не в сети."); return false; }
+  return true;
+}
+
+document.querySelectorAll("[data-playback]").forEach((button) => button.addEventListener("click", () => performPlayback(button.dataset.playback)));
+for (const button of [el("playPause"), ...document.querySelectorAll("[data-music-toggle]")]) {
+  button.addEventListener("click", () => performPlayback("toggle"));
+}
+
+function renderTransportFinished(raw) {
+  let result;
+  try { result = JSON.parse(raw); } catch { return; }
+  if (!result || result.device_key !== selected) return;
+  playbackPending = false;
+  pendingPlaybackAction = "";
+  seekPending = false;
+  seekDragging = false;
+  const completedAction = result.action;
+  updatePlayButtons(currentState && currentState.playing);
+  // A command acknowledgement is not necessarily a fresh player snapshot.
+  // Always request a follow-up state so next/previous/pause never wait for polling.
+  setAliceState("Синхронизируем состояние…", true);
+  window.setTimeout(refresh, completedAction === "seek" ? 350 : 300);
+  window.setTimeout(refresh, 1000);
+  window.setTimeout(refresh, 2200);
+}
+
+function previewSeek(range) {
+  if (!range || !Number.isFinite(stateDuration) || !stateDuration) return;
+  seekDragging = true;
+  const position = Math.max(0, Math.min(stateDuration, Number(range.value)));
+  const ratio = position / stateDuration * 100;
+  if (range.id === "overviewSeek") {
+    el("positionText").textContent = formatTime(position);
+    el("progressFill").style.width = `${ratio}%`;
+    el("musicSeek").value = String(Math.floor(position));
+    el("musicPosition").textContent = formatTime(position);
+    el("musicProgressFill").style.width = `${ratio}%`;
+  } else {
+    el("musicPosition").textContent = formatTime(position);
+    el("musicProgressFill").style.width = `${ratio}%`;
+    el("overviewSeek").value = String(Math.floor(position));
+    el("positionText").textContent = formatTime(position);
+    el("progressFill").style.width = `${ratio}%`;
+  }
+  if (seekTimer !== null) window.clearTimeout(seekTimer);
+  seekTimer = window.setTimeout(() => { seekTimer = null; sendSeek(position); }, 650);
+}
+
+function sendSeek(position) {
+  if (seekTimer !== null) window.clearTimeout(seekTimer);
+  seekTimer = null;
+  if (!canControl() || !currentState || currentState.seekable !== true || !Number.isFinite(stateDuration) || stateDuration <= 0) {
+    seekDragging = false;
+    updateProgress(statePosition, stateDuration, currentState && currentState.seekable === true);
+    if (currentState) renderStateObject(currentState);
+    return;
+  }
+  seekDragging = false;
+  seekPending = true;
+  seekOptimisticPosition = Math.max(0,Math.min(stateDuration,position));
+  seekOptimisticAt = performance.now();
+  seekOptimisticTrackKey = trackSignature(currentState);
+  statePosition = seekOptimisticPosition;
+  progressPaintAt = performance.now();
+  playbackPending = true;
+  pendingPlaybackAction = "seek";
+  updatePlayButtons(currentState && currentState.playing);
+  updateProgress(position, stateDuration, true);
+  setAliceState("Перематываем трек", true);
+  backend.seek(selected, Math.round(position));
+}
+
+function seekByOffset(offset) {
+  if (!currentState || currentState.seekable !== true || !Number.isFinite(statePosition) || !Number.isFinite(stateDuration) || stateDuration <= 0) return;
+  if (!canControl()) return;
+  const elapsed = currentState.playing === true ? Math.max(0, (performance.now() - stateReceivedAt) / 1000) : 0;
+  const current = Math.min(stateDuration, Math.max(0, statePosition + elapsed));
+  sendSeek(Math.min(stateDuration, Math.max(0, current + offset)));
+}
+
+for (const range of [el("overviewSeek"), el("musicSeek")]) {
+  range.addEventListener("input", () => previewSeek(range));
+  range.addEventListener("change", () => {
+    if (seekTimer !== null) sendSeek(Number(range.value));
+  });
+}
+
+document.querySelectorAll("[data-seek-offset]").forEach((button) => button.addEventListener("click", () => {
+  const offset = Number(button.dataset.seekOffset);
+  if (Number.isFinite(offset)) seekByOffset(offset);
+}));
+
+el("checkTimerButton").addEventListener("click", () => sendText("Сколько осталось до таймера?"));
+
+function sendText(text, resultTarget = "aliceResult") {
+  const command = String(text || "").trim();
+  if (!command) return;
+  if (!canControl()) return;
+  if (/сколько осталось.*таймер|таймер.*осталось/i.test(command)) {
+    timerQuestionPending = true;
+    window.clearTimeout(timerQuestionTimer);
+    timerQuestionTimer = window.setTimeout(() => {
+      if (timerQuestionPending) {
+        timerQuestionPending = false;
+        el("timerSummary").textContent = "Станция не передала ответ о таймере.";
+      }
+    }, 16000);
+  }
+  el(resultTarget).textContent = "Отправляем команду. Ждём ответа станции…";
+  setAliceState("Обрабатывает команду", true);
+  backend.sendText(selected, command);
+}
+
+el("quickCommandForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const input = el("quickCommand");
+  sendText(input.value, "quickResult");
+  input.value = "";
+});
+el("aliceCommandForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const input = el("aliceCommand");
+  sendText(input.value);
+  input.value = "";
+});
+document.querySelectorAll("[data-command]").forEach((button) => button.addEventListener("click", () => sendText(button.dataset.command)));
+
+function previewVolume() {
+  if (volumePending) return;
+  const slider = el("volume");
+  const value = Math.round(Number(slider.value) / 5) * 5;
+  slider.value = String(value);
+  el("volumeValue").textContent = `${value}%`;
+  el("volumeHint").textContent = "Новое значение отправится после короткой паузы.";
+  volumeDragging = true;
+  updateVolumeControls();
+  if (volumeTimer !== null) window.clearTimeout(volumeTimer);
+  volumeTimer = window.setTimeout(sendVolume, 500);
+}
+
+function sendVolume() {
+  if (volumeTimer !== null) window.clearTimeout(volumeTimer);
+  volumeTimer = null;
+  volumeDragging = false;
+  if (!canControl()) {
+    el("volumeValue").textContent = actualVolume === null ? "—" : `${actualVolume}%`;
+    if (actualVolume !== null) el("volume").value = String(Math.round(actualVolume / 5) * 5);
+    return;
+  }
+  const value = Math.round(Number(el("volume").value) / 5) * 5;
+  volumePending = true;
+  updateVolumeControls();
+  el("volumeHint").textContent = `Отправляем ${value}%. Ожидаем фактическое значение от станции…`;
+  backend.setVolume(selected, value);
+}
+
+function mirrorVolumeSlider(source) {
+  const target = source.id === "volume" ? el("musicVolume") : el("volume");
+  if (!target) return;
+  target.value = source.value;
+  target.style.setProperty("--volume-progress", `${source.value}%`);
+  el("volumeValue").textContent = `${source.value}%`;
+  el("musicVolumeValue").textContent = `${source.value}%`;
+}
+function previewAnyVolume(event) {
+  if (volumePending) return;
+  const source = event.currentTarget;
+  el("volume").value = source.value;
+  mirrorVolumeSlider(source);
+  previewVolume();
+}
+el("volume").addEventListener("input", previewAnyVolume);
+el("musicVolume").addEventListener("input", previewAnyVolume);
+for (const slider of [el("volume"), el("musicVolume")]) slider.addEventListener("change", () => { if (volumeTimer !== null) sendVolume(); });
+
+function updateVolumeControls() {
+  const online = !!selectedDevice()?.online;
+  const slider = el("volume");
+  slider.disabled = !online || !authConnected || volumePending;
+  slider.style.setProperty("--volume-progress", `${Math.max(0, Math.min(100, Number(slider.value) || 0))}%`);
+  const musicSlider = el("musicVolume");
+  if (musicSlider) { musicSlider.disabled = slider.disabled; musicSlider.value = slider.value; musicSlider.style.setProperty("--volume-progress", `${slider.value}%`); }
+  slider.classList.toggle("is-changing", volumeDragging || volumePending);
+  el("quickVolumeButton").disabled = !online || !authConnected || volumePending;
+}
+
+function renderVolumeResult(raw) {
+  let result;
+  try { result = JSON.parse(raw); } catch { return; }
+  if (!result || result.device_key !== selected) return;
+  volumePending = false;
+  volumeDragging = false;
+  updateVolumeControls();
+  if (result.actual !== null && result.actual !== undefined) {
+    actualVolume = result.actual;
+    el("volumeValue").textContent = `${result.actual}%`;
+    el("volume").value = String(Math.round(result.actual / 5) * 5);
+    el("musicVolume").value = el("volume").value;
+    el("musicVolumeValue").textContent = `${result.actual}%`;
+    el("volumeHint").textContent = result.confirmed
+      ? `Станция подтвердила громкость ${result.actual}%.`
+      : `Станция сообщила ${result.actual}%; запрос на ${result.requested}% не подтверждён.`;
+  } else {
+    el("volumeValue").textContent = actualVolume === null ? "—" : `${actualVolume}%`;
+    if (actualVolume !== null) { el("volume").value = String(Math.round(actualVolume / 5) * 5); el("musicVolume").value = el("volume").value; el("musicVolumeValue").textContent = `${actualVolume}%`; }
+    el("volumeHint").textContent = "Станция не подтвердила изменение. Показано последнее известное значение.";
+  }
+  updateVolumeControls();
+}
+
+el("quickVolumeButton").addEventListener("click", () => {
+  const requested = Number(el("quickVolume").value);
+  if (!Number.isInteger(requested) || requested < 0 || requested > 100 || requested % 5 !== 0) {
+    toast("Укажи громкость от 0 до 100 с шагом 5.");
+    return;
+  }
+  if (!canControl()) return;
+  el("volume").value = String(requested);
+  el("volumeValue").textContent = `${requested}%`;
+  volumePending = true;
+  updateVolumeControls();
+  el("volumeHint").textContent = `Отправляем ${requested}%. Ожидаем подтверждение станции…`;
+  backend.setVolume(selected, requested);
+});
+
+function setAliceState(label, active) {
+  el("aliceState").textContent = label;
+  el("assistantOrb").classList.toggle("active", !!active);
+  el("assistantOrb").classList.toggle("playing", !!(currentState && currentState.playing === true));
+  const stage = el("speakerStage");
+  const listening = /слушает|слушаю микрофон/i.test(label);
+  const processing = !!active && /обрабатывает|отправляем|ожидаем.*ответ|включаем музыку|ставим на паузу|продолжаем музыку|перематываем трек/i.test(label);
+  const speaking = /отвечает/i.test(label);
+  stage.classList.toggle("is-listening", listening);
+  stage.classList.toggle("is-processing", processing);
+  stage.classList.toggle("is-speaking", speaking);
+  if (renderer && (listening || processing || speaking || !active)) {
+    renderer.mode = listening ? 2 : processing ? 4 : speaking ? 3 : currentState && currentState.playing === true ? 1 : 0;
+  }
+}
+
+function setAliceStateFromStation(value) {
+  const state = String(value || "").toUpperCase();
+  if (["LISTENING", "RECOGNIZING", "LISTEN"].includes(state)) setAliceState("Слушает", true);
+  else if (["THINKING", "PROCESSING", "COMPUTING"].includes(state)) setAliceState("Обрабатывает", true);
+  else if (["SPEAKING", "RESPONDING", "TALKING"].includes(state)) setAliceState("Отвечает", true);
+  else if (["IDLE", "NONE", ""].includes(state)) setAliceState("Ожидание", false);
+  else setAliceState("Состояние не определено", false);
+}
+
+function setupMicrophone() {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const button = el("micButton");
+  if (!Recognition) {
+    button.disabled = true;
+    button.title = "В этой сборке Qt WebEngine нет Web Speech API";
+    el("micStatus").textContent = "Распознавание речи недоступно в этой сборке Qt WebEngine.";
+    return;
+  }
+  recognition = new Recognition();
+  recognition.lang = "ru-RU";
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  recognition.onstart = () => { el("micStatus").textContent = "Слушаю микрофон компьютера…"; setAliceState("Слушает", true); };
+  recognition.onresult = (event) => {
+    const transcript = event.results && event.results[0] && event.results[0][0] ? event.results[0][0].transcript : "";
+    el("aliceCommand").value = transcript;
+    el("micStatus").textContent = transcript ? "Речь распознана; отправляем команду Алисе." : "Не удалось распознать речь.";
+    if (transcript) sendText(transcript);
+  };
+  recognition.onerror = (event) => {
+    el("micStatus").textContent = event.error === "not-allowed" ? "Доступ к микрофону запрещён." : `Ошибка распознавания: ${event.error || "неизвестно"}.`;
+    setAliceState("Ошибка микрофона", false);
+  };
+  recognition.onend = () => { if (el("micStatus").textContent.includes("Слушаю")) el("micStatus").textContent = "Микрофон не активен."; };
+  button.addEventListener("click", () => {
+    try { recognition.start(); } catch { el("micStatus").textContent = "Распознавание уже запущено."; }
+  });
+}
+
+function renderAuthStatus(message) {
+  el("authText").textContent = message;
+  const wasConnected = authConnected;
+  authConnected = /успешна|аккаунт яндекса подключён/i.test(message) && !/не подключён/i.test(message);
+  el("loginButton").hidden = authConnected;
+  el("logoutButton").hidden = !authConnected;
+  el("qrRow").hidden = authConnected;
+  el("authBanner").hidden = authConnected;
+  updatePlayButtons(currentState && currentState.playing);
+  updateVolumeControls();
+  if (wasConnected !== authConnected) {
+    if (authConnected) refresh();
+    else clearPlayerState();
+  }
+}
+
+el("overviewLoginButton").addEventListener("click", () => {
+  go("settings");
+  if (backend) backend.startQrLogin();
+});
+
+function renderCommandResult(raw) {
+  let result;
+  try { result = JSON.parse(raw); } catch { return; }
+  if (!result || result.device_key !== selected) return;
+  const text = result.result || "Ответ станции недоступен.";
+  const message = `${result.device}: ${text}`;
+  el("quickResult").textContent = message;
+  el("aliceResult").textContent = message;
+  if (timerQuestionPending && /сколько осталось.*таймер|таймер.*осталось/i.test(String(result.text || ""))) {
+    timerQuestionPending = false;
+    window.clearTimeout(timerQuestionTimer);
+    el("timerSummary").textContent = `Ответ Алисы: ${text}`;
+  }
+  if (/ответ недоступен|подтверждение .*не получено|не прислала/i.test(text)) {
+    setAliceState("Ответ не подтверждён", false);
+  } else {
+    setAliceState("Ответ получен", false);
+  }
+  window.setTimeout(refresh, 1100);
+}
+
+function handleError(message) {
+  el("quickResult").textContent = message;
+  el("aliceResult").textContent = message;
+  if (volumePending) {
+    if (volumeTimer !== null) window.clearTimeout(volumeTimer);
+    volumeTimer = null;
+    volumePending = false;
+    volumeDragging = false;
+    el("volumeValue").textContent = actualVolume === null ? "—" : `${actualVolume}%`;
+    if (actualVolume !== null) { el("volume").value = String(Math.round(actualVolume / 5) * 5); el("musicVolume").value = el("volume").value; el("musicVolumeValue").textContent = `${actualVolume}%`; }
+    el("volumeHint").textContent = "Не удалось подтвердить изменение громкости.";
+    updateVolumeControls();
+  }
+  if (playbackPending || seekPending) {
+    playbackPending = false;
+    seekPending = false;
+    seekDragging = false;
+    seekOptimisticPosition = null;
+    pendingPlaybackAction = "";
+    updatePlayButtons(currentState && currentState.playing);
+    if (currentState) renderStateObject(currentState);
+  }
+  setAliceState("Ошибка", false);
+  toast(message);
+}
+
+function handleDeviceError(deviceKey, message) {
+  if (deviceKey !== selected) return;
+  if (String(message).startsWith("Состояние станции пока не получено")) {
+    el("lastUpdate").textContent = message;
+    return;
+  }
+  handleError(message);
+}
+
+function fillCatalog(raw) {
+  try { catalog = JSON.parse(raw) || []; } catch { catalog = []; }
+  const device = selectedDevice();
+  currentModel = findCatalogModel(device && device.model)?.name || (catalog[0] && catalog[0].name) || "";
+  currentColor = (device && palette[device.color] && device.color) || "Серый";
+  updateModelPicker();
+  renderColorSwatches();
+  loadModel(currentModel);
+}
+
+function findCatalogModel(name) {
+  if (!name) return null;
+  return catalog.find((model) => model.name === name) || catalog.find((model) => model.device_name === name) || null;
+}
+
+function updateModelPicker() {
+  const menu = el("modelPickerMenu");
+  if (!menu) return;
+  const button = el("modelPickerButton");
+  const selectedModel = findCatalogModel(currentModel);
+  el("modelPickerLabel").textContent = selectedModel ? (selectedModel.label || selectedModel.name) : "Выбрать модель";
+  menu.replaceChildren();
+  for (const model of catalog) {
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = `model-picker-option${model.name === currentModel ? " selected" : ""}`;
+    option.setAttribute("role", "option");
+    option.setAttribute("aria-selected", String(model.name === currentModel));
+    const swatch = document.createElement("span");
+    swatch.className = "model-picker-swatch";
+    swatch.style.background = palette[(model.colors || [])[0]] || "#8d8396";
+    const label = document.createElement("span");
+    label.textContent = model.label || model.name;
+    const check = document.createElement("span");
+    check.className = "model-picker-check";
+    check.textContent = model.name === currentModel ? "✓" : "";
+    option.append(swatch, label, check);
+    option.addEventListener("click", () => {
+      currentModel = model.name;
+      if (!(model.colors || []).includes(currentColor)) currentColor = model.colors[0] || "Серый";
+      closeModelPicker();
+      updateModelPicker();
+      renderColorSwatches();
+      loadModel(currentModel);
+    });
+    menu.append(option);
+  }
+  button.disabled = !catalog.length;
+}
+
+function closeModelPicker() {
+  el("modelPickerMenu").hidden = true;
+  el("modelPickerButton").setAttribute("aria-expanded", "false");
+}
+
+el("modelPickerButton").addEventListener("click", () => {
+  const menu = el("modelPickerMenu");
+  const open = menu.hidden;
+  menu.hidden = !open;
+  el("modelPickerButton").setAttribute("aria-expanded", String(open));
+  if (open) menu.querySelector(".selected")?.focus();
+});
+document.addEventListener("pointerdown", (event) => {
+  if (!el("modelPicker").contains(event.target)) closeModelPicker();
+});
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeModelPicker(); });
+
+function renderColorSwatches() {
+  const model = findCatalogModel(currentModel);
+  const colors = model && model.colors && model.colors.length ? model.colors : Object.keys(palette).slice(0, 5);
+  const importedSwatches={"Чёрный":"#111114","Белый":"#ebe8e1","Красный":"#a60b0b","Синий":"#09298c","Фиолетовый":"#47126b"};
+  const exactSwatches=model&&["mini-1","lite-1","midi"].includes(model.slug)?importedSwatches:null;
+  const root = el("colorSwatches");
+  root.replaceChildren();
+  if (!colors.includes(currentColor)) currentColor = colors[0];
+  for (const color of colors) {
+    const swatch = document.createElement("button");
+    swatch.type = "button";
+    swatch.className = `swatch${color === currentColor ? " selected" : ""}`;
+    swatch.style.background = (exactSwatches&&exactSwatches[color])||palette[color]||"#8a7899";
+    swatch.title = color;
+    swatch.setAttribute("aria-label", `Цвет превью: ${color}`);
+    swatch.addEventListener("click", () => {
+      currentColor = color;
+      el("colorName").textContent = `Цвет превью: ${color}`;
+      root.querySelectorAll(".swatch").forEach((node) => node.classList.toggle("selected", node.title === color));
+      if (renderer) renderer.tint = hexRgb(palette[color] || "#8a7899");
+    });
+    root.append(swatch);
+  }
+  el("colorName").textContent = `Цвет превью: ${currentColor}`;
+  if (renderer) renderer.tint = hexRgb(palette[currentColor] || "#8a7899");
+}
+
+el("saveAppearance").addEventListener("click", () => {
+  if (!backend || !selected) { toast("Сначала выбери станцию."); return; }
+  backend.saveProfile(selected, `${currentModel}|${currentColor}`);
+  const device = selectedDevice();
+  if (device) { device.model = currentModel; device.color = currentColor; }
+  el("overviewDeviceTitle").textContent = currentModel;
+  el("speakerName").textContent = device ? `${currentModel} · ${device.ip}` : currentModel;
+  el("musicStation").textContent = device ? `${currentModel} · ${device.ip}` : currentModel;
+  renderStationLists();
+  toast("Сохраняем оформление станции.");
+});
+
+function initializeBackend() {
+  if (!(window.qt && window.QWebChannel)) {
+    setNetworkStatus("Подключение интерфейса недоступно", false);
+    toast("Не удалось подключить интерфейс к приложению.");
+    return;
+  }
+  new QWebChannel(qt.webChannelTransport, (channel) => {
+    backend = channel.objects.backend;
+    backend.stationsFound.connect(renderDevices);
+    backend.scanStatus.connect((message) => {
+      setNetworkStatus(message, message.includes("в сети") && !message.endsWith(": 0"));
+      if (message.includes("сохранено")) toast(message);
+    });
+    backend.authStatus.connect(renderAuthStatus);
+    backend.authDone.connect((message) => {
+      el("qr").removeAttribute("src");
+      if (message) renderAuthStatus(message);
+      else renderAuthStatus("Аккаунт Яндекса не подключён.");
+    });
+    backend.qrReady.connect((dataUrl) => {
+      const qr = el("qr");
+      qr.src = dataUrl;
+      go("settings");
+    });
+    backend.commandResult.connect(renderCommandResult);
+    backend.stateUpdated.connect(renderState);
+    backend.volumeResult.connect(renderVolumeResult);
+    backend.transportFinished.connect(renderTransportFinished);
+    backend.coverReady.connect(renderCoverReady);
+    backend.updateCheckStarted.connect(renderUpdateCheckStarted);
+    backend.updateCheckFinished.connect(renderUpdateCheck);
+    backend.updateDownloadProgress.connect(renderUpdateProgress);
+    backend.updateDownloadFinished.connect(renderUpdateDownload);
+    backend.profileSaved.connect((raw) => {
+      let profile;
+      try { profile = JSON.parse(raw); } catch { profile = null; }
+      if (profile && profile.device_key === selected) toast("Оформление станции сохранено.");
+    });
+    backend.controlError.connect(handleError);
+    backend.deviceError.connect(handleDeviceError);
+    backend.getCatalog(fillCatalog);
+    backend.appVersion((version) => { el("updateStatus").textContent = `Версия приложения: ${version}`; });
+    backend.authState();
+    loadPreferences();
+    backend.checkForUpdates(false);
+    scan();
+    // Keep playback metadata fresh without waiting for the old 15-second polling window.
+    refreshTimer = window.setInterval(() => { if (!document.hidden && selected) refresh(); }, 2500);
+    progressPaintAt = performance.now();
+    window.setInterval(() => {
+      if (!currentState || !Number.isFinite(stateDuration) || !Number.isFinite(statePosition) || seekDragging || seekPending) return;
+      const elapsed = currentState.playing === true ? (performance.now() - progressPaintAt) / 1000 : 0;
+      updateProgress(Math.min(stateDuration, statePosition + elapsed), stateDuration, stateHasTrack(currentState) && currentState.seekable === true);
+    }, 250);
+    // Discovery is deliberately less frequent than playback polling to avoid repeated UI churn.
+    discoveryTimer = window.setInterval(() => { if (!document.hidden) backend.scan(); }, 60000);
+  });
+}
+
+/* Minimal local glTF/GLB viewer. Assets are bundled with the app; no remote 3D service is used. */
+function compileShader(gl, type, source) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    const message = gl.getShaderInfoLog(shader);
+    gl.deleteShader(shader);
+    throw new Error(message || "Не удалось собрать шейдер.");
+  }
+  return shader;
+}
+
+function createRenderer(canvas) {
+  const gl = canvas.getContext("webgl", {
+    alpha: true,
+    antialias: true,
+    depth: true,
+    stencil: false,
+    premultipliedAlpha: true,
+    preserveDrawingBuffer: false,
+    powerPreference: "low-power",
+    failIfMajorPerformanceCaveat: false,
+  });
+  if (!gl) throw new Error("WebGL недоступен в этой сборке.");
+  // glTF exporters commonly write 32-bit indices even when each mesh is
+  // small enough for 16-bit. WebGL 1 only accepts them with this extension.
+  const uintIndexExtension = gl.getExtension("OES_element_index_uint");
+  const vertexSource = `
+    attribute vec3 aPosition; attribute vec3 aNormal; attribute vec2 aUv;
+    uniform mat4 uMvp; uniform mat4 uModel;
+    varying vec3 vNormal; varying vec2 vUv; varying vec3 vView;
+    void main(){ vec4 world=uModel*vec4(aPosition,1.0); vNormal=mat3(uModel)*aNormal; vUv=aUv; vView=world.xyz; gl_Position=uMvp*vec4(aPosition,1.0); }
+  `;
+  const fragmentSource = `
+    precision mediump float;
+    uniform vec4 uColor; uniform float uSurface; uniform float uTime; uniform float uMode; uniform vec3 uTint; uniform float uMidiRing;
+    uniform sampler2D uMap; uniform float uHasMap; uniform float uAlphaMode;
+    varying vec3 vNormal; varying vec2 vUv; varying vec3 vView;
+    void main(){
+      vec3 n=normalize(vNormal); vec3 light=normalize(vec3(-0.45,0.82,0.65));
+      float diffuse=max(dot(n,light),0.0); float rim=pow(1.0-max(dot(n,normalize(vec3(0.0,0.0,1.7)-vView)),0.0),2.1);
+      vec3 base=uColor.rgb;
+      vec4 texel=mix(vec4(1.0),texture2D(uMap,vUv),uHasMap);
+      base*=texel.rgb;
+      if(uSurface<2.5){ base=mix(base,uTint,uSurface<1.5?0.76:0.66); }
+      if(uSurface<1.5){
+        float warp=sin(vUv.x*47.0);
+        float weft=sin(vUv.y*35.0+sin(vUv.x*9.0)*0.45);
+        float grain=sin(vUv.x*37.0+vUv.y*29.0);
+        // Keep the weave fine and low contrast. Larger modulation aliases into
+        // a checker pattern on small displays instead of reading as fabric.
+        base*=0.985+0.012*warp*weft+0.004*grain;
+      }
+      float spec=pow(max(dot(reflect(-light,n),normalize(vec3(0.0,0.0,1.5)-vView)),0.0),uSurface<1.5?10.0:34.0);
+      float fill=max(dot(n,normalize(vec3(0.58,0.28,0.76))),0.0);
+      vec3 color=base*(0.42+0.56*diffuse+0.10*fill)+vec3(0.19,0.10,0.28)*rim*0.32+vec3(spec*0.16);
+      if(uSurface>3.5 && uSurface<5.5){
+        float pulse=0.55+0.45*sin(uTime*(uMode>1.5?3.7:2.1)+vUv.x*8.0);
+        if(uMidiRing>0.5 && uMode>0.5 && uMode<1.5){
+          float hue=fract(vUv.x+uTime*0.09);
+          vec3 rainbow=clamp(abs(mod(hue*6.0+vec3(0.0,4.0,2.0),6.0)-3.0)-1.0,0.0,1.0);
+          rainbow=rainbow*rainbow*(3.0-2.0*rainbow);
+          color+=rainbow*(0.42+0.34*pulse);
+        } else if(uMidiRing>0.5 && uMode>1.5 && uMode<2.5){
+          float sweep=exp(-pow(abs(fract(vUv.x-uTime*0.32+0.5)-0.5)*7.0,2.0));
+          color+=vec3(0.62,0.18,1.0)*(0.16+0.78*sweep);
+        } else if(uMidiRing>0.5 && uMode>3.5){
+          float sweep=0.5+0.5*sin(vUv.x*12.566-uTime*5.0);
+          color+=mix(vec3(0.58,0.12,1.0),vec3(0.22,0.48,1.0),sweep)*0.82;
+        } else if(uMidiRing>0.5 && uMode>2.5 && uMode<3.5){
+          float shimmer=0.4+0.6*abs(sin(vUv.x*21.0+uTime*4.0));
+          color+=vec3(0.68,0.25,1.0)*(0.18+0.72*shimmer);
+        } else {
+          color+=uColor.rgb*(0.28+0.48*pulse)*(uMode>0.5?1.0:0.22);
+        }
+      }
+      if(uSurface>5.5 && uSurface<6.5){ color+=uColor.rgb*0.3; }
+      float alpha=uColor.a*texel.a;
+      if(uAlphaMode>1.5 && alpha<0.5) discard;
+      gl_FragColor=vec4(color,alpha);
+    }
+  `;
+  const program = gl.createProgram();
+  gl.attachShader(program, compileShader(gl, gl.VERTEX_SHADER, vertexSource));
+  gl.attachShader(program, compileShader(gl, gl.FRAGMENT_SHADER, fragmentSource));
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || "Не удалось запустить 3D-сцену.");
+  gl.useProgram(program);
+  const locations = {
+    position: gl.getAttribLocation(program, "aPosition"), normal: gl.getAttribLocation(program, "aNormal"), uv: gl.getAttribLocation(program, "aUv"),
+    mvp: gl.getUniformLocation(program, "uMvp"), model: gl.getUniformLocation(program, "uModel"), color: gl.getUniformLocation(program, "uColor"),
+    surface: gl.getUniformLocation(program, "uSurface"), time: gl.getUniformLocation(program, "uTime"), mode: gl.getUniformLocation(program, "uMode"), tint: gl.getUniformLocation(program, "uTint"),
+    midiRing: gl.getUniformLocation(program, "uMidiRing"), map: gl.getUniformLocation(program, "uMap"),
+    hasMap: gl.getUniformLocation(program, "uHasMap"), alphaMode: gl.getUniformLocation(program, "uAlphaMode"),
+  };
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  const result = { gl, program, locations, uintIndexExtension, meshes: [], tint: hexRgb(palette[currentColor] || "#90909b"), mode: 0, angle: 0, tilt: -0.14, zoom: 3.65, dragging: false, visible: true, lastFrameAt: 0, lastX: 0, lastY: 0, start: performance.now() };
+  if (window.IntersectionObserver) {
+    result.visible = false;
+    result.visibilityObserver = new IntersectionObserver((entries) => {
+      result.visible = !!(entries[0] && entries[0].isIntersecting);
+      if (result.visible) queueRenderFrame();
+    });
+    result.visibilityObserver.observe(canvas);
+  }
+  setupModelInput(canvas, result);
+  return result;
+}
+
+function queueRenderFrame() {
+  if (renderLoopActive || !renderer || !renderer.meshes.length || !renderer.visible || document.hidden) return;
+  renderLoopActive = true;
+  window.requestAnimationFrame(renderFrame);
+}
+
+async function decodeGlbImage(bytes, mimeType) {
+  const blob = new Blob([bytes], { type: mimeType || "image/png" });
+  if (window.createImageBitmap) return createImageBitmap(blob);
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    const url = URL.createObjectURL(blob);
+    image.onload = () => { URL.revokeObjectURL(url); resolve(image); };
+    image.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Не удалось прочитать текстуру модели.")); };
+    image.src = url;
+  });
+}
+
+function nodeMatrix(node) {
+  if (node.matrix && node.matrix.length === 16) return new Float32Array(node.matrix);
+  const [x,y,z,w] = node.rotation || [0,0,0,1];
+  const [sx,sy,sz] = node.scale || [1,1,1];
+  const [tx,ty,tz] = node.translation || [0,0,0];
+  const xx=x*x, yy=y*y, zz=z*z, xy=x*y, xz=x*z, yz=y*z, wx=w*x, wy=w*y, wz=w*z;
+  return new Float32Array([
+    (1-2*(yy+zz))*sx, (2*(xy+wz))*sx, (2*(xz-wy))*sx, 0,
+    (2*(xy-wz))*sy, (1-2*(xx+zz))*sy, (2*(yz+wx))*sy, 0,
+    (2*(xz+wy))*sz, (2*(yz-wx))*sz, (1-2*(xx+yy))*sz, 0,
+    tx,ty,tz,1,
+  ]);
+}
+
+function transformMesh(mesh, matrix) {
+  const positions = new Float32Array(mesh.positions.length);
+  const normals = new Float32Array(mesh.normals.length);
+  for (let i=0;i<positions.length;i+=3) {
+    const x=mesh.positions[i], y=mesh.positions[i+1], z=mesh.positions[i+2];
+    positions[i]=matrix[0]*x+matrix[4]*y+matrix[8]*z+matrix[12];
+    positions[i+1]=matrix[1]*x+matrix[5]*y+matrix[9]*z+matrix[13];
+    positions[i+2]=matrix[2]*x+matrix[6]*y+matrix[10]*z+matrix[14];
+    const nx=matrix[0]*mesh.normals[i]+matrix[4]*mesh.normals[i+1]+matrix[8]*mesh.normals[i+2];
+    const ny=matrix[1]*mesh.normals[i]+matrix[5]*mesh.normals[i+1]+matrix[9]*mesh.normals[i+2];
+    const nz=matrix[2]*mesh.normals[i]+matrix[6]*mesh.normals[i+1]+matrix[10]*mesh.normals[i+2];
+    const length=Math.hypot(nx,ny,nz)||1;
+    normals[i]=nx/length; normals[i+1]=ny/length; normals[i+2]=nz/length;
+  }
+  return { ...mesh, positions, normals };
+}
+
+function midiClockMeshes(panel) {
+  if (!panel) return [];
+  const width=0.34, height=0.62, stroke=0.105, radius=0.042, gap=0.10, colonWidth=0.14;
+  const total=width*4+colonWidth+gap*4, left=panel.center[0]-total/2, centerY=panel.center[1], z=panel.front+0.008;
+  const output=[];
+  const dotsMesh=(name,dots)=>{
+    const positions=[],normals=[],uv=[],indices=[];
+    for(const [x,y,r] of dots){
+      const base=positions.length/3;
+      positions.push(x-r,y-r,z,x+r,y-r,z,x+r,y+r,z,x-r,y+r,z);
+      normals.push(0,0,1,0,0,1,0,0,1,0,0,1); uv.push(0,0,1,0,1,1,0,1);
+      indices.push(base,base+1,base+2,base,base+2,base+3);
+    }
+    output.push({name,positions:new Float32Array(positions),normals:new Float32Array(normals),uv:new Float32Array(uv),indices:new Uint16Array(indices),color:[0.94,0.91,1,1],surface:"pixel",alphaMode:"OPAQUE",variants:{},texture:null});
+  };
+  const horizontal=(cx,cy)=>Array.from({length:5},(_,i)=>[cx+(i-2)*(width-stroke)/4,cy,radius]);
+  const vertical=(cx,cy)=>Array.from({length:4},(_,i)=>[cx,cy+(i-1.5)*(height/2-stroke)/3,radius]);
+  let cursor=left;
+  for(let digit=0;digit<4;digit++){
+    const cx=cursor+width/2, top=centerY+height/2-stroke/2, mid=centerY, bottom=centerY-height/2+stroke/2;
+    const leftX=cx-width/2+stroke/2, rightX=cx+width/2-stroke/2;
+    const segs={a:horizontal(cx,top),g:horizontal(cx,mid),d:horizontal(cx,bottom),f:vertical(leftX,(top+mid)/2),b:vertical(rightX,(top+mid)/2),e:vertical(leftX,(mid+bottom)/2),c:vertical(rightX,(mid+bottom)/2)};
+    for(const [segment,dots] of Object.entries(segs)) dotsMesh(`clock-digit-${digit}-seg-${segment}`,dots);
+    cursor+=width+gap;
+    if(digit===1){
+      const colonX=cursor+colonWidth/2;
+      dotsMesh("clock-colon-0",[[colonX,centerY+0.13,radius],[colonX,centerY-0.13,radius]]);
+      cursor+=colonWidth+gap;
+    }
+  }
+  return output;
+}
+
+async function parseGlb(buffer) {
+  const view = new DataView(buffer);
+  if (view.getUint32(0, true) !== 0x46546c67) throw new Error("Файл модели повреждён.");
+  let offset = 12, documentData = null, binary = null;
+  while (offset + 8 <= buffer.byteLength) {
+    const length = view.getUint32(offset, true);
+    const type = view.getUint32(offset + 4, true);
+    const start = offset + 8;
+    if (type === 0x4e4f534a) documentData = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, start, length)).trim());
+    if (type === 0x004e4942) binary = new Uint8Array(buffer, start, length);
+    offset = start + length;
+  }
+  if (!documentData || !binary) throw new Error("В модели отсутствуют данные геометрии.");
+  const access = (accessorIndex) => {
+    const accessor = documentData.accessors[accessorIndex];
+    const viewInfo = documentData.bufferViews[accessor.bufferView];
+    const componentCount = accessor.type === "VEC3" ? 3 : accessor.type === "VEC2" ? 2 : 1;
+    const componentBytes = ({5120:1,5121:1,5122:2,5123:2,5125:4,5126:4})[accessor.componentType];
+    if (!componentBytes) throw new Error("Тип данных модели не поддерживается.");
+    const start = (viewInfo.byteOffset || 0) + (accessor.byteOffset || 0);
+    const count = accessor.count * componentCount, stride = viewInfo.byteStride || componentBytes * componentCount;
+    const dataView = new DataView(binary.buffer, binary.byteOffset + start, Math.max(0, (accessor.count - 1) * stride + componentBytes * componentCount));
+    const values = accessor.componentType === 5126 ? new Float32Array(count) : accessor.componentType === 5125 ? new Uint32Array(count) : accessor.componentType === 5123 ? new Uint16Array(count) : accessor.componentType === 5121 ? new Uint8Array(count) : accessor.componentType === 5122 ? new Int16Array(count) : new Int8Array(count);
+    for (let i=0;i<accessor.count;i++) for (let c=0;c<componentCount;c++) {
+      const offset=i*stride+c*componentBytes, out=i*componentCount+c;
+      if (accessor.componentType === 5126) values[out]=dataView.getFloat32(offset,true);
+      else if (accessor.componentType === 5125) values[out]=dataView.getUint32(offset,true);
+      else if (accessor.componentType === 5123) values[out]=dataView.getUint16(offset,true);
+      else if (accessor.componentType === 5121) values[out]=dataView.getUint8(offset);
+      else if (accessor.componentType === 5122) values[out]=dataView.getInt16(offset,true);
+      else values[out]=dataView.getInt8(offset);
+    }
+    if (accessor.normalized && accessor.componentType !== 5126) {
+      const max = accessor.componentType === 5120 ? 127 : accessor.componentType === 5121 ? 255 : accessor.componentType === 5122 ? 32767 : accessor.componentType === 5123 ? 65535 : 4294967295;
+      for (let i=0;i<values.length;i++) values[i]=Math.max(-1,values[i]/max);
+    }
+    return values;
+  };
+  const images = await Promise.all((documentData.images || []).map(async (image) => {
+    const imageView=documentData.bufferViews[image.bufferView], start=imageView.byteOffset||0;
+    return decodeGlbImage(binary.slice(start,start+imageView.byteLength),image.mimeType);
+  }));
+  const gltfTextures = (documentData.textures || []).map((texture) => ({image:images[texture.source], sampler:documentData.samplers?.[texture.sampler]||{}}));
+  const materials = documentData.materials || [];
+  const suffixColors={black:"Чёрный",white:"Белый",red:"Красный",blue:"Синий",purple:"Фиолетовый"};
+  const materialData = materials.map((material) => {
+    const pbr=material.pbrMetallicRoughness||{};
+    const emissive=material.emissiveFactor||[0,0,0];
+    const baseTexture=pbr.baseColorTexture;
+    const texture=baseTexture ? gltfTextures[baseTexture.index] : null;
+    const variants={};
+    const prefix=material.name ? `${material.name}_` : "";
+    if(prefix) for(const [suffix,colorName] of Object.entries(suffixColors)) {
+      const variant=materials.find((candidate)=>candidate.name===prefix+suffix);
+      if(!variant) continue;
+      const variantPbr=variant.pbrMetallicRoughness||{};
+      variants[colorName]={
+        color:variantPbr.baseColorFactor||variant.baseColorFactor||[1,1,1,1],
+        texture:variantPbr.baseColorTexture?gltfTextures[variantPbr.baseColorTexture.index]:texture,
+      };
+    }
+    const materialName = String(material.name || "").toLowerCase();
+    const inferredSurface = /fabric|woven|textile|cloth/.test(materialName) ? "fabric"
+      : /polymer|plastic|rubber|soft touch/.test(materialName) ? "plastic"
+      : /led|diffuser|emissive|pixel/.test(materialName) ? "light"
+      : /display|inset|glass/.test(materialName) ? "display"
+      : /touch|panel|marking/.test(materialName) ? "panel"
+      : /metal|usb|shell/.test(materialName) ? "plastic"
+      : (Math.max(...emissive)>0.01?"light":"imported");
+    return {name:material.name||"",color:pbr.baseColorFactor||material.baseColorFactor||[1,1,1,1],texture,emissive,
+      variants,surface:(material.extras&&material.extras.surface)||inferredSurface,alphaMode:material.alphaMode||"OPAQUE"};
+  });
+  const meshes=[];
+  const visit=(nodeIndex,parentMatrix)=>{
+    const node=(documentData.nodes||[])[nodeIndex]; if(!node) return;
+    const matrix=matMultiply(parentMatrix,nodeMatrix(node));
+    if(Number.isInteger(node.mesh)) {
+      const sourceMesh=documentData.meshes[node.mesh];
+      for(const primitive of sourceMesh.primitives||[]) {
+        const material=materialData[primitive.material]||materialData[0]||{};
+        const positions=access(primitive.attributes.POSITION);
+        const normals=primitive.attributes.NORMAL!==undefined?access(primitive.attributes.NORMAL):new Float32Array(positions.length);
+        const uv=primitive.attributes.TEXCOORD_0!==undefined?access(primitive.attributes.TEXCOORD_0):new Float32Array(positions.length/3*2);
+        const indices=primitive.indices!==undefined?access(primitive.indices):new Uint16Array(positions.length/3).map((_,i)=>i);
+        const mesh=transformMesh({positions,normals,uv,indices,name:sourceMesh.name||node.name||"",...material},matrix);
+        meshes.push({...mesh,alphaMode:material.alphaMode});
+      }
+    }
+    for(const child of node.children||[]) visit(child,matrix);
+  };
+  const scene=documentData.scenes?.[documentData.scene||0];
+  if(scene?.nodes?.length) for(const nodeIndex of scene.nodes) visit(nodeIndex,matIdentity());
+  else for(let i=0;i<(documentData.nodes||[]).length;i++) if(!(documentData.nodes||[]).some((node)=>node.children?.includes(i))) visit(i,matIdentity());
+  return meshes;
+}
+
+function uploadModel(gl, meshes) {
+  const textureCache=new Map();
+  const uploadTexture=(source)=>{
+    if(!source?.image) return null;
+    if(textureCache.has(source.image)) return textureCache.get(source.image);
+    const texture=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,texture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source.image);
+    const sampler=source.sampler||{};
+    const wrap=(value)=>value===33071?gl.CLAMP_TO_EDGE:value===33648?gl.MIRRORED_REPEAT:gl.REPEAT;
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap(sampler.wrapS)); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap(sampler.wrapT));
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,sampler.magFilter===9728?gl.NEAREST:gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D);
+    textureCache.set(source.image,texture);
+    return texture;
+  };
+  return meshes.map((mesh) => {
+    let indices = mesh.indices;
+    if (!(indices instanceof Uint16Array)) {
+      let maxIndex = 0;
+      for (let i=0;i<indices.length;i++) maxIndex = Math.max(maxIndex, indices[i]);
+      if (maxIndex <= 65535) indices = new Uint16Array(indices);
+      else if (!(indices instanceof Uint32Array) || !gl.getExtension("OES_element_index_uint")) {
+        throw new Error("Эта модель слишком велика для видеодрайвера.");
+      }
+    }
+    const buffers = {};
+    for (const [name, data] of [["position", mesh.positions], ["normal", mesh.normals], ["uv", mesh.uv]]) {
+      buffers[name] = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers[name]);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    }
+    buffers.index = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers.index);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+    const variants=Object.fromEntries(Object.entries(mesh.variants||{}).map(([name,variant])=>[name,{...variant,texture:uploadTexture(variant.texture)}]));
+    return { ...mesh, indices, texture:uploadTexture(mesh.texture), variants, buffers, indexType: indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT };
+  });
+}
+
+function disposeModel(scene) {
+  if (!scene) return;
+  const textures=new Set();
+  for (const mesh of scene.meshes) {
+    scene.gl.deleteBuffer(mesh.buffers.position); scene.gl.deleteBuffer(mesh.buffers.normal); scene.gl.deleteBuffer(mesh.buffers.uv); scene.gl.deleteBuffer(mesh.buffers.index);
+    if(mesh.texture) textures.add(mesh.texture);
+    for(const variant of Object.values(mesh.variants||{})) if(variant.texture) textures.add(variant.texture);
+  }
+  for(const texture of textures) scene.gl.deleteTexture(texture);
+}
+
+function matIdentity() { return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]); }
+function matMultiply(a, b) {
+  const out = new Float32Array(16);
+  for (let col = 0; col < 4; col++) for (let row = 0; row < 4; row++) {
+    out[col * 4 + row] = a[row] * b[col * 4] + a[4 + row] * b[col * 4 + 1] + a[8 + row] * b[col * 4 + 2] + a[12 + row] * b[col * 4 + 3];
+  }
+  return out;
+}
+function matPerspective(fov, aspect, near, far) {
+  const f = 1 / Math.tan(fov / 2), nf = 1 / (near - far);
+  return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+}
+function matLookAt(eye, center, up) {
+  const normalize = (v) => { const length = Math.hypot(...v) || 1; return v.map((x) => x / length); };
+  const cross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const z = normalize([eye[0]-center[0], eye[1]-center[1], eye[2]-center[2]]);
+  const x = normalize(cross(up,z)); const y = cross(z,x);
+  return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -dot(x,eye),-dot(y,eye),-dot(z,eye),1]);
+}
+function matRotationX(angle) { const c=Math.cos(angle),s=Math.sin(angle); return new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]); }
+function matRotationY(angle) { const c=Math.cos(angle),s=Math.sin(angle); return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]); }
+function matScale(scale) { return new Float32Array([scale,0,0,0, 0,scale,0,0, 0,0,scale,0, 0,0,0,1]); }
+function matTranslate(x, y, z) { const out=matIdentity(); out[12]=x || 0; out[13]=y || 0; out[14]=z || 0; return out; }
+
+function setupModelInput(canvas, scene) {
+  canvas.addEventListener("pointerdown", (event) => { scene.dragging = true; scene.lastX=event.clientX; scene.lastY=event.clientY; canvas.setPointerCapture(event.pointerId); });
+  canvas.addEventListener("pointermove", (event) => {
+    if (!scene.dragging) return;
+    scene.angle += (event.clientX-scene.lastX)*0.008;
+    scene.tilt = Math.max(-0.48, Math.min(0.42, scene.tilt+(event.clientY-scene.lastY)*0.006));
+    scene.lastX=event.clientX; scene.lastY=event.clientY;
+  });
+  const release = () => { scene.dragging = false; };
+  canvas.addEventListener("pointerup", release); canvas.addEventListener("pointercancel", release);
+  canvas.addEventListener("wheel", (event) => { event.preventDefault(); scene.zoom=Math.max(2.5,Math.min(5.5,scene.zoom+event.deltaY*0.003)); }, {passive:false});
+}
+
+function renderFrame(now) {
+  if (!renderer || !renderer.meshes.length || !renderer.visible || document.hidden) {
+    renderLoopActive = false;
+    return;
+  }
+  {
+    const frameInterval = appPreferences.graphics === "economy" ? 1000 / 24 : appPreferences.graphics === "high" ? 1000 / 45 : 1000 / 30;
+    if (now - renderer.lastFrameAt < frameInterval) { window.requestAnimationFrame(renderFrame); return; }
+    renderer.lastFrameAt = now;
+    const { gl, program, locations } = renderer;
+    const canvas = gl.canvas;
+    const pixelRatioLimit = appPreferences.graphics === "economy" ? 0.75 : appPreferences.graphics === "high" ? 1.4 : 1.0;
+    const scale = Math.min(window.devicePixelRatio || 1, pixelRatioLimit);
+    const width = Math.max(1, Math.floor(canvas.clientWidth * scale));
+    const height = Math.max(1, Math.floor(canvas.clientHeight * scale));
+    if (canvas.width !== width || canvas.height !== height) { canvas.width=width; canvas.height=height; }
+    gl.viewport(0,0,width,height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.useProgram(program);
+    const elapsed=(now-renderer.start)/1000;
+    const motionReduced = appPreferences.animations !== true || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Slowly turn the station at rest; dragging always takes over immediately.
+    const idleSway = !renderer.dragging && !motionReduced ? Math.sin(elapsed * 0.22) * 0.035 : 0;
+    const idleTurn = !renderer.dragging && !motionReduced ? elapsed * 0.06 : 0;
+    const bob = motionReduced ? 0 : renderer.mode===2 ? Math.sin(elapsed*3.1)*0.035 : renderer.mode===3 ? Math.sin(elapsed*2.2)*0.026 : 0;
+    const rotation=matMultiply(matRotationY(renderer.angle + idleTurn + idleSway),matRotationX(renderer.tilt));
+    const center = renderer.modelCenter || [0,0,0];
+    const model=matMultiply(matMultiply(rotation,matScale(renderer.modelScale || 0.91)),matTranslate(-center[0],bob-center[1],-center[2]));
+    const view=matLookAt([0,0.42,renderer.zoom],[0,0,0],[0,1,0]);
+    const projection=matPerspective(0.66,width/height,0.1,30);
+    const mvp=matMultiply(projection,matMultiply(view,model));
+    gl.uniformMatrix4fv(locations.mvp,false,mvp); gl.uniformMatrix4fv(locations.model,false,model);
+    gl.uniform3fv(locations.tint,renderer.tint); gl.uniform1f(locations.time,motionReduced?0:elapsed); gl.uniform1f(locations.mode,renderer.mode);
+    const materialSurface={fabric:1,plastic:2,panel:3,display:4,light:5,pixel:5,lens:6,imported:7};
+    const digits = [
+      {a:1,b:1,c:1,d:1,e:1,f:1,g:0}, {a:0,b:1,c:1,d:0,e:0,f:0,g:0},
+      {a:1,b:1,c:0,d:1,e:1,f:0,g:1}, {a:1,b:1,c:1,d:1,e:0,f:0,g:1},
+      {a:0,b:1,c:1,d:0,e:0,f:1,g:1}, {a:1,b:0,c:1,d:1,e:0,f:1,g:1},
+      {a:1,b:0,c:1,d:1,e:1,f:1,g:1}, {a:1,b:1,c:1,d:0,e:0,f:0,g:0},
+      {a:1,b:1,c:1,d:1,e:1,f:1,g:1}, {a:1,b:1,c:1,d:1,e:0,f:1,g:1},
+    ];
+    const matrixDigits = [
+      ["01110","10001","10011","10101","11001","10001","01110"],
+      ["00100","01100","00100","00100","00100","00100","01110"],
+      ["01110","10001","00001","00010","00100","01000","11111"],
+      ["11110","00001","00001","01110","00001","00001","11110"],
+      ["00010","00110","01010","10010","11111","00010","00010"],
+      ["11111","10000","10000","11110","00001","00001","11110"],
+      ["01110","10000","10000","11110","10001","10001","01110"],
+      ["11111","00001","00010","00100","01000","01000","01000"],
+      ["01110","10001","10001","01110","10001","10001","01110"],
+      ["01110","10001","10001","01111","00001","00001","01110"],
+    ];
+    const segmentClock = ["clock-32", "clock-36", "midi-clock", "screen"].includes(renderer.display);
+    const matrixClock = renderer.display === "matrix-clock";
+    const nowDate = new Date();
+    const timeText = `${String(nowDate.getHours()).padStart(2, "0")}${String(nowDate.getMinutes()).padStart(2, "0")}`;
+    const clockColorOn = [0.92, 0.88, 1, 1], clockColorOff = [0.045, 0.04, 0.058, 1];
+    for (const mesh of renderer.meshes) {
+      const variant=mesh.variants?.[currentColor];
+      let color = variant?.color||mesh.color;
+      const texture=variant?.texture||mesh.texture;
+      let surface = materialSurface[mesh.surface] || 2;
+      const animatedLight = mesh.surface === "light" ? 1 : 0;
+      let clockMatch = mesh.name.match(/^clock-digit-(\d)-seg-([a-g])$/);
+      if (clockMatch) {
+        if (!segmentClock) continue;
+        const digitIndex = Number(clockMatch[1]), segment = clockMatch[2];
+        color = digits[Number(timeText[digitIndex])][segment] ? clockColorOn : clockColorOff;
+        surface = 5;
+      } else if (mesh.name.startsWith("clock-colon-")) {
+        if (!segmentClock) continue;
+        color = nowDate.getSeconds() % 2 === 0 ? clockColorOn : clockColorOff;
+        surface = 5;
+      } else if (mesh.name.startsWith("matrix-digit-")) {
+        if (!matrixClock) continue;
+        clockMatch = mesh.name.match(/^matrix-digit-(\d)-pixel-(\d)-(\d)$/);
+        if (!clockMatch) continue;
+        const [, digit, row, col] = clockMatch.map(Number);
+        color = matrixDigits[Number(timeText[digit])][row][col] === "1" ? clockColorOn : clockColorOff;
+        surface = 5;
+      } else if (mesh.name.startsWith("matrix-colon-")) {
+        if (!matrixClock) continue;
+        color = nowDate.getSeconds() % 2 === 0 ? clockColorOn : clockColorOff;
+        surface = 5;
+      } else if (mesh.name.startsWith("Clock LED ")) {
+        if (renderer.display !== "midi-clock") continue;
+        const match = mesh.name.match(/^Clock LED (\d)-(\d)-(\d)$/);
+        if (!match) continue;
+        const [, digitText, rowText, colText] = match;
+        const digitIndex = Number(digitText), row = Number(rowText), col = Number(colText);
+        const glyph = matrixDigits[Number(timeText[digitIndex])];
+        color = glyph && glyph[row] && glyph[row][col] === "1" ? clockColorOn : clockColorOff;
+        surface = 5;
+      } else if (mesh.name.startsWith("Clock colon LED")) {
+        if (renderer.display !== "midi-clock") continue;
+        color = nowDate.getSeconds() % 2 === 0 ? clockColorOn : clockColorOff;
+        surface = 5;
+      } else if (mesh.name.startsWith("midi-emotion-pixel-")) {
+        if (renderer.display !== "midi-clock") continue;
+        const [, rowText, colText] = mesh.name.match(/^midi-emotion-pixel-(\d)-(\d)$/) || [];
+        if (rowText === undefined) continue;
+        const row = Number(rowText), col = Number(colText);
+        let lit = false;
+        if (renderer.mode === 1) {
+          const height = 1 + Math.floor((1 + Math.sin(elapsed * 5 + col * 1.3)) * 1.15);
+          lit = 2 - row < height;
+        } else if (renderer.mode >= 2 && renderer.mode <= 4) {
+          lit = ["10001", "00000", "01110"][row][col] === "1";
+        }
+        color = lit ? clockColorOn : clockColorOff;
+        surface = 5;
+      }
+      gl.uniform4fv(locations.color, color);
+      gl.uniform1f(locations.surface, surface);
+      gl.uniform1f(locations.midiRing, animatedLight);
+      gl.uniform1f(locations.alphaMode,mesh.alphaMode==="MASK"?2:mesh.alphaMode==="BLEND"?1:0);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,texture||null);
+      gl.uniform1i(locations.map,0); gl.uniform1f(locations.hasMap,texture?1:0);
+      gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffers.position); gl.enableVertexAttribArray(locations.position); gl.vertexAttribPointer(locations.position,3,gl.FLOAT,false,0,0);
+      gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffers.normal); gl.enableVertexAttribArray(locations.normal); gl.vertexAttribPointer(locations.normal,3,gl.FLOAT,false,0,0);
+      gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffers.uv); gl.enableVertexAttribArray(locations.uv); gl.vertexAttribPointer(locations.uv,2,gl.FLOAT,false,0,0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.buffers.index);
+      gl.drawElements(gl.TRIANGLES,mesh.indices.length,mesh.indexType,0);
+    }
+  }
+  window.requestAnimationFrame(renderFrame);
+}
+
+function hexRgb(hex) {
+  const value=parseInt(String(hex).replace("#",""),16);
+  return new Float32Array([((value>>16)&255)/255,((value>>8)&255)/255,(value&255)/255]);
+}
+
+async function loadModel(name) {
+  const model = catalog.find((item) => item.name === name);
+  if (!model || !backend) return;
+  if (renderer && renderer.loadedSlug === model.slug && renderer.meshes.length) return;
+  const loadId = ++modelLoadSequence;
+  el("modelLoading").classList.remove("hidden");
+  el("modelNote").textContent = model.source
+    ? "Загружена исходная 3D-модель; время на Миди синхронизируется с компьютером, а цвет меняется только в превью."
+    : "Модель показывает примерный внешний вид; цвет меняется только в превью.";
+  try {
+    if (!renderer) renderer = createRenderer(el("speakerCanvas"));
+    const encoded = await new Promise((resolve) => backend.getModel(model.slug, resolve));
+    if (loadId !== modelLoadSequence) return;
+    if (!encoded) throw new Error("GLB-модель не найдена в приложении.");
+    const binary = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0)).buffer;
+    const parsedMeshes = await parseGlb(binary);
+    if (loadId !== modelLoadSequence) { for(const mesh of parsedMeshes) mesh.texture?.image?.close?.(); return; }
+    const bounds = { min: [Infinity,Infinity,Infinity], max: [-Infinity,-Infinity,-Infinity] };
+    const meshBounds=[];
+    for (const mesh of parsedMeshes) {
+      const local={min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};
+      for (let i=0;i<mesh.positions.length;i+=3) {
+      for (let axis=0;axis<3;axis++) {
+        local.min[axis]=Math.min(local.min[axis],mesh.positions[i+axis]);
+        local.max[axis]=Math.max(local.max[axis],mesh.positions[i+axis]);
+        bounds.min[axis] = Math.min(bounds.min[axis], local.min[axis]);
+        bounds.max[axis] = Math.max(bounds.max[axis], local.max[axis]);
+      }
+      }
+      meshBounds.push(local);
+    }
+    const meshes = uploadModel(renderer.gl, parsedMeshes);
+    for (const mesh of meshes) for (let i=0;i<mesh.positions.length;i+=3) for(let axis=0;axis<3;axis++) {
+      bounds.min[axis]=Math.min(bounds.min[axis],mesh.positions[i+axis]);
+      bounds.max[axis]=Math.max(bounds.max[axis],mesh.positions[i+axis]);
+    }
+    renderer.modelCenter = bounds.min.map((value, axis) => (value + bounds.max[axis]) * 0.5);
+    renderer.modelScale = 1.82 / Math.max(...bounds.max.map((value, axis) => value - bounds.min[axis]));
+    renderer.angle = 0;
+    renderer.tilt = -0.14;
+    disposeModel({ gl: renderer.gl, meshes: renderer.meshes });
+    renderer.meshes = meshes;
+    renderer.loadedSlug = model.slug;
+    renderer.display = model.display || "none";
+    renderer.tint = hexRgb(palette[currentColor] || "#90909b");
+    el("modelLoading").classList.add("hidden");
+    queueRenderFrame();
+  } catch (error) {
+    if (loadId !== modelLoadSequence) return;
+    el("modelLoading").textContent = "3D-модель сейчас недоступна";
+    el("modelLoading").classList.remove("hidden");
+    console.error("Не удалось загрузить модель станции:", error);
+  }
+}
+
+setupMicrophone();
+initializeBackend();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) queueRenderFrame(); });
+
