@@ -1490,7 +1490,8 @@ function createRenderer(canvas) {
     result.resizing = true;
     resizeTimer = window.setTimeout(() => {
       if (!canvas.isConnected || !result.gl || result.gl.isContextLost()) return;
-      const ratio = Math.min(window.devicePixelRatio || 1, appPreferences.graphics === "economy" ? 0.75 : appPreferences.graphics === "high" ? 1.4 : 1.0);
+      const pixelRatioLimit = appPreferences.graphics === "economy" ? 0.75 : appPreferences.graphics === "high" ? 1.4 : 1.0;
+      const ratio = Math.min(window.devicePixelRatio || 1, pixelRatioLimit);
       const width = Math.max(1, Math.floor(canvas.clientWidth * ratio));
       const height = Math.max(1, Math.floor(canvas.clientHeight * ratio));
       if (canvas.width !== width || canvas.height !== height) {
