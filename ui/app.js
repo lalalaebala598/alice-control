@@ -732,19 +732,30 @@ function fallbackCoverHue(state) {
 
 function tintFromCover(image) {
   try {
-    const sample=document.createElement("canvas"); sample.width=12; sample.height=12;
-    const context=sample.getContext("2d",{willReadFrequently:true});
-    context.drawImage(image,0,0,12,12);
-    const pixels=context.getImageData(0,0,12,12).data;
-    let r=0,g=0,b=0,total=0;
-    for(let i=0;i<pixels.length;i+=4){
-      if(pixels[i+3]<100) continue;
-      const luminance=(pixels[i]*.2126+pixels[i+1]*.7152+pixels[i+2]*.0722)/255;
-      const weight=.25+Math.min(.75,luminance);
-      r+=pixels[i]*weight; g+=pixels[i+1]*weight; b+=pixels[i+2]*weight; total+=weight;
+    // Sample a small image and favour vivid mid-tone pixels. This avoids
+    // black borders and white text washing the ambient lighting out.
+    const sample = document.createElement("canvas");
+    sample.width = 24; sample.height = 24;
+    const context = sample.getContext("2d", { willReadFrequently: true });
+    if (!context) return;
+    context.drawImage(image, 0, 0, sample.width, sample.height);
+    const pixels = context.getImageData(0, 0, sample.width, sample.height).data;
+    let r = 0, g = 0, b = 0, total = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const alpha = pixels[i + 3] / 255;
+      if (alpha < .4) continue;
+      const red = pixels[i], green = pixels[i + 1], blue = pixels[i + 2];
+      const max = Math.max(red, green, blue), min = Math.min(red, green, blue);
+      const saturation = max ? (max - min) / max : 0;
+      const luminance = (red * .2126 + green * .7152 + blue * .0722) / 255;
+      if (luminance < .07 || luminance > .94) continue;
+      const weight = alpha * (.35 + saturation * 1.8) * (.55 + (1 - Math.abs(luminance - .52)) * .7);
+      r += red * weight; g += green * weight; b += blue * weight; total += weight;
     }
-    if(total) document.documentElement.style.setProperty("--cover-accent",`rgb(${Math.round(r/total)} ${Math.round(g/total)} ${Math.round(b/total)})`);
-  } catch { /* The artwork still appears if color sampling is unavailable. */ }
+    if (!total) return;
+    const color = `rgb(${Math.round(r / total)} ${Math.round(g / total)} ${Math.round(b / total)})`;
+    document.documentElement.style.setProperty("--cover-accent", color);
+  } catch { /* The artwork still appears if colour sampling is unavailable. */ }
 }
 
 function rememberCover(url, data) {
