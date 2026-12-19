@@ -117,6 +117,13 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class ArtistMetadataNormalizationTests(unittest.TestCase):
+    def test_artist_subtitle_with_bullet_separators_matches_individual_artists(self):
+        from alice_control.state import _artist_names
+        self.assertEqual(_artist_names("OG Buda • MAYOT"), {"og buda", "mayot"})
+        self.assertEqual(_artist_names("OG Buda · MAYOT"), {"og buda", "mayot"})
+
+
 class SearchArtworkTests(unittest.TestCase):
     def test_exact_track_and_artist_match_returns_album_cover(self):
         payload = {"result": {"tracks": {"results": [
