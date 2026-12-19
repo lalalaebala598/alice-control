@@ -33,6 +33,7 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 from alice_control.devices import guess_station_model
 from alice_control.glagol import GlagolClient
 from alice_control.storage import COVER_DIR, load_preferences, load_profiles, save_preferences, save_profiles
+from alice_control.state import is_allowed_cover_host
 from alice_control.updater import APP_VERSION, UpdateError, check_for_update, download_verified_update
 
 ROOT = Path(__file__).resolve().parent
@@ -706,7 +707,7 @@ class Backend(QObject):
     def loadCover(self, request_id, url):
         parsed = urlparse(url)
         host = (parsed.hostname or "").lower()
-        if parsed.scheme != "https" or not (host.endswith(".yandex.net") or host.endswith(".yandex.ru") or host.endswith(".mzstatic.com") or host.endswith(".dzcdn.net")):
+        if parsed.scheme != "https" or not is_allowed_cover_host(host):
             self.coverReady.emit(json.dumps({"id": request_id, "data": ""}))
             return
         cache_file = COVER_DIR / (hashlib.sha256(url.encode("utf-8")).hexdigest() + ".b64")
@@ -732,7 +733,7 @@ class Backend(QObject):
                         async with session.get(url, allow_redirects=True) as response:
                             response.raise_for_status()
                             final_host = (response.url.host or "").lower()
-                            if not (final_host.endswith(".yandex.net") or final_host.endswith(".yandex.ru") or final_host.endswith(".mzstatic.com") or final_host.endswith(".dzcdn.net")):
+                            if not is_allowed_cover_host(final_host):
                                 raise ValueError("unexpected image host")
                             mime = response.headers.get("Content-Type", "").split(";", 1)[0].lower()
                             if mime and not mime.startswith("image/") and mime not in {"application/octet-stream", "binary/octet-stream"}:
