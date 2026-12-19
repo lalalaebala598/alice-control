@@ -1,0 +1,82 @@
+name: Build and publish Alice Control Beta 9
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Patch release version and update installer UI
+        shell: pwsh
+        run: python tools/prepare_beta9.py
+
+      - name: Run tests
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -v
+          node --check ui/app.js
+          node tests/test_frontend.mjs
+          node tests/test_models.mjs
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+          .\build_windows.ps1
+
+      - name: Verify release files
+        shell: powershell
+        run: |
+          $exe = "artifacts\AliceControlSetup.exe"
+          $sha = "artifacts\AliceControlSetup.exe.sha256"
+          if (!(Test-Path $exe)) { throw "Installer was not produced." }
+          if (!(Test-Path $sha)) { throw "SHA-256 file was not produced." }
+          $actual = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = (Get-Content $sha -Raw).Trim().ToLowerInvariant()
+          if ($actual -ne $expected) { throw "SHA-256 verification failed." }
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AliceControlSetup-Beta9
+          path: |
+            artifacts/AliceControlSetup.exe
+            artifacts/AliceControlSetup.exe.sha256
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.9.0-beta.9
+          target_commitish: main
+          name: Alice Control 0.9.0 Beta 9
+          body: |
+            ## Alice Control 0.9.0 Beta 9
+
+            - In-app update from Beta 7 to Beta 9.
+            - Includes the merged playback, artwork fallback lookup, station catalog, UI rendering,
+              microphone recovery, update-check and uninstall improvements.
+            - Installer is downloaded, hash-verified and launched by the app's
+              built-in updater. Users do not need to find or manually download an EXE.
+            - Existing installation directory and application data are preserved.
+          prerelease: true
+          files: |
+            artifacts/AliceControlSetup.exe
+            artifacts/AliceControlSetup.exe.sha256
