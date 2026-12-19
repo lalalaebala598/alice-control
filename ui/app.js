@@ -1077,31 +1077,48 @@ function setAliceStateFromStation(value) {
 function setupMicrophone() {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const button = el("micButton");
+  const status = el("micStatus");
   if (!Recognition) {
     button.disabled = true;
     button.title = "В этой сборке Qt WebEngine нет Web Speech API";
-    el("micStatus").textContent = "Распознавание речи недоступно в этой сборке Qt WebEngine.";
+    status.textContent = "Распознавание речи недоступно. Введи команду текстом.";
     return;
   }
-  recognition = new Recognition();
-  recognition.lang = "ru-RU";
-  recognition.continuous = false;
-  recognition.interimResults = false;
-  recognition.onstart = () => { el("micStatus").textContent = "Слушаю микрофон компьютера…"; setAliceState("Слушает", true); };
-  recognition.onresult = (event) => {
-    const transcript = event.results && event.results[0] && event.results[0][0] ? event.results[0][0].transcript : "";
-    el("aliceCommand").value = transcript;
-    el("micStatus").textContent = transcript ? "Речь распознана; отправляем команду Алисе." : "Не удалось распознать речь.";
-    if (transcript) sendText(transcript);
-  };
-  recognition.onerror = (event) => {
-    el("micStatus").textContent = event.error === "not-allowed" ? "Доступ к микрофону запрещён." : `Ошибка распознавания: ${event.error || "неизвестно"}.`;
-    setAliceState("Ошибка микрофона", false);
-  };
-  recognition.onend = () => { if (el("micStatus").textContent.includes("Слушаю")) el("micStatus").textContent = "Микрофон не активен."; };
-  button.addEventListener("click", () => {
-    try { recognition.start(); } catch { el("micStatus").textContent = "Распознавание уже запущено."; }
-  });
+  try {
+    recognition = new Recognition();
+    recognition.lang = "ru-RU";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.onstart = () => { status.textContent = "Слушаю микрофон компьютера…"; button.setAttribute("aria-pressed", "true"); setAliceState("Слушает", true); };
+    recognition.onresult = (event) => {
+      const transcript = event.results && event.results[0] && event.results[0][0] ? event.results[0][0].transcript : "";
+      el("aliceCommand").value = transcript;
+      status.textContent = transcript ? "Речь распознана; отправляем команду Алисе." : "Не удалось распознать речь.";
+      if (transcript) sendText(transcript);
+    };
+    recognition.onerror = (event) => {
+      status.textContent = event.error === "not-allowed" ? "Доступ к микрофону запрещён." : `Ошибка распознавания: ${event.error || "неизвестно"}.`;
+      setAliceState("Ошибка микрофона", false);
+    };
+    recognition.onend = () => {
+      button.setAttribute("aria-pressed", "false");
+      if (status.textContent.includes("Слушаю")) status.textContent = "Микрофон не активен.";
+      setAliceState("Ожидание", false);
+    };
+    button.addEventListener("click", () => {
+      try {
+        recognition.start();
+      } catch (error) {
+        status.textContent = error && error.name === "InvalidStateError" ? "Распознавание уже запущено." : "Не удалось запустить микрофон. Проверь разрешения Windows.";
+        button.setAttribute("aria-pressed", "false");
+      }
+    });
+    window.addEventListener("pagehide", () => { try { recognition.abort(); } catch {} });
+  } catch (error) {
+    button.disabled = true;
+    status.textContent = "Микрофон недоступен. Используй ввод команды текстом.";
+    console.warn("Speech recognition initialization failed", error);
+  }
 }
 
 function renderAuthStatus(message) {
