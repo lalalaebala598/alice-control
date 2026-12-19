@@ -918,12 +918,18 @@ function startCoverFallback(state) {
   const title = String(state && (state.title || state.album) || "").trim();
   const artist = String(state && state.artist || "").trim();
   const album = String(state && state.album || "").trim();
-  if (!backend || !title || !stateKey) return;
-  if (displayedCoverTrackKey === stateKey || pendingCoverTrackKey === stateKey) return;
-  // A temporary catalog/network failure must not permanently blacklist a track.
-  // Retry unresolved artwork after a short cooldown while playback state refreshes.
+  if (!backend || !title || !stateKey) {
+    setCoverDiagnostic("Нет данных трека для поиска обложки.", "not_found");
+    return false;
+  }
+  if (displayedCoverTrackKey === stateKey) return false;
+  if (pendingCoverTrackKey === stateKey) return true;
+  // Do not leave a stale "checking sources" message when a retry is throttled.
   const lastAttempt = coverFallbackAttempted.get(stateKey) || 0;
-  if (Date.now() - lastAttempt < 60000) return;
+  if (Date.now() - lastAttempt < 60000) {
+    setCoverDiagnostic("Обложка пока не найдена. Повторим поиск автоматически.", "not_found");
+    return false;
+  }
   coverFallbackAttempted.set(stateKey, Date.now());
   if (coverFallbackAttempted.size > 300) {
     const oldest = coverFallbackAttempted.keys().next().value;
@@ -937,6 +943,7 @@ function startCoverFallback(state) {
   pendingCoverTrackKey = stateKey;
   pendingCoverSourceUrl = "";
   backend.resolveCover(fallbackId, title, artist, album);
+  return true;
 }
 
 function renderCoverReady(raw) {
@@ -958,10 +965,16 @@ function renderCoverReady(raw) {
     setCoverDiagnostic("Изображение получено, отображаем…", "rendering");
     presentCoverData(result.data, requestTrackKey, requestKind, sourceUrl);
   } else {
-    if (requestKind === "direct" && sourceUrl) failedCoverUrl = sourceUrl;
-    setCoverDiagnostic("Изображение не получено. Проверяем резервные источники…", "failed");
+    if (requestKind === "direct" && sourceUrl) {
+      failedCoverUrl = sourceUrl;
+      showCover(null);
+      if (!startCoverFallback(state)) {
+        setCoverDiagnostic("Обложка пока не найдена. Повторим поиск автоматически.", "not_found");
+      }
+      return;
+    }
     showCover(null);
-    startCoverFallback(state);
+    setCoverDiagnostic("Каталоги не нашли обложку для этого трека. Повторим поиск позже.", "not_found");
   }
 }
 function performPlayback(action) {
