@@ -114,7 +114,7 @@ test("WebGL canvas backing store resizes after window layout settles", () => {
 
 
 test("artwork lookup identity ignores transient station request IDs", () => {
-  const source = app.match(/function trackSignature\\(state\\) \\{[\\s\\S]*?\\n\\}/)?.[0];
+  const source = app.match(/function trackSignature\(state\) \{[\s\S]*?\n\}/)?.[0];
   assert.ok(source, "trackSignature must exist");
   const trackSignature = new Function("stateHasTrack", source + "; return trackSignature;")(
     (state) => !!(state && (String(state.title || "").trim() || String(state.artist || "").trim() || String(state.album || "").trim()))
