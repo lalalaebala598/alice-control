@@ -113,6 +113,28 @@ class GlagolClient:
             "Referer": "https://music.yandex.ru/",
         }
 
+        # Deezer currently has a regression in multi-field advanced search.
+        # Search by title only first, then verify artist/title against each hit.
+        if not cover:
+            for query in (title, f"{title} {artist}".strip(), f"{artist} {title}".strip()):
+                try:
+                    async with aiohttp.ClientSession(timeout=timeout, headers={
+                        "User-Agent": "AliceControl/0.9",
+                        "Accept": "application/json",
+                    }) as session:
+                        async with session.get(
+                            "https://api.deezer.com/search/track",
+                            params={"q": query, "limit": 100},
+                        ) as response:
+                            response.raise_for_status()
+                            payload = await response.json(content_type=None)
+                            cover = extract_deezer_cover(payload, title, artist)
+                    if cover:
+                        break
+                except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
+                    logger.debug("Deezer artwork search failed (%s)", type(error).__name__)
+
+
         # Yandex Music is the preferred source, especially for Russian releases.
         yandex_queries = list(dict.fromkeys(q for q in (
             f"{title} {artist}".strip(),
@@ -146,27 +168,6 @@ class GlagolClient:
                     break
             except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
                 logger.debug("Yandex web artwork search failed (%s)", type(error).__name__)
-
-        # Deezer currently has a regression in multi-field advanced search.
-        # Search by title only first, then verify artist/title against each hit.
-        if not cover:
-            for query in (title, f"{title} {artist}".strip(), f"{artist} {title}".strip()):
-                try:
-                    async with aiohttp.ClientSession(timeout=timeout, headers={
-                        "User-Agent": "AliceControl/0.9",
-                        "Accept": "application/json",
-                    }) as session:
-                        async with session.get(
-                            "https://api.deezer.com/search/track",
-                            params={"q": query, "limit": 100},
-                        ) as response:
-                            response.raise_for_status()
-                            payload = await response.json(content_type=None)
-                            cover = extract_deezer_cover(payload, title, artist)
-                    if cover:
-                        break
-                except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
-                    logger.debug("Deezer artwork search failed (%s)", type(error).__name__)
 
         # Apple search is tried in multiple storefronts and query orders.
         if not cover:
