@@ -104,3 +104,10 @@ test("microphone initialization and runtime errors are guarded", () => {
   assert.match(app, /recognition\.abort\(\)/);
   assert.match(app, /Используй ввод команды текстом/);
 });
+
+test("WebGL canvas backing store resizes after window layout settles", () => {
+  assert.match(app, /new ResizeObserver\(resizeCanvas\)/);
+  assert.match(app, /setTimeout\(\(\) => \{[\s\S]*?canvas\.width = width/);
+  assert.match(app, /renderer\.resizing/);
+  assert.doesNotMatch(app, /canvas\.width=width; canvas\.height=height;/);
+});
