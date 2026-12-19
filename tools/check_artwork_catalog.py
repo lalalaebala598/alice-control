@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import aiohttp
 from PIL import Image
 
+from alice_control.glagol import GlagolClient
 from alice_control.state import (
     is_allowed_cover_host,
     extract_deezer_cover,
@@ -90,9 +91,22 @@ async def main():
     timeout = aiohttp.ClientTimeout(total=12, connect=5)
     headers = {"User-Agent": "AliceControl-artwork-diagnostic/1.0"}
     missing = []
+    production_missing = []
+    production_resolver = GlagolClient(lambda: None)
     async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
         for title, artist in SAMPLES:
             print(f"\n=== {artist} — {title} ===")
+            # Exercise the exact resolver used by the desktop application, not only
+            # isolated provider parsers. Then fetch and decode its returned image.
+            production_url = await production_resolver.resolve_track_cover(title, artist, "")
+            if production_url:
+                production_ok = await verify_cover_image(session, production_url)
+                print(f"Alice Control resolver: {'VERIFIED' if production_ok else 'BROKEN'}")
+                if not production_ok:
+                    production_missing.append(f"{artist} — {title} (broken image)")
+            else:
+                print("Alice Control resolver: NO COVER")
+                production_missing.append(f"{artist} — {title} (resolver miss)")
             found = await probe(
                 session, "Deezer", "https://api.deezer.com/search/track",
                 {"q": title, "limit": 100}, extract_deezer_cover, title, artist,
@@ -118,8 +132,9 @@ async def main():
                     )
             if not found:
                 missing.append(f"{artist} — {title}")
-    if missing:
-        raise SystemExit("No catalog artwork found for: " + "; ".join(missing))
+    if missing or production_missing:
+        failures = missing + ["production: " + item for item in production_missing]
+        raise SystemExit("Artwork validation failed for: " + "; ".join(failures))
     print(f"\nAll {len(SAMPLES)} reported tracks have a verified catalog cover.")
 
 
