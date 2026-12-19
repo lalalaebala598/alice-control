@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import threading
 import time
 import uuid
 from typing import Any, Callable
 
 import aiohttp
+
+logger = logging.getLogger(__name__)
 
 from .state import extract_deezer_cover, extract_handler_cover, extract_itunes_cover, extract_search_cover, extract_state
 
