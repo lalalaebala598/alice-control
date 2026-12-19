@@ -18,6 +18,9 @@ let seekOptimisticPosition = null;
 let seekOptimisticAt = 0;
 let seekOptimisticTrackKey = "";
 let playbackPending = false;
+let optimisticPlaybackUntil = 0;
+let optimisticPlaybackTrackKey = "";
+let optimisticPlaybackValue = null;
 let pendingPlaybackAction = "";
 let stateReceivedAt = 0;
 let progressPaintAt = 0;
@@ -512,6 +515,13 @@ function renderState(raw) {
   let state;
   try { state = JSON.parse(raw); } catch { return; }
   if (!state || state.device_key !== selected) return;
+  const incomingTrackKey = trackSignature(state);
+  if (optimisticPlaybackValue !== null && performance.now() < optimisticPlaybackUntil
+      && incomingTrackKey === optimisticPlaybackTrackKey) {
+    state = { ...state, playing: optimisticPlaybackValue };
+  } else if (performance.now() >= optimisticPlaybackUntil) {
+    optimisticPlaybackValue = null;
+  }
   currentState = state;
   stateReceivedAt = performance.now();
   renderStateObject(state);
@@ -793,7 +803,10 @@ function performPlayback(action) {
   playbackPending = true;
   pendingPlaybackAction = action;
   if (currentState && (action === "pause" || action === "play")) {
-    currentState = { ...currentState, playing: action === "play", updated: Date.now() / 1000 };
+    optimisticPlaybackValue = action === "play";
+    optimisticPlaybackTrackKey = trackSignature(currentState);
+    optimisticPlaybackUntil = performance.now() + 2600;
+    currentState = { ...currentState, playing: optimisticPlaybackValue, updated: Date.now() / 1000 };
     stateReceivedAt = performance.now();
     renderStateObject(currentState);
   }
@@ -821,6 +834,10 @@ function renderTransportFinished(raw) {
   if (!result || result.device_key !== selected) return;
   playbackPending = false;
   pendingPlaybackAction = "";
+  if (result.error) {
+    optimisticPlaybackValue = null;
+    optimisticPlaybackUntil = 0;
+  }
   seekPending = false;
   seekDragging = false;
   const completedAction = result.action;
