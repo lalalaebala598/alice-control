@@ -673,8 +673,8 @@ class Backend(QObject):
         except OSError:
             return ""
 
-    @Slot(str, str, str)
-    def resolveCover(self, request_id: str, title: str, artist: str):
+    @Slot(str, str, str, str)
+    def resolveCover(self, request_id: str, title: str, artist: str, album: str):
         """Resolve artwork by track metadata after a station-provided image fails."""
         with self._lock:
             if request_id in self._cover_inflight:
@@ -682,13 +682,13 @@ class Backend(QObject):
             self._cover_inflight.add(request_id)
         threading.Thread(
             target=self._resolve_cover_worker,
-            args=(request_id, str(title or ""), str(artist or "")),
+            args=(request_id, str(title or ""), str(artist or ""), str(album or "")),
             daemon=True,
         ).start()
 
-    def _resolve_cover_worker(self, request_id: str, title: str, artist: str):
+    def _resolve_cover_worker(self, request_id: str, title: str, artist: str, album: str):
         try:
-            url = asyncio.run(self.glagol.resolve_track_cover(title, artist))
+            url = asyncio.run(self.glagol.resolve_track_cover(title, artist, album))
             if url:
                 # loadCover owns the image download, validation and cache path.
                 with self._lock:
