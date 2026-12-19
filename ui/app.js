@@ -32,6 +32,7 @@ let pendingCoverUrl = "";
 let displayedCoverUrl = "";
 let coverTrackKey = "";
 let coverByUrl = new Map();
+let coverFallbackAttempted = new Set();
 let authConnected = false;
 let toastTimer = 0;
 let refreshTimer = 0;
@@ -534,6 +535,7 @@ function renderStateObject(state) {
   const trackKey = trackSignature(state);
   if (trackKey !== coverTrackKey) {
     coverTrackKey = trackKey;
+    coverFallbackAttempted.delete(trackKey);
     pendingCoverUrl = "";
     activeCoverId = "";
     displayedCoverUrl = "";
@@ -784,6 +786,16 @@ function renderCoverReady(raw) {
     displayedCoverUrl = requestedUrl || "";
   } else {
     showCover(null);
+    const stateKey = trackSignature(state);
+    const title = String(state && state.title || "").trim();
+    const artist = String(state && state.artist || "").trim();
+    if (backend && title && !coverFallbackAttempted.has(stateKey)) {
+      coverFallbackAttempted.add(stateKey);
+      const fallbackId = `cover-fallback-${++coverSequence}`;
+      activeCoverId = fallbackId;
+      pendingCoverUrl = `fallback:${stateKey}`;
+      backend.resolveCover(fallbackId, title, artist);
+    }
   }
 }
 
