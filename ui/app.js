@@ -27,6 +27,7 @@ let progressPaintAt = 0;
 let statePosition = null;
 let stateDuration = null;
 let coverSequence = 0;
+let coverRenderSequence = 0;
 let activeCoverId = "";
 let pendingCoverUrl = "";
 let displayedCoverUrl = "";
@@ -707,16 +708,81 @@ function setModelAnimation(state) {
   if (renderer) renderer.mode = listening ? 2 : processing ? 4 : speaking ? 3 : state.playing === true ? 1 : 0;
 }
 
-function showCover(dataUrl) {
+function showCover(dataUrl, options = {}) {
+  const renderId = ++coverRenderSequence;
+  const trackKey = String(options.trackKey || trackSignature(currentState) || "");
+  const kind = options.kind || "fallback";
+  const sourceUrl = String(options.sourceUrl || "");
+
   if (!dataUrl) {
-    activeCoverId = ""; displayedCoverUrl = "";
+    activeCoverId = "";
+    displayedCoverUrl = "";
+    displayedCoverTrackKey = "";
+    pendingCoverUrl = "";
+    pendingCoverKind = "";
+    pendingCoverTrackKey = "";
+    pendingCoverSourceUrl = "";
     if (stateHasTrack(currentState)) {
       const hue = fallbackCoverHue(currentState);
       document.documentElement.style.setProperty("--cover-accent", `hsl(${hue} 52% 48%)`);
     } else {
       document.documentElement.style.removeProperty("--cover-accent");
     }
+    for (const imageId of ["cover", "musicCover"]) {
+      const image = el(imageId);
+      const frame = image.closest(".cover-art");
+      image.onload = null;
+      image.onerror = null;
+      image.removeAttribute("src");
+      delete image.dataset.coverData;
+      frame.classList.remove("has-image");
+    }
+    return true;
   }
+
+  if (!trackKey || trackKey !== trackSignature(currentState)) return false;
+
+  const markImageLoaded = (image, frame, imageId) => {
+    if (renderId !== coverRenderSequence || trackKey !== trackSignature(currentState)) return;
+    if (!image.naturalWidth || !image.naturalHeight) return;
+    frame.classList.add("has-image");
+    if (imageId === "cover") {
+      displayedCoverTrackKey = trackKey;
+      displayedCoverUrl = sourceUrl || `fallback:${trackKey}`;
+      failedCoverUrl = "";
+      if (kind === "direct" && sourceUrl) rememberCover(sourceUrl, dataUrl);
+      if (pendingCoverKind === "rendering" && pendingCoverTrackKey === trackKey) {
+        pendingCoverUrl = "";
+        pendingCoverKind = "";
+        pendingCoverTrackKey = "";
+        pendingCoverSourceUrl = "";
+      }
+      tintFromCover(image);
+    }
+  };
+
+  const markImageFailed = (frame, imageId) => {
+    if (renderId !== coverRenderSequence || trackKey !== trackSignature(currentState)) return;
+    frame.classList.remove("has-image");
+    if (imageId === "cover") {
+      displayedCoverTrackKey = "";
+      displayedCoverUrl = "";
+      if (pendingCoverKind === "rendering" && pendingCoverTrackKey === trackKey) {
+        pendingCoverUrl = "";
+        pendingCoverKind = "";
+        pendingCoverTrackKey = "";
+        pendingCoverSourceUrl = "";
+      }
+      if (kind === "direct" && sourceUrl) {
+        failedCoverUrl = sourceUrl;
+        startCoverFallback(currentState);
+      } else {
+        // Do not hammer a broken provider response; the polling loop retries after the cooldown.
+        coverFallbackAttempted.set(trackKey, Date.now());
+      }
+    }
+  };
+
   for (const imageId of ["cover", "musicCover"]) {
     const image = el(imageId);
     const frame = image.closest(".cover-art");
@@ -730,23 +796,27 @@ function showCover(dataUrl) {
     if (fallbackTitle) fallbackTitle.textContent = title || artist || "Сейчас играет";
     if (fallbackArtist) fallbackArtist.textContent = artist || "Alice Control";
     placeholder.style.setProperty("--cover-hue", String(hasTrack ? fallbackCoverHue(currentState) : 273));
-    if (dataUrl) {
-      if (image.dataset.coverData === dataUrl && frame.classList.contains("has-image")) continue;
-      image.onload = () => {
-        frame.classList.add("has-image");
-        if (imageId === "cover") tintFromCover(image);
-      };
-      image.onerror = () => { frame.classList.remove("has-image"); displayedCoverUrl = ""; };
-      image.dataset.coverData = dataUrl;
-      image.src = dataUrl;
-    } else {
-      image.removeAttribute("src");
-      delete image.dataset.coverData;
-      frame.classList.remove("has-image");
+
+    if (image.dataset.coverData === dataUrl && frame.classList.contains("has-image")) {
+      markImageLoaded(image, frame, imageId);
+      continue;
     }
+    image.onload = () => markImageLoaded(image, frame, imageId);
+    image.onerror = () => markImageFailed(frame, imageId);
+    image.dataset.coverData = dataUrl;
+    image.src = dataUrl;
   }
+  return true;
 }
 
+function presentCoverData(dataUrl, trackKey, kind, sourceUrl = "") {
+  if (!dataUrl || !trackKey || trackKey !== trackSignature(currentState)) return false;
+  pendingCoverUrl = `rendering:${trackKey}`;
+  pendingCoverKind = "rendering";
+  pendingCoverTrackKey = trackKey;
+  pendingCoverSourceUrl = sourceUrl;
+  return showCover(dataUrl, { trackKey, kind, sourceUrl });
+}
 function fallbackCoverHue(state) {
   const source = `${state && state.title || ""}|${state && state.artist || ""}|${state && state.album || ""}`;
   let hash = 0;
@@ -800,9 +870,7 @@ function requestCover(url, trackKey) {
     coverByUrl.delete(url);
     coverByUrl.set(url, cached);
     if (cached) {
-      showCover(cached);
-      displayedCoverUrl = url;
-      displayedCoverTrackKey = trackKey;
+      presentCoverData(cached, trackKey, "direct", url);
     } else {
       failedCoverUrl = url;
       startCoverFallback(currentState);
@@ -853,26 +921,20 @@ function renderCoverReady(raw) {
   const sourceUrl = pendingCoverSourceUrl;
   const state = currentState;
   if (requestTrackKey && requestTrackKey !== trackSignature(state)) return;
+
   pendingCoverUrl = "";
   pendingCoverKind = "";
   pendingCoverTrackKey = "";
   pendingCoverSourceUrl = "";
+
   if (result.data) {
-    if (requestKind === "direct" && sourceUrl) {
-      rememberCover(sourceUrl, result.data);
-      displayedCoverUrl = sourceUrl;
-    } else {
-      displayedCoverUrl = `fallback:${requestTrackKey}`;
-    }
-    showCover(result.data);
-    displayedCoverTrackKey = requestTrackKey;
+    presentCoverData(result.data, requestTrackKey, requestKind, sourceUrl);
   } else {
     if (requestKind === "direct" && sourceUrl) failedCoverUrl = sourceUrl;
     showCover(null);
     startCoverFallback(state);
   }
 }
-
 function performPlayback(action) {
   if (!canControl()) return;
   if (playbackPending) return;
