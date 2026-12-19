@@ -758,6 +758,7 @@ function showCover(dataUrl, options = {}) {
     frame.classList.add("has-image");
     if (imageId === "cover") {
       displayedCoverTrackKey = trackKey;
+      setCoverDiagnostic("Обложка загружена", "success");
       displayedCoverUrl = sourceUrl || `fallback:${trackKey}`;
       failedCoverUrl = "";
       if (kind === "direct" && sourceUrl) rememberCover(sourceUrl, dataUrl);
@@ -776,6 +777,7 @@ function showCover(dataUrl, options = {}) {
     frame.classList.remove("has-image");
     if (imageId === "cover") {
       displayedCoverTrackKey = "";
+      setCoverDiagnostic("Браузер не смог отобразить изображение", "render_error");
       displayedCoverUrl = "";
       if (pendingCoverKind === "rendering" && pendingCoverTrackKey === trackKey) {
         pendingCoverUrl = "";
@@ -868,6 +870,19 @@ function rememberCover(url, data) {
   while (coverByUrl.size > 24) coverByUrl.delete(coverByUrl.keys().next().value);
 }
 
+function setCoverDiagnostic(message, state = "info") {
+  const node = el("coverDiagnostic");
+  if (!node) return;
+  node.textContent = String(message || "");
+  node.dataset.state = state;
+}
+function renderCoverDiagnostic(raw) {
+  let result;
+  try { result = JSON.parse(raw); } catch { return; }
+  if (!result || result.id !== activeCoverId) return;
+  setCoverDiagnostic(result.message || "Обработка обложки…", result.stage || "info");
+}
+
 function requestCover(url, trackKey) {
   if (!url || !trackKey) return;
   if (displayedCoverTrackKey === trackKey || pendingCoverTrackKey === trackKey) return;
@@ -889,6 +904,7 @@ function requestCover(url, trackKey) {
   }
   if (!backend) { showCover(null); return; }
   const id = `cover-${++coverSequence}`;
+  setCoverDiagnostic("Скачиваем обложку станции…", "downloading");
   activeCoverId = id;
   pendingCoverUrl = url;
   pendingCoverKind = "direct";
@@ -914,6 +930,7 @@ function startCoverFallback(state) {
     coverFallbackAttempted.delete(oldest);
   }
   const fallbackId = `cover-fallback-${++coverSequence}`;
+  setCoverDiagnostic("Ищем обложку в каталогах…", "searching");
   activeCoverId = fallbackId;
   pendingCoverUrl = `fallback:${stateKey}`;
   pendingCoverKind = "fallback";
@@ -938,9 +955,11 @@ function renderCoverReady(raw) {
   pendingCoverSourceUrl = "";
 
   if (result.data) {
+    setCoverDiagnostic("Изображение получено, отображаем…", "rendering");
     presentCoverData(result.data, requestTrackKey, requestKind, sourceUrl);
   } else {
     if (requestKind === "direct" && sourceUrl) failedCoverUrl = sourceUrl;
+    setCoverDiagnostic("Изображение не получено. Проверяем резервные источники…", "failed");
     showCover(null);
     startCoverFallback(state);
   }
@@ -1496,6 +1515,7 @@ function initializeBackend() {
     backend.volumeResult.connect(renderVolumeResult);
     backend.transportFinished.connect(renderTransportFinished);
     backend.coverReady.connect(renderCoverReady);
+    backend.coverDiagnostic.connect(renderCoverDiagnostic);
     backend.updateCheckStarted.connect(renderUpdateCheckStarted);
     backend.updateCheckFinished.connect(renderUpdateCheck);
     backend.updateDownloadProgress.connect(renderUpdateProgress);
