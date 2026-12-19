@@ -128,7 +128,7 @@ namespace AliceControlSetup
             releaseCard.SetBounds(28, 218, 564, 66);
             releaseCard.BackColor = Surface;
             Controls.Add(releaseCard);
-            Label releaseTitle = MakeLabel("Alice Control · 0.9.0 Beta 17", 15, 13, 280, 18, 10F, TextColor, true);
+            Label releaseTitle = MakeLabel("Alice Control · 0.9.0 Beta 18", 15, 13, 280, 18, 10F, TextColor, true);
             releaseCard.Controls.Add(releaseTitle);
             Label releaseDescription = MakeLabel("Подключение, оформление и управление станцией на твоём компьютере.", 15, 35, 520, 17, 8.5F, Muted, false);
             releaseCard.Controls.Add(releaseDescription);
