@@ -1,14 +1,18 @@
 import asyncio
 import sys
+from io import BytesIO
 from pathlib import Path
+from urllib.parse import urlparse
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import aiohttp
+from PIL import Image
 
 from alice_control.state import (
+    is_allowed_cover_host,
     extract_deezer_cover,
     extract_handler_cover,
     extract_itunes_cover,
@@ -24,17 +28,51 @@ SAMPLES = (
 )
 
 
+async def verify_cover_image(session, url: str) -> bool:
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or not is_allowed_cover_host(parsed.hostname or ""):
+        print("  image check: rejected host or non-HTTPS URL")
+        return False
+    try:
+        async with session.get(url, allow_redirects=True) as response:
+            response.raise_for_status()
+            final_host = (response.url.host or "").lower()
+            if not is_allowed_cover_host(final_host):
+                print(f"  image check: unexpected redirect host {final_host}")
+                return False
+            body = await response.content.read(8 * 1024 * 1024 + 1)
+            if not body or len(body) > 8 * 1024 * 1024:
+                print("  image check: empty or oversized image")
+                return False
+        with Image.open(BytesIO(body)) as image:
+            if image.format not in {"JPEG", "PNG", "WEBP", "GIF", "BMP", "AVIF"}:
+                print(f"  image check: unsupported format {image.format}")
+                return False
+            if image.width <= 0 or image.height <= 0 or image.width * image.height > 24_000_000:
+                print("  image check: invalid dimensions")
+                return False
+            image.verify()
+        return True
+    except Exception as error:
+        print(f"  image check: ERROR {type(error).__name__}: {error}")
+        return False
+
+
 async def probe(session, label, url, params, parser, title, artist):
     try:
         async with session.get(url, params=params) as response:
             payload = await response.json(content_type=None)
             cover = parser(payload, title, artist) if response.status == 200 else None
-            print(f"{label}: HTTP {response.status}; cover={'FOUND' if cover else 'NOT FOUND'}")
             if cover:
-                print(f"  {cover}")
-            elif isinstance(payload, dict) and payload.get("error"):
+                verified = await verify_cover_image(session, cover)
+                print(f"{label}: HTTP {response.status}; cover={'VERIFIED' if verified else 'BROKEN'}")
+                if not verified:
+                    print(f"  {cover}")
+                return verified
+            print(f"{label}: HTTP {response.status}; cover=NOT FOUND")
+            if isinstance(payload, dict) and payload.get("error"):
                 print(f"  provider_error={payload['error']}")
-            return bool(cover)
+            return False
     except Exception as error:
         print(f"{label}: ERROR {type(error).__name__}: {error}")
         return False
