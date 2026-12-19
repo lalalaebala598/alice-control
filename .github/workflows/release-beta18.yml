@@ -77,13 +77,14 @@ jobs:
             ## Alice Control 0.9.0 Beta 18
 
             - Fix cover rendering: the UI now marks artwork as displayed only after the image successfully loads.
-            - Recover from image decode failures and ignore stale image events after a track change.
+            - Recover from image decode failures, ignore stale image events, and keep track metadata visible while artwork loads.
             - Use one artwork lookup pipeline per track instead of racing backend and frontend searches.
             - Validate cached cover data and discard corrupted cache entries automatically.
             - Add Billie Jean / Michael Jackson to live artwork catalog checks.
             - Re-run Python, live catalogue, frontend and 3D model tests before packaging.
             - Preserve the supplied Station Midi GLB byte-for-byte.
           prerelease: true
+          overwrite_files: true
           files: |
             artifacts/AliceControlSetup.exe
             artifacts/AliceControlSetup.exe.sha256
