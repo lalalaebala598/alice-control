@@ -136,25 +136,25 @@ test("track artwork lookup runs both when station omits a cover URL and when ima
 
 
 test('cover artwork is marked visible only after the image loads and retries after a failed image', () => {
-  const showCover = app.match(/function showCover\\(dataUrl, options = \\{\\}\\) \\{[\\s\\S]*?\\n\\}/)?.[0] || '';
-  const present = app.match(/function presentCoverData\\([\\s\\S]*?\\n\\}/)?.[0] || '';
-  const ready = app.match(/function renderCoverReady\\(raw\\) \\{[\\s\\S]*?\\n\\}/)?.[0] || '';
+  const showCover = app.match(/function showCover\(dataUrl, options = \{\}\) \{[\s\S]*?\n\}/)?.[0] || '';
+  const present = app.match(/function presentCoverData\([\s\S]*?\n\}/)?.[0] || '';
+  const ready = app.match(/function renderCoverReady\(raw\) \{[\s\S]*?\n\}/)?.[0] || '';
   assert.ok(showCover);
-  assert.match(showCover, /image\\.onload\\s*=\\s*\\(\\)\\s*=>/);
-  assert.match(showCover, /image\\.onerror\\s*=\\s*\\(\\)\\s*=>/);
+  assert.match(showCover, /image\.onload\s*=\s*\(\)\s*=>/);
+  assert.match(showCover, /image\.onerror\s*=\s*\(\)\s*=>/);
   assert.match(showCover, /displayedCoverTrackKey = trackKey/);
-  assert.match(showCover, /startCoverFallback\\(currentState\\)/);
+  assert.match(showCover, /startCoverFallback\(currentState\)/);
   assert.match(showCover, /renderId !== coverRenderSequence/);
   assert.ok(present);
-  assert.match(ready, /presentCoverData\\(result\\.data, requestTrackKey, requestKind, sourceUrl\\)/);
+  assert.match(ready, /presentCoverData\(result\.data, requestTrackKey, requestKind, sourceUrl\)/);
   assert.doesNotMatch(ready, /displayedCoverTrackKey = requestTrackKey/);
 });
 
 test('station polling does not start a second artwork lookup beside the frontend request', () => {
   const backend = fs.readFileSync(path.join(root, 'main.py'), 'utf8');
-  const worker = backend.match(/def _state_worker\\(self, key, device\\):[\\s\\S]*?\\n    @Slot/)?.[0] || '';
-  assert.match(worker, /self\\.glagol\\.read_state\\(device\\)/);
+  const worker = backend.match(/def _state_worker\(self, key, device\):[\s\S]*?\n    @Slot/)?.[0] || '';
+  assert.match(worker, /self\.glagol\.read_state\(device\)/);
   assert.doesNotMatch(worker, /resolve_track_cover/);
   assert.match(backend, /transferred_to_download = False/);
-  assert.match(backend, /cached_image\\.verify\\(\\)/);
+  assert.match(backend, /cached_image\.verify\(\)/);
 });
