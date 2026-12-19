@@ -85,6 +85,16 @@ test('Midi uses the supplied detailed model with real enclosure, fabric, control
   assert.ok(json.images?.length || json.textures?.length, 'woven fabric texture is embedded');
 });
 
+test('Midi exposes the five imported fabric color finishes', () => {
+  const json = readGlb(path.join(root, 'models', 'glb', 'midi.glb'));
+  const fabric = json.materials.find((material) => material.name === 'Warm grey woven acoustic fabric');
+  assert.ok(fabric, 'base woven fabric material exists');
+  const names = new Set(json.materials.map((material) => material.name));
+  for (const suffix of ['black', 'gray', 'orange', 'raspberry', 'emerald']) {
+    assert.ok(names.has(`Warm grey woven acoustic fabric_${suffix}`), `${suffix} fabric finish exists`);
+  }
+});
+
 test('Midi model is normalized to the viewer coordinate system and retains published body proportions', () => {
   const midi = catalog.find((model) => model.slug === 'midi');
   assert.ok(Math.abs((1 / midi.width) - (110 / 96)) < 0.02, 'catalog height-to-width ratio stays within 2% of 110 × 96 mm');
