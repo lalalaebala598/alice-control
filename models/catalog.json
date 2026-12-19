@@ -33,6 +33,27 @@
     "source": "3D-модель Yandex Station Mini"
   },
   {
+    "name": "Яндекс Станция Мини с часами",
+    "slug": "mini-1",
+    "shape": "puck",
+    "body_height": 1.11,
+    "width": 1,
+    "depth": 1,
+    "colors": [
+      "Чёрный",
+      "Белый",
+      "Красный",
+      "Синий",
+      "Фиолетовый"
+    ],
+    "fabric": true,
+    "display": "clock-32",
+    "light": "top",
+    "source": "3D-модель Yandex Station Mini",
+    "label": "Яндекс Станция Мини · с часами",
+    "device_name": "Яндекс Станция Мини"
+  },
+  {
     "name": "Яндекс Станция Лайт",
     "slug": "lite-1",
     "shape": "orb",
