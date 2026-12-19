@@ -316,3 +316,15 @@ class ArtworkMatchingRegressionTests(unittest.TestCase):
             extract_deezer_cover(payload, "В Горах", "OG Buda"),
             "https://cdn-images.dzcdn.net/images/cover/version.jpg",
         )
+
+
+    def test_billie_jean_deezer_artwork_matches_michael_jackson(self):
+        payload = {"data": [{
+            "title": "Billie Jean",
+            "artist": {"name": "Michael Jackson"},
+            "album": {"cover_xl": "https://cdn-images.dzcdn.net/images/cover/billie-jean.jpg"},
+        }]}
+        self.assertEqual(
+            extract_deezer_cover(payload, "Billie Jean", "Michael Jackson"),
+            "https://cdn-images.dzcdn.net/images/cover/billie-jean.jpg",
+        )
