@@ -676,7 +676,7 @@ class Backend(QObject):
     def loadCover(self, request_id, url):
         parsed = urlparse(url)
         host = (parsed.hostname or "").lower()
-        if parsed.scheme != "https" or not (host.endswith(".yandex.net") or host.endswith(".yandex.ru")):
+        if parsed.scheme != "https" or not (host.endswith(".yandex.net") or host.endswith(".yandex.ru") or host.endswith(".mzstatic.com")):
             self.coverReady.emit(json.dumps({"id": request_id, "data": ""}))
             return
         cache_file = COVER_DIR / (hashlib.sha256(url.encode("utf-8")).hexdigest() + ".b64")
@@ -702,7 +702,7 @@ class Backend(QObject):
                         async with session.get(url, allow_redirects=True) as response:
                             response.raise_for_status()
                             final_host = (response.url.host or "").lower()
-                            if not (final_host.endswith(".yandex.net") or final_host.endswith(".yandex.ru")):
+                            if not (final_host.endswith(".yandex.net") or final_host.endswith(".yandex.ru") or final_host.endswith(".mzstatic.com")):
                                 raise ValueError("unexpected image host")
                             mime = response.headers.get("Content-Type", "").split(";", 1)[0].lower()
                             if mime and not mime.startswith("image/") and mime not in {"application/octet-stream", "binary/octet-stream"}:
