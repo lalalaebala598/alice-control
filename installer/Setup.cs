@@ -356,7 +356,7 @@ namespace AliceControlSetup
                 string executable = Path.Combine(installDirectory, "AliceControl.exe");
                 string uninstaller = Path.Combine(installDirectory, "Uninstall Alice Control.exe");
                 key.SetValue("DisplayName", "Alice Control Beta", RegistryValueKind.String);
-                key.SetValue("DisplayVersion", "0.9.0-beta.17", RegistryValueKind.String);
+                key.SetValue("DisplayVersion", "0.9.0-beta.18", RegistryValueKind.String);
                 key.SetValue("Publisher", "Alice Control", RegistryValueKind.String);
                 key.SetValue("InstallLocation", installDirectory, RegistryValueKind.String);
                 key.SetValue("DisplayIcon", executable, RegistryValueKind.String);
