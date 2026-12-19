@@ -40,7 +40,7 @@ jobs:
         shell: pwsh
         run: |
           Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
-          .\\build_windows.ps1
+          .\build_windows.ps1
 
       - name: Verify release files
         shell: pwsh
