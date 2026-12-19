@@ -41,13 +41,13 @@ jobs:
         shell: pwsh
         run: |
           Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
-          .\\build_windows.ps1
+          .\build_windows.ps1
 
       - name: Verify release files
         shell: pwsh
         run: |
-          $exe = "artifacts\\AliceControlSetup.exe"
-          $sha = "artifacts\\AliceControlSetup.exe.sha256"
+          $exe = "artifacts\AliceControlSetup.exe"
+          $sha = "artifacts\AliceControlSetup.exe.sha256"
           if (!(Test-Path $exe)) { throw "Installer was not produced." }
           if (!(Test-Path $sha)) { throw "SHA-256 file was not produced." }
           $actual = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
