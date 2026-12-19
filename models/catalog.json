@@ -18,8 +18,8 @@
     "slug": "mini-1",
     "shape": "puck",
     "body_height": 1.11,
-    "width": 1.0,
-    "depth": 1.0,
+    "width": 1,
+    "depth": 1,
     "colors": [
       "Чёрный",
       "Белый",
@@ -90,7 +90,7 @@
     "label": "Яндекс Станция Лайт 2 · без дисплея",
     "slug": "lite-2",
     "shape": "rounded-orb",
-    "width": 1.0,
+    "width": 1,
     "depth": 0.98,
     "colors": [
       "Чёрный",
@@ -110,7 +110,7 @@
     "device_name": "Яндекс Станция Лайт 2",
     "slug": "lite-2-clock",
     "shape": "rounded-orb",
-    "width": 1.0,
+    "width": 1,
     "depth": 0.98,
     "colors": [
       "Чёрный",
@@ -140,7 +140,7 @@
     "fabric": true,
     "display": "midi-clock",
     "light": "midi-top-ring",
-    "source": "Пользовательская детализированная 3D-модель Yandex Station Midi (GLB); геометрия сохранена, координаты нормализованы для движка Alice Control."
+    "source": "Пользовательская исходная GLB-модель Яндекс Станции Миди; для неё предусмотрены пять цветовых исполнений."
   },
   {
     "name": "Яндекс Станция 2",
@@ -177,8 +177,8 @@
     "slug": "mini-3",
     "shape": "puck",
     "body_height": 1.19,
-    "width": 1.0,
-    "depth": 1.0,
+    "width": 1,
+    "depth": 1,
     "colors": [
       "Чёрный",
       "Серый",
@@ -196,8 +196,8 @@
     "slug": "mini-3-clock",
     "shape": "puck",
     "body_height": 1.19,
-    "width": 1.0,
-    "depth": 1.0,
+    "width": 1,
+    "depth": 1,
     "colors": [
       "Чёрный",
       "Серый",
@@ -212,8 +212,8 @@
     "name": "Яндекс Станция Мини 3 Про",
     "slug": "mini-3-pro",
     "shape": "puck-tall",
-    "width": 1.0,
-    "depth": 1.0,
+    "width": 1,
+    "depth": 1,
     "colors": [
       "Чёрный",
       "Серый",
