@@ -533,10 +533,23 @@ class Backend(QObject):
 
     def _state_worker(self, key, device):
         try:
-            state = asyncio.run(self.glagol.read_state(device))
+            async def read_with_artwork():
+                state = await self.glagol.read_state(device)
+                if state is None:
+                    return None
+                # Render transport metadata immediately; artwork lookup must not delay controls.
+                self.stateUpdated.emit(json.dumps(state, ensure_ascii=False))
+                if not state.get("cover") and state.get("title"):
+                    cover = await self.glagol.resolve_track_cover(
+                        str(state.get("title") or ""), str(state.get("artist") or "")
+                    )
+                    if cover:
+                        state["cover"] = cover
+                        self.stateUpdated.emit(json.dumps(state, ensure_ascii=False))
+                return state
+            state = asyncio.run(read_with_artwork())
             if state is None:
                 raise RuntimeError("Нет состояния")
-            self.stateUpdated.emit(json.dumps(state, ensure_ascii=False))
         except Exception as error:
             logger.info("Не удалось прочитать состояние станции %s: %s", device.get("ip"), type(error).__name__)
             self.deviceError.emit(key, "Состояние станции пока не получено. Проверь сеть и авторизацию.")
