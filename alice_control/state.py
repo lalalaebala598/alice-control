@@ -67,7 +67,7 @@ def _cover_url(value: Any) -> str | None:
     except ValueError:
         return None
     host = (parsed.hostname or "").lower()
-    if parsed.scheme != "https" or not (host.endswith(".yandex.net") or host.endswith(".yandex.ru") or host.endswith(".mzstatic.com")):
+    if parsed.scheme != "https" or not (host.endswith(".yandex.net") or host.endswith(".yandex.ru") or host.endswith(".mzstatic.com") or host.endswith(".dzcdn.net")):
         return None
     return value
 
