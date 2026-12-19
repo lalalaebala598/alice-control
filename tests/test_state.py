@@ -1,7 +1,7 @@
 import unittest
 
 from alice_control.devices import guess_station_model
-from alice_control.state import _cover_url, extract_search_cover, extract_state, normalize_volume
+from alice_control.state import _cover_url, extract_handler_cover, extract_search_cover, extract_state, normalize_volume
 
 
 class VolumeNormalizationTests(unittest.TestCase):
@@ -144,3 +144,24 @@ class SearchArtworkTests(unittest.TestCase):
             extract_search_cover(payload, "Dreaming of You", "Cigarettes After Sex"),
             "https://avatars.mds.yandex.net/get-music-content/abc/400x400",
         )
+
+
+class YandexWebHandlerArtworkTests(unittest.TestCase):
+    def test_handler_shape_returns_album_artwork(self):
+        payload = {"tracks": {"items": [
+            {"type": "music", "title": "Непара",
+             "artists": [{"name": "OG Buda"}],
+             "albums": [{"coverUri": "avatars.mds.yandex.net/get-music-content/test/%%"}]}
+        ]}}
+        self.assertEqual(
+            extract_handler_cover(payload, "Непара", "OG Buda"),
+            "https://avatars.mds.yandex.net/get-music-content/test/400x400",
+        )
+
+    def test_handler_rejects_wrong_artist(self):
+        payload = {"tracks": {"items": [
+            {"type": "music", "title": "Непара",
+             "artists": [{"name": "Other Artist"}],
+             "albums": [{"coverUri": "avatars.mds.yandex.net/get-music-content/wrong/%%"}]}
+        ]}}
+        self.assertIsNone(extract_handler_cover(payload, "Непара", "OG Buda"))
