@@ -75,6 +75,7 @@ class Backend(QObject):
     volumeResult = Signal(str)
     transportFinished = Signal(str)
     coverReady = Signal(str)
+    coverDiagnostic = Signal(str)
     profileSaved = Signal(str)
     updateCheckStarted = Signal(bool)
     updateCheckFinished = Signal(str)
@@ -679,19 +680,24 @@ class Backend(QObject):
         transferred_to_download = False
         try:
             logger.info("Ищем обложку: %s / %s", title[:100], artist[:100])
+            self.coverDiagnostic.emit(json.dumps({"id": request_id, "stage": "searching", "message": "Ищем обложку в каталогах…"}, ensure_ascii=False))
             url = asyncio.run(self.glagol.resolve_track_cover(title, artist, album))
             if url:
                 # Transfer request ownership to loadCover. Its worker keeps the
                 # in-flight marker until the image is fully downloaded and decoded.
                 with self._lock:
                     self._cover_inflight.discard(request_id)
+                logger.info("Каталог вернул обложку: %s", urlparse(url).hostname or "unknown host")
+                self.coverDiagnostic.emit(json.dumps({"id": request_id, "stage": "found", "message": "Обложка найдена, загружаем изображение…"}, ensure_ascii=False))
                 self.loadCover(request_id, url)
                 transferred_to_download = True
                 return
-            logger.info("В каталогах не найдена обложка: %s / %s", title[:100], artist[:100])
+            logger.warning("В каталогах не найдена обложка: %s / %s", title[:100], artist[:100])
+            self.coverDiagnostic.emit(json.dumps({"id": request_id, "stage": "not_found", "message": "Каталоги не вернули обложку для этого трека."}, ensure_ascii=False))
             self.coverReady.emit(json.dumps({"id": request_id, "data": ""}, ensure_ascii=False))
         except Exception as error:
-            logger.info("Поиск обложки завершился ошибкой (%s)", type(error).__name__)
+            logger.exception("Поиск обложки завершился ошибкой")
+            self.coverDiagnostic.emit(json.dumps({"id": request_id, "stage": "search_error", "message": f"Ошибка поиска: {type(error).__name__}"}, ensure_ascii=False))
             self.coverReady.emit(json.dumps({"id": request_id, "data": ""}, ensure_ascii=False))
         finally:
             if not transferred_to_download:
@@ -773,9 +779,11 @@ class Backend(QObject):
                     temporary_file.unlink(missing_ok=True)
                 _prune_cover_cache()
             logger.info("Обложка загружена и декодирована: %s", urlparse(url).hostname or "unknown host")
+            self.coverDiagnostic.emit(json.dumps({"id": request_id, "stage": "downloaded", "message": "Изображение скачано и декодировано. Передаём в интерфейс…"}, ensure_ascii=False))
             self.coverReady.emit(json.dumps({"id": request_id, "data": data_url}, ensure_ascii=False))
         except Exception as error:
-            logger.info("Не удалось загрузить изображение обложки (%s)", type(error).__name__)
+            logger.exception("Не удалось загрузить изображение обложки")
+            self.coverDiagnostic.emit(json.dumps({"id": request_id, "stage": "download_error", "message": f"Ошибка загрузки: {type(error).__name__}"}, ensure_ascii=False))
             self.coverReady.emit(json.dumps({"id": request_id, "data": ""}, ensure_ascii=False))
         finally:
             with self._lock:
