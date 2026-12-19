@@ -32,7 +32,7 @@ let pendingCoverUrl = "";
 let displayedCoverUrl = "";
 let coverTrackKey = "";
 let coverByUrl = new Map();
-let coverFallbackAttempted = new Set();
+let coverFallbackAttempted = new Map();
 let authConnected = false;
 let toastTimer = 0;
 let refreshTimer = 0;
@@ -790,8 +790,16 @@ function startCoverFallback(state) {
   const stateKey = trackSignature(state);
   const title = String(state && state.title || "").trim();
   const artist = String(state && state.artist || "").trim();
-  if (!backend || !title || !stateKey || coverFallbackAttempted.has(stateKey)) return;
-  coverFallbackAttempted.add(stateKey);
+  if (!backend || !title || !stateKey) return;
+  // A temporary catalog/network failure must not permanently blacklist a track.
+  // Retry unresolved artwork after a short cooldown while playback state refreshes.
+  const lastAttempt = coverFallbackAttempted.get(stateKey) || 0;
+  if (Date.now() - lastAttempt < 60000) return;
+  coverFallbackAttempted.set(stateKey, Date.now());
+  if (coverFallbackAttempted.size > 300) {
+    const oldest = coverFallbackAttempted.keys().next().value;
+    coverFallbackAttempted.delete(oldest);
+  }
   const fallbackId = `cover-fallback-${++coverSequence}`;
   activeCoverId = fallbackId;
   pendingCoverUrl = `fallback:${stateKey}`;
