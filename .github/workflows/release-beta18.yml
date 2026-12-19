@@ -81,6 +81,7 @@ jobs:
             - Use one artwork lookup pipeline per track instead of racing backend and frontend searches.
             - Validate cached cover data and discard corrupted cache entries automatically.
             - Add Billie Jean / Michael Jackson to live artwork catalog checks.
+            - Add live on-card diagnostics for artwork search, source discovery, download, decode and browser rendering.
             - Re-run Python, live catalogue, frontend and 3D model tests before packaging.
             - Preserve the supplied Station Midi GLB byte-for-byte.
           prerelease: true
