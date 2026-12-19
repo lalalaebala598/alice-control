@@ -44,6 +44,13 @@ class StateExtractionTests(unittest.TestCase):
         self.assertEqual(state["position"], 32)
         self.assertTrue(state["seekable"])
 
+    def test_cover_can_be_found_inside_firmware_artwork_arrays(self):
+        state = extract_state({"state": {"playerState": {
+            "title": "Композиция",
+            "metadata": {"artwork": [{"variants": [{"url": "//avatars.yandex.net/get-music-content/id/%%"}]}]},
+        }}}, self.device)
+        self.assertEqual(state["cover"], "https://avatars.yandex.net/get-music-content/id/400x400")
+
     def test_cover_urls_accept_yandex_image_subdomains_only(self):
         self.assertEqual(
             _cover_url("//avatars.mds.yandex.net/get-music-content/id/%%"),
