@@ -1383,7 +1383,7 @@ function createRenderer(canvas) {
   const fragmentSource = `
     precision mediump float;
     uniform vec4 uColor; uniform float uSurface; uniform float uTime; uniform float uMode; uniform vec3 uTint; uniform float uMidiRing;
-    uniform sampler2D uMap; uniform float uHasMap; uniform float uAlphaMode;
+    uniform sampler2D uMap; uniform float uHasMap; uniform float uAlphaMode; uniform float uTintStrength;
     varying vec3 vNormal; varying vec2 vUv; varying vec3 vView;
     void main(){
       vec3 n=normalize(vNormal); vec3 light=normalize(vec3(-0.45,0.82,0.65));
@@ -1391,7 +1391,7 @@ function createRenderer(canvas) {
       vec3 base=uColor.rgb;
       vec4 texel=mix(vec4(1.0),texture2D(uMap,vUv),uHasMap);
       base*=texel.rgb;
-      if(uSurface<2.5){ base=mix(base,uTint,uSurface<1.5?0.76:0.66); }
+      if(uTintStrength>0.001){ base=mix(base,uTint,uTintStrength); }
       if(uSurface<1.5){
         float warp=sin(vUv.x*47.0);
         float weft=sin(vUv.y*35.0+sin(vUv.x*9.0)*0.45);
@@ -1440,7 +1440,7 @@ function createRenderer(canvas) {
     mvp: gl.getUniformLocation(program, "uMvp"), model: gl.getUniformLocation(program, "uModel"), color: gl.getUniformLocation(program, "uColor"),
     surface: gl.getUniformLocation(program, "uSurface"), time: gl.getUniformLocation(program, "uTime"), mode: gl.getUniformLocation(program, "uMode"), tint: gl.getUniformLocation(program, "uTint"),
     midiRing: gl.getUniformLocation(program, "uMidiRing"), map: gl.getUniformLocation(program, "uMap"),
-    hasMap: gl.getUniformLocation(program, "uHasMap"), alphaMode: gl.getUniformLocation(program, "uAlphaMode"),
+    hasMap: gl.getUniformLocation(program, "uHasMap"), alphaMode: gl.getUniformLocation(program, "uAlphaMode"), tintStrength: gl.getUniformLocation(program, "uTintStrength"),
   };
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
@@ -1838,6 +1838,8 @@ function renderFrame(now) {
       }
       gl.uniform4fv(locations.color, color);
       gl.uniform1f(locations.surface, surface);
+      const tintStrength = renderer.loadedSlug === "midi" ? (surface === 1 ? 0.76 : 0) : (surface === 1 ? 0.76 : surface === 2 ? 0.66 : 0);
+      gl.uniform1f(locations.tintStrength, tintStrength);
       gl.uniform1f(locations.midiRing, animatedLight);
       gl.uniform1f(locations.alphaMode,mesh.alphaMode==="MASK"?2:mesh.alphaMode==="BLEND"?1:0);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,texture||null);
