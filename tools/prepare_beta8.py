@@ -21,5 +21,5 @@ replace_once(setup, 'progressLabel = MakeLabel("", 380, 386, 212, 17, 8F, Muted,
 replace_once(setup, 'progress.SetBounds(29, 407, 562, 4);', 'progress.SetBounds(29, updateMode ? 352 : 407, 562, 4);')
 replace_once(setup, 'Alice Control · 0.9.0 Beta 6', 'Alice Control · 0.9.0 Beta 8')
 replace_once(setup, '0.9.0-beta.8', '0.9.0-beta.8')
-replace_once("alice_control/updater.py", 'APP_VERSION = "0.9.0-beta.8"', 'APP_VERSION = "0.9.0-beta.8"')
-replace_once("ui/app.js", '"0.9.0-beta.8"', '"0.9.0-beta.8"')
+replace_once("alice_control/updater.py", 'APP_VERSION = "0.9.0-beta.6"', 'APP_VERSION = "0.9.0-beta.8"')
+replace_once("ui/app.js", '"0.9.0-beta.6"', '"0.9.0-beta.8"')
