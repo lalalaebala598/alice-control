@@ -231,7 +231,12 @@ def _music_norm(value: Any) -> str:
 
 def _artist_names(value: Any) -> set[str]:
     import re
-    parts = re.split(r"\s+(?:feat(?:uring)?|ft)\.?\s+|[,;&+]|\s+x\s+", str(value or ""), flags=re.IGNORECASE)
+    # Glagol subtitles sometimes combine several artists with a bullet or middle dot.
+    parts = re.split(
+        r"\s+(?:feat(?:uring)?|ft)\.?\s+|[,;&+]|\s+x\s+|\s*[•·]\s+",
+        str(value or ""),
+        flags=re.IGNORECASE,
+    )
     return {_music_norm(part) for part in parts if _music_norm(part)}
 
 
