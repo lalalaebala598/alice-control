@@ -169,7 +169,7 @@ namespace AliceControlUninstaller
                     "$waitFor = " + Process.GetCurrentProcess().Id + "\r\n" +
                     "$installDir = [System.Text.Encoding]::Unicode.GetString([System.Convert]::FromBase64String('" + encodedDirectory + "'))\r\n" +
                     "while (Get-Process -Id $waitFor -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 250 }\r\n" +
-                    "try { Remove-Item -LiteralPath $installDir -Recurse -Force -ErrorAction Stop; Remove-Item -LiteralPath $PSCommandPath -Force } catch { Set-Content -LiteralPath ($PSCommandPath + '.failed') -Value $_.Exception.Message }\r\n";
+                    "try { Remove-Item -LiteralPath $installDir -Recurse -Force -ErrorAction Stop;  $appData = Join-Path $env:LOCALAPPDATA 'Alice Control'; if (Test-Path -LiteralPath $appData) { Remove-Item -LiteralPath $appData -Recurse -Force -ErrorAction Stop }; Remove-Item -LiteralPath $PSCommandPath -Force } catch { Set-Content -LiteralPath ($PSCommandPath + '.failed') -Value $_.Exception.Message }\r\n";
                 File.WriteAllText(scriptPath, script, new UTF8Encoding(false));
 
                 ProcessStartInfo start = new ProcessStartInfo();
