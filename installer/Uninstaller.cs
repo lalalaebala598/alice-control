@@ -86,7 +86,7 @@ namespace AliceControlUninstaller
             card.BackColor = Surface;
             Controls.Add(card);
             Label detail = MakeLabel(
-                "Приложение и его ярлыки будут удалены. Настройки и вход в аккаунт Яндекса останутся на этом компьютере, чтобы их можно было использовать после повторной установки.",
+                "Приложение, ярлыки, локальные настройки, кэш и сохранённый токен Яндекса будут удалены с этого компьютера.",
                 16, 14, 438, 62, 9F, Muted, false);
             detail.MaximumSize = new Size(438, 66);
             card.Controls.Add(detail);
@@ -104,6 +104,9 @@ namespace AliceControlUninstaller
             removeButton.Click += RemoveApplication;
             Controls.Add(removeButton);
         }
+
+        [System.Runtime.InteropServices.DllImport("advapi32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+        private static extern bool CredDelete(string targetName, int type, int flags);
 
         private static IntPtr CreateRoundRectRegion(int width, int height, int radius)
         {
@@ -163,13 +166,14 @@ namespace AliceControlUninstaller
 
             try
             {
+                try { CredDelete("AliceControl/yandex_x_token", 1, 0); } catch { }
                 string scriptPath = Path.Combine(Path.GetTempPath(), "alice-control-uninstall-" + Guid.NewGuid().ToString("N") + ".ps1");
                 string encodedDirectory = Convert.ToBase64String(Encoding.Unicode.GetBytes(installDirectory));
                 string script =
                     "$waitFor = " + Process.GetCurrentProcess().Id + "\r\n" +
                     "$installDir = [System.Text.Encoding]::Unicode.GetString([System.Convert]::FromBase64String('" + encodedDirectory + "'))\r\n" +
                     "while (Get-Process -Id $waitFor -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 250 }\r\n" +
-                    "try { Remove-Item -LiteralPath $installDir -Recurse -Force -ErrorAction Stop; Remove-Item -LiteralPath $PSCommandPath -Force } catch { Set-Content -LiteralPath ($PSCommandPath + '.failed') -Value $_.Exception.Message }\r\n";
+                    "try { Remove-Item -LiteralPath $installDir -Recurse -Force -ErrorAction Stop;  $appData = Join-Path $env:LOCALAPPDATA 'Alice Control'; if (Test-Path -LiteralPath $appData) { Remove-Item -LiteralPath $appData -Recurse -Force -ErrorAction Stop }; Remove-Item -LiteralPath $PSCommandPath -Force } catch { Set-Content -LiteralPath ($PSCommandPath + '.failed') -Value $_.Exception.Message }\r\n";
                 File.WriteAllText(scriptPath, script, new UTF8Encoding(false));
 
                 ProcessStartInfo start = new ProcessStartInfo();

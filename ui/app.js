@@ -18,6 +18,9 @@ let seekOptimisticPosition = null;
 let seekOptimisticAt = 0;
 let seekOptimisticTrackKey = "";
 let playbackPending = false;
+let optimisticPlaybackUntil = 0;
+let optimisticPlaybackTrackKey = "";
+let optimisticPlaybackValue = null;
 let pendingPlaybackAction = "";
 let stateReceivedAt = 0;
 let progressPaintAt = 0;
@@ -56,8 +59,8 @@ const pageNames = {
 
 const palette = {
   "Чёрный": "#30303b", "Серый": "#90909b", "Лиловый": "#9b789f",
-  "Бирюзовый": "#408d84", "Синий": "#547394", "Красный": "#a84f5b",
-  "Фиолетовый": "#785d99", "Белый": "#d8d4d7", "Жёлтый": "#c2a756",
+  "Бирюзовый": "#408d84", "Синий": "#173f9b", "Красный": "#b20f1b",
+  "Фиолетовый": "#5b197f", "Белый": "#e9e7e2", "Жёлтый": "#c2a756",
   "Мятный": "#7eb4a3", "Розовый": "#bf7b98", "Зелёный": "#57846c",
   "Изумрудный": "#236f5b", "Изумруд": "#236f5b", "Оранжевый": "#bd6a3e", "Малиновый": "#9e4869",
 };
@@ -512,6 +515,13 @@ function renderState(raw) {
   let state;
   try { state = JSON.parse(raw); } catch { return; }
   if (!state || state.device_key !== selected) return;
+  const incomingTrackKey = trackSignature(state);
+  if (optimisticPlaybackValue !== null && performance.now() < optimisticPlaybackUntil
+      && incomingTrackKey === optimisticPlaybackTrackKey) {
+    state = { ...state, playing: optimisticPlaybackValue };
+  } else if (performance.now() >= optimisticPlaybackUntil) {
+    optimisticPlaybackValue = null;
+  }
   currentState = state;
   stateReceivedAt = performance.now();
   renderStateObject(state);
@@ -793,7 +803,10 @@ function performPlayback(action) {
   playbackPending = true;
   pendingPlaybackAction = action;
   if (currentState && (action === "pause" || action === "play")) {
-    currentState = { ...currentState, playing: action === "play", updated: Date.now() / 1000 };
+    optimisticPlaybackValue = action === "play";
+    optimisticPlaybackTrackKey = trackSignature(currentState);
+    optimisticPlaybackUntil = performance.now() + 2600;
+    currentState = { ...currentState, playing: optimisticPlaybackValue, updated: Date.now() / 1000 };
     stateReceivedAt = performance.now();
     renderStateObject(currentState);
   }
@@ -821,6 +834,10 @@ function renderTransportFinished(raw) {
   if (!result || result.device_key !== selected) return;
   playbackPending = false;
   pendingPlaybackAction = "";
+  if (result.error) {
+    optimisticPlaybackValue = null;
+    optimisticPlaybackUntil = 0;
+  }
   seekPending = false;
   seekDragging = false;
   const completedAction = result.action;
@@ -1060,31 +1077,48 @@ function setAliceStateFromStation(value) {
 function setupMicrophone() {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const button = el("micButton");
+  const status = el("micStatus");
   if (!Recognition) {
     button.disabled = true;
     button.title = "В этой сборке Qt WebEngine нет Web Speech API";
-    el("micStatus").textContent = "Распознавание речи недоступно в этой сборке Qt WebEngine.";
+    status.textContent = "Распознавание речи недоступно. Введи команду текстом.";
     return;
   }
-  recognition = new Recognition();
-  recognition.lang = "ru-RU";
-  recognition.continuous = false;
-  recognition.interimResults = false;
-  recognition.onstart = () => { el("micStatus").textContent = "Слушаю микрофон компьютера…"; setAliceState("Слушает", true); };
-  recognition.onresult = (event) => {
-    const transcript = event.results && event.results[0] && event.results[0][0] ? event.results[0][0].transcript : "";
-    el("aliceCommand").value = transcript;
-    el("micStatus").textContent = transcript ? "Речь распознана; отправляем команду Алисе." : "Не удалось распознать речь.";
-    if (transcript) sendText(transcript);
-  };
-  recognition.onerror = (event) => {
-    el("micStatus").textContent = event.error === "not-allowed" ? "Доступ к микрофону запрещён." : `Ошибка распознавания: ${event.error || "неизвестно"}.`;
-    setAliceState("Ошибка микрофона", false);
-  };
-  recognition.onend = () => { if (el("micStatus").textContent.includes("Слушаю")) el("micStatus").textContent = "Микрофон не активен."; };
-  button.addEventListener("click", () => {
-    try { recognition.start(); } catch { el("micStatus").textContent = "Распознавание уже запущено."; }
-  });
+  try {
+    recognition = new Recognition();
+    recognition.lang = "ru-RU";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.onstart = () => { status.textContent = "Слушаю микрофон компьютера…"; button.setAttribute("aria-pressed", "true"); setAliceState("Слушает", true); };
+    recognition.onresult = (event) => {
+      const transcript = event.results && event.results[0] && event.results[0][0] ? event.results[0][0].transcript : "";
+      el("aliceCommand").value = transcript;
+      status.textContent = transcript ? "Речь распознана; отправляем команду Алисе." : "Не удалось распознать речь.";
+      if (transcript) sendText(transcript);
+    };
+    recognition.onerror = (event) => {
+      status.textContent = event.error === "not-allowed" ? "Доступ к микрофону запрещён." : `Ошибка распознавания: ${event.error || "неизвестно"}.`;
+      setAliceState("Ошибка микрофона", false);
+    };
+    recognition.onend = () => {
+      button.setAttribute("aria-pressed", "false");
+      if (status.textContent.includes("Слушаю")) status.textContent = "Микрофон не активен.";
+      setAliceState("Ожидание", false);
+    };
+    button.addEventListener("click", () => {
+      try {
+        recognition.start();
+      } catch (error) {
+        status.textContent = error && error.name === "InvalidStateError" ? "Распознавание уже запущено." : "Не удалось запустить микрофон. Проверь разрешения Windows.";
+        button.setAttribute("aria-pressed", "false");
+      }
+    });
+    window.addEventListener("pagehide", () => { try { recognition.abort(); } catch {} });
+  } catch (error) {
+    button.disabled = true;
+    status.textContent = "Микрофон недоступен. Используй ввод команды текстом.";
+    console.warn("Speech recognition initialization failed", error);
+  }
 }
 
 function renderAuthStatus(message) {
@@ -1102,6 +1136,12 @@ function renderAuthStatus(message) {
     else clearPlayerState();
   }
 }
+
+el("uninstallButton").addEventListener("click", () => {
+  if (!backend) return;
+  const accepted = window.confirm("Удалить Alice Control и локальные данные приложения? Отменить это действие будет нельзя.");
+  if (accepted) backend.openUninstaller();
+});
 
 el("overviewLoginButton").addEventListener("click", () => {
   go("settings");
@@ -1234,8 +1274,7 @@ document.addEventListener("keydown", (event) => { if (event.key === "Escape") cl
 function renderColorSwatches() {
   const model = findCatalogModel(currentModel);
   const colors = model && model.colors && model.colors.length ? model.colors : Object.keys(palette).slice(0, 5);
-  const importedSwatches={"Чёрный":"#111114","Белый":"#ebe8e1","Красный":"#a60b0b","Синий":"#09298c","Фиолетовый":"#47126b"};
-  const exactSwatches=model&&["mini-1","lite-1","midi"].includes(model.slug)?importedSwatches:null;
+  const exactSwatches=null;
   const root = el("colorSwatches");
   root.replaceChildren();
   if (!colors.includes(currentColor)) currentColor = colors[0];
@@ -1324,6 +1363,20 @@ function initializeBackend() {
       const elapsed = currentState.playing === true ? (performance.now() - progressPaintAt) / 1000 : 0;
       updateProgress(Math.min(stateDuration, statePosition + elapsed), stateDuration, stateHasTrack(currentState) && currentState.seekable === true);
     }, 250);
+    // Re-check releases periodically, and immediately after returning to the app if the interval elapsed.
+    // This keeps update discovery automatic without adding network traffic to the playback loop.
+    const updateCheckInterval = 4 * 60 * 60 * 1000;
+    let lastAutomaticUpdateCheck = Date.now();
+    window.setInterval(() => {
+      if (document.hidden || !backend) return;
+      lastAutomaticUpdateCheck = Date.now();
+      backend.checkForUpdates(false);
+    }, updateCheckInterval);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden || !backend || Date.now() - lastAutomaticUpdateCheck < updateCheckInterval) return;
+      lastAutomaticUpdateCheck = Date.now();
+      backend.checkForUpdates(false);
+    });
     // Discovery is deliberately less frequent than playback polling to avoid repeated UI churn.
     discoveryTimer = window.setInterval(() => { if (!document.hidden) backend.scan(); }, 60000);
   });
@@ -1366,7 +1419,7 @@ function createRenderer(canvas) {
   const fragmentSource = `
     precision mediump float;
     uniform vec4 uColor; uniform float uSurface; uniform float uTime; uniform float uMode; uniform vec3 uTint; uniform float uMidiRing;
-    uniform sampler2D uMap; uniform float uHasMap; uniform float uAlphaMode;
+    uniform sampler2D uMap; uniform float uHasMap; uniform float uAlphaMode; uniform float uTintStrength;
     varying vec3 vNormal; varying vec2 vUv; varying vec3 vView;
     void main(){
       vec3 n=normalize(vNormal); vec3 light=normalize(vec3(-0.45,0.82,0.65));
@@ -1374,7 +1427,7 @@ function createRenderer(canvas) {
       vec3 base=uColor.rgb;
       vec4 texel=mix(vec4(1.0),texture2D(uMap,vUv),uHasMap);
       base*=texel.rgb;
-      if(uSurface<2.5){ base=mix(base,uTint,uSurface<1.5?0.76:0.66); }
+      if(uTintStrength>0.001){ base=mix(base,uTint,uTintStrength); }
       if(uSurface<1.5){
         float warp=sin(vUv.x*47.0);
         float weft=sin(vUv.y*35.0+sin(vUv.x*9.0)*0.45);
@@ -1423,12 +1476,41 @@ function createRenderer(canvas) {
     mvp: gl.getUniformLocation(program, "uMvp"), model: gl.getUniformLocation(program, "uModel"), color: gl.getUniformLocation(program, "uColor"),
     surface: gl.getUniformLocation(program, "uSurface"), time: gl.getUniformLocation(program, "uTime"), mode: gl.getUniformLocation(program, "uMode"), tint: gl.getUniformLocation(program, "uTint"),
     midiRing: gl.getUniformLocation(program, "uMidiRing"), map: gl.getUniformLocation(program, "uMap"),
-    hasMap: gl.getUniformLocation(program, "uHasMap"), alphaMode: gl.getUniformLocation(program, "uAlphaMode"),
+    hasMap: gl.getUniformLocation(program, "uHasMap"), alphaMode: gl.getUniformLocation(program, "uAlphaMode"), tintStrength: gl.getUniformLocation(program, "uTintStrength"),
   };
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   const result = { gl, program, locations, uintIndexExtension, meshes: [], tint: hexRgb(palette[currentColor] || "#90909b"), mode: 0, angle: 0, tilt: -0.14, zoom: 3.65, dragging: false, visible: true, lastFrameAt: 0, lastX: 0, lastY: 0, start: performance.now() };
+  let resizeTimer = 0;
+  const resizeCanvas = () => {
+    window.clearTimeout(resizeTimer);
+    // Qt WebEngine can repeatedly invalidate a WebGL surface while the native
+    // window is being resized. Resize the backing store once after the layout settles.
+    result.resizing = true;
+    resizeTimer = window.setTimeout(() => {
+      if (!canvas.isConnected || !result.gl || result.gl.isContextLost()) return;
+      const pixelRatioLimit = appPreferences.graphics === "economy" ? 0.75 : appPreferences.graphics === "high" ? 1.4 : 1.0;
+      const ratio = Math.min(window.devicePixelRatio || 1, pixelRatioLimit);
+      const width = Math.max(1, Math.floor(canvas.clientWidth * ratio));
+      const height = Math.max(1, Math.floor(canvas.clientHeight * ratio));
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      result.gl.viewport(0, 0, canvas.width, canvas.height);
+      result.resizing = false;
+      result.lastFrameAt = 0;
+      queueRenderFrame();
+    }, 140);
+  };
+  if (window.ResizeObserver) {
+    result.resizeObserver = new ResizeObserver(resizeCanvas);
+    result.resizeObserver.observe(canvas);
+  } else {
+    result.resizeHandler = resizeCanvas;
+    window.addEventListener("resize", resizeCanvas, { passive: true });
+  }
   if (window.IntersectionObserver) {
     result.visible = false;
     result.visibilityObserver = new IntersectionObserver((entries) => {
@@ -1437,6 +1519,7 @@ function createRenderer(canvas) {
     });
     result.visibilityObserver.observe(canvas);
   }
+  resizeCanvas();
   setupModelInput(canvas, result);
   return result;
 }
@@ -1709,7 +1792,7 @@ function setupModelInput(canvas, scene) {
 }
 
 function renderFrame(now) {
-  if (!renderer || !renderer.meshes.length || !renderer.visible || document.hidden) {
+  if (!renderer || !renderer.meshes.length || !renderer.visible || document.hidden || renderer.resizing) {
     renderLoopActive = false;
     return;
   }
@@ -1719,11 +1802,8 @@ function renderFrame(now) {
     renderer.lastFrameAt = now;
     const { gl, program, locations } = renderer;
     const canvas = gl.canvas;
-    const pixelRatioLimit = appPreferences.graphics === "economy" ? 0.75 : appPreferences.graphics === "high" ? 1.4 : 1.0;
-    const scale = Math.min(window.devicePixelRatio || 1, pixelRatioLimit);
-    const width = Math.max(1, Math.floor(canvas.clientWidth * scale));
-    const height = Math.max(1, Math.floor(canvas.clientHeight * scale));
-    if (canvas.width !== width || canvas.height !== height) { canvas.width=width; canvas.height=height; }
+    const width = Math.max(1, canvas.width);
+    const height = Math.max(1, canvas.height);
     gl.viewport(0,0,width,height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.useProgram(program);
     const elapsed=(now-renderer.start)/1000;
     const motionReduced = appPreferences.animations !== true || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1821,6 +1901,8 @@ function renderFrame(now) {
       }
       gl.uniform4fv(locations.color, color);
       gl.uniform1f(locations.surface, surface);
+      const tintStrength = renderer.loadedSlug === "midi" ? (surface === 1 ? 0.76 : 0) : (surface === 1 ? 0.76 : surface === 2 ? 0.66 : 0);
+      gl.uniform1f(locations.tintStrength, tintStrength);
       gl.uniform1f(locations.midiRing, animatedLight);
       gl.uniform1f(locations.alphaMode,mesh.alphaMode==="MASK"?2:mesh.alphaMode==="BLEND"?1:0);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,texture||null);

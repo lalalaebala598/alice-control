@@ -85,3 +85,29 @@ test('playback refresh is fast and transport acknowledgements trigger a fresh st
   assert.match(app, /1000 \/ 30/);
   assert.match(app, /preserveDrawingBuffer: false/);
 });
+
+test('optimistic play and pause state is protected from stale polling snapshots', () => {
+  assert.match(app, /optimisticPlaybackUntil/);
+  assert.match(app, /incomingTrackKey === optimisticPlaybackTrackKey/);
+  assert.match(app, /optimisticPlaybackValue = action === "play"/);
+});
+
+
+test("automatic update checks are repeated periodically and on return to the app", () => {
+  assert.match(app, /4 \* 60 \* 60 \* 1000/);
+  assert.match(app, /visibilitychange/);
+  assert.match(app, /backend\.checkForUpdates\(false\)/);
+});
+
+test("microphone initialization and runtime errors are guarded", () => {
+  assert.match(app, /function setupMicrophone\(\)[\s\S]*?try \{[\s\S]*?recognition\.start\(\)/);
+  assert.match(app, /recognition\.abort\(\)/);
+  assert.match(app, /Используй ввод команды текстом/);
+});
+
+test("WebGL canvas backing store resizes after window layout settles", () => {
+  assert.match(app, /new ResizeObserver\(resizeCanvas\)/);
+  assert.match(app, /setTimeout\(\(\) => \{[\s\S]*?canvas\.width = width/);
+  assert.match(app, /renderer\.resizing/);
+  assert.doesNotMatch(app, /canvas\.width=width; canvas\.height=height;/);
+});

@@ -232,6 +232,19 @@ class Backend(QObject):
             return
         self.requestClose.emit()
 
+    @Slot()
+    def openUninstaller(self):
+        uninstaller = Path(sys.executable).resolve().parent / "Uninstall Alice Control.exe"
+        if not getattr(sys, "frozen", False) or not uninstaller.is_file():
+            self.controlError.emit("Мастер удаления не найден. Переустанови приложение, чтобы восстановить его.")
+            return
+        launched = QProcess.startDetached(str(uninstaller), [], str(uninstaller.parent))
+        ok = launched[0] if isinstance(launched, tuple) else bool(launched)
+        if ok:
+            self.requestClose.emit()
+        else:
+            self.controlError.emit("Не удалось открыть мастер удаления.")
+
     @staticmethod
     def _load_token():
         try:

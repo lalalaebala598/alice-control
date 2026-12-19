@@ -65,7 +65,7 @@ test('every catalog entry has a distinct, readable GLB asset with usable geometr
       }
     }
   }
-  assert.equal(hashes.size, catalog.length, 'model assets are distinct files');
+  assert.equal(hashes.size, new Set(catalog.map((model) => model.slug)).size, 'unique model assets are distinct files');
 });
 
 test('Midi uses the supplied detailed model with real enclosure, fabric, controls and segmented display geometry', () => {
@@ -111,5 +111,13 @@ test('clock geometry agrees with catalog display capabilities', () => {
 });
 
 test('catalog and GLB directory contain the same number of unique device assets', () => {
-  assert.equal(fs.readdirSync(path.join(root, 'models', 'glb')).filter((name) => name.endsWith('.glb')).length, catalog.length);
+  assert.equal(fs.readdirSync(path.join(root, 'models', 'glb')).filter((name) => name.endsWith('.glb')).length, new Set(catalog.map((model) => model.slug)).size);
+});
+
+test('first-generation Mini clock and no-display variants reuse the same GLB model', () => {
+  const plain = catalog.find((model) => model.slug === 'mini-1' && model.name === 'Яндекс Станция Мини');
+  const clock = catalog.find((model) => model.name === 'Яндекс Станция Мини с часами');
+  assert.ok(plain && clock);
+  assert.equal(clock.slug, plain.slug);
+  assert.equal(clock.display, 'none');
 });
