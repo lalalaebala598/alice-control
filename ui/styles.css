@@ -472,3 +472,6 @@ button:not(:disabled), .station-row { transition-property: transform,box-shadow,
 .page.active { animation: page-arrive .28s ease-out both; }
 @keyframes page-arrive { from { opacity:.45; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .nav-item.nav-arrive, .nav-item.nav-arrive svg, .page.active { animation:none !important; } }
+
+.button.danger { color: #ffdce3; border-color: #b94d664d; background: linear-gradient(135deg,#a92f4933,#71243626); }
+.button.danger:hover { border-color: #e16c826e; background: linear-gradient(135deg,#b83b563d,#7b263a35); }
