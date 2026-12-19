@@ -1,0 +1,83 @@
+name: Build and publish Alice Control Beta 15
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Prepare Beta 15 without modifying the supplied GLB
+        shell: pwsh
+        run: python tools/prepare_beta15.py
+
+      - name: Run tests
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -v
+          python tools/check_artwork_catalog.py
+          node --check ui/app.js
+          node tests/test_frontend.mjs
+          node tests/test_models.mjs
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+          .\\build_windows.ps1
+
+      - name: Verify release files
+        shell: pwsh
+        run: |
+          $exe = "artifacts\\AliceControlSetup.exe"
+          $sha = "artifacts\\AliceControlSetup.exe.sha256"
+          if (!(Test-Path $exe)) { throw "Installer was not produced." }
+          if (!(Test-Path $sha)) { throw "SHA-256 file was not produced." }
+          $actual = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = (Get-Content $sha -Raw).Trim().ToLowerInvariant()
+          if ($actual -ne $expected) { throw "SHA-256 verification failed." }
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AliceControlSetup-Beta15
+          path: |
+            artifacts/AliceControlSetup.exe
+            artifacts/AliceControlSetup.exe.sha256
+          if-no-files-found: error
+
+      - name: Publish GitHub prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.9.0-beta.15
+          target_commitish: main
+          name: Alice Control 0.9.0 Beta 15
+          body: |
+            ## Alice Control 0.9.0 Beta 15
+
+            - Station Midi now uses the user-supplied GLB file at models/glb/midi.glb.
+            - The supplied GLB is packaged unchanged; the build no longer patches the previous model or invents material variants.
+            - The existing model viewer color-variant support is retained.
+            - Installer and in-app updater versions are synchronized to 0.9.0-beta.15.
+            - Automated tests run before the Windows installer is published.
+            - Installer integrity is verified with SHA-256.
+          prerelease: true
+          files: |
+            artifacts/AliceControlSetup.exe
+            artifacts/AliceControlSetup.exe.sha256
