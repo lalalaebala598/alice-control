@@ -41,7 +41,7 @@
       "Белый"
     ],
     "fabric": true,
-    "display": "clock-32",
+    "display": "none",
     "light": "top",
     "source": "3D-модель Yandex Station Mini",
     "label": "Яндекс Станция Мини · с часами",
