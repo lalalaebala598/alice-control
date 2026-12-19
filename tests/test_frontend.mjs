@@ -91,3 +91,10 @@ test('optimistic play and pause state is protected from stale polling snapshots'
   assert.match(app, /incomingTrackKey === optimisticPlaybackTrackKey/);
   assert.match(app, /optimisticPlaybackValue = action === "play"/);
 });
+
+
+test("automatic update checks are repeated periodically and on return to the app", () => {
+  assert.match(app, /4 \* 60 \* 60 \* 1000/);
+  assert.match(app, /visibilitychange/);
+  assert.match(app, /backend\.checkForUpdates\(false\)/);
+});
