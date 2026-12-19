@@ -1,7 +1,7 @@
 import unittest
 
 from alice_control.devices import guess_station_model
-from alice_control.state import _cover_url, extract_deezer_cover, extract_handler_cover, extract_itunes_cover, extract_search_cover, extract_state, is_allowed_cover_host, normalize_volume
+from alice_control.state import _cover_url, extract_deezer_cover, extract_handler_cover, extract_itunes_album_cover, extract_itunes_cover, extract_musicbrainz_recording_id, extract_musicbrainz_release_id, extract_search_cover, extract_state, is_allowed_cover_host, normalize_volume
 
 
 class VolumeNormalizationTests(unittest.TestCase):
@@ -212,6 +212,46 @@ class DeezerArtworkTests(unittest.TestCase):
             "album": {"cover_xl": "https://cdn-images.dzcdn.net/images/cover/test.jpg"}
         }]}
         self.assertIsNone(extract_deezer_cover(payload, "В Горах", "OG Buda"))
+
+
+class MusicBrainzArtworkTests(unittest.TestCase):
+    def test_recording_id_requires_matching_title_and_artist(self):
+        payload = {"recordings": [
+            {"id": "recording-good", "title": "В Горах",
+             "artist-credit": [{"name": "OG Buda", "artist": {"name": "OG Buda"}}]},
+            {"id": "recording-wrong", "title": "В Горах",
+             "artist-credit": [{"name": "Other Artist", "artist": {"name": "Other Artist"}}]},
+        ]}
+        self.assertEqual(extract_musicbrainz_recording_id(payload, "В Горах", "OG Buda"), "recording-good")
+
+    def test_release_id_prefers_matching_album_and_artist(self):
+        payload = {"releases": [
+            {"id": "release-wrong", "title": "Other Album",
+             "artist-credit": [{"name": "OG Buda", "artist": {"name": "OG Buda"}}]},
+            {"id": "release-good", "title": "В Горах",
+             "artist-credit": [{"name": "OG Buda", "artist": {"name": "OG Buda"}}]},
+        ]}
+        self.assertEqual(extract_musicbrainz_release_id(payload, "В Горах", "OG Buda"), "release-good")
+
+    def test_release_id_rejects_unrelated_artist(self):
+        payload = {"releases": [
+            {"id": "release-wrong", "title": "В Горах",
+             "artist-credit": [{"name": "Other Artist", "artist": {"name": "Other Artist"}}]},
+        ]}
+        self.assertIsNone(extract_musicbrainz_release_id(payload, "В Горах", "OG Buda"))
+
+
+class ITunesAlbumArtworkTests(unittest.TestCase):
+    def test_album_search_returns_matching_collection_cover(self):
+        payload = {"results": [
+            {"collectionName": "Ночной альбом", "artistName": "OG Buda",
+             "artworkUrl100": "https://is1-ssl.mzstatic.com/image/thumb/Music/test/100x100bb.jpg"},
+        ]}
+        self.assertEqual(
+            extract_itunes_album_cover(payload, "Ночной альбом", "OG Buda"),
+            "https://is1-ssl.mzstatic.com/image/thumb/Music/test/600x600bb.jpg",
+        )
+
 
 
 class CoverCdnValidationTests(unittest.TestCase):
