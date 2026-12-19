@@ -1667,7 +1667,7 @@ async function parseGlb(buffer) {
   }));
   const gltfTextures = (documentData.textures || []).map((texture) => ({image:images[texture.source], sampler:documentData.samplers?.[texture.sampler]||{}}));
   const materials = documentData.materials || [];
-  const suffixColors={black:"Чёрный",white:"Белый",red:"Красный",blue:"Синий",purple:"Фиолетовый"};
+  const suffixColors={black:"Чёрный",white:"Белый",red:"Красный",blue:"Синий",purple:"Фиолетовый",gray:"Серый",orange:"Оранжевый",raspberry:"Малиновый",emerald:"Изумруд"};
   const materialData = materials.map((material) => {
     const pbr=material.pbrMetallicRoughness||{};
     const emissive=material.emissiveFactor||[0,0,0];
