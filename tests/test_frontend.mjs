@@ -127,6 +127,8 @@ test("artwork lookup identity ignores transient station request IDs", () => {
 
 test("track artwork lookup runs both when station omits a cover URL and when image loading fails", () => {
   assert.match(app, /function startCoverFallback\(state\)/);
+  assert.match(app, /Каталоги не нашли обложку для этого трека/);
+  assert.match(app, /Обложка пока не найдена\. Повторим поиск автоматически/);
   assert.match(app, /else if \(hasTrack\)[\s\S]*?startCoverFallback\(state\)/);
   assert.match(app, /if \(requestKind === "direct" && sourceUrl\) failedCoverUrl = sourceUrl/);
   assert.match(app, /displayedCoverTrackKey = trackKey/);
