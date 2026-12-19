@@ -113,6 +113,18 @@ test("WebGL canvas backing store resizes after window layout settles", () => {
 });
 
 
+test("artwork lookup identity ignores transient station request IDs", () => {
+  const source = app.match(/function trackSignature\\(state\\) \\{[\\s\\S]*?\\n\\}/)?.[0];
+  assert.ok(source, "trackSignature must exist");
+  const trackSignature = new Function("stateHasTrack", source + "; return trackSignature;")(
+    (state) => !!(state && (String(state.title || "").trim() || String(state.artist || "").trim() || String(state.album || "").trim()))
+  );
+  const first = { track_id: "request-001", title: "Трек", artist: "Исполнитель", album: "Альбом" };
+  const nextPoll = { ...first, track_id: "request-002" };
+  assert.equal(trackSignature(first), trackSignature(nextPoll));
+  assert.notEqual(trackSignature(first), trackSignature({ ...first, title: "Другой трек" }));
+});
+
 test("track artwork lookup runs both when station omits a cover URL and when image loading fails", () => {
   assert.match(app, /function startCoverFallback\(state\)/);
   assert.match(app, /else if \(hasTrack\)[\s\S]*?startCoverFallback\(state\)/);
