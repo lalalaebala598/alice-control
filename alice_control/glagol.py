@@ -239,7 +239,7 @@ class GlagolClient:
                 if cover:
                     break
             except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
-                logger.debug("Yandex artwork search failed (%s)", type(error).__name__)
+                logger.warning("ARTWORK_DIAG provider=yandex_api outcome=error error=%s detail=%s", type(error).__name__, str(error)[:240])
             if cover:
                 break
             try:
@@ -253,7 +253,7 @@ class GlagolClient:
                 if cover:
                     break
             except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
-                logger.debug("Yandex web artwork search failed (%s)", type(error).__name__)
+                logger.warning("ARTWORK_DIAG provider=yandex_web outcome=error error=%s detail=%s", type(error).__name__, str(error)[:240])
 
         # Deezer has broad international coverage; validate the result before using its image.
         if not cover:
@@ -277,7 +277,7 @@ class GlagolClient:
                     if cover:
                         break
                 except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
-                    logger.debug("Deezer artwork search failed (%s)", type(error).__name__)
+                    logger.warning("ARTWORK_DIAG provider=deezer outcome=error error=%s detail=%s", type(error).__name__, str(error)[:240])
 
         # Apple Music fallback, with separate song and album searches.
         if not cover and title:
@@ -299,7 +299,7 @@ class GlagolClient:
                         if cover:
                             break
                     except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
-                        logger.debug("Apple Music song artwork search failed (%s)", type(error).__name__)
+                        logger.warning("ARTWORK_DIAG provider=apple_song outcome=error error=%s detail=%s", type(error).__name__, str(error)[:240])
                 if cover:
                     break
 
@@ -321,13 +321,13 @@ class GlagolClient:
                     if cover:
                         break
                 except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
-                    logger.debug("Apple Music album artwork search failed (%s)", type(error).__name__)
+                    logger.warning("ARTWORK_DIAG provider=apple_album outcome=error error=%s detail=%s", type(error).__name__, str(error)[:240])
 
         if not cover:
             try:
                 cover = await self._resolve_musicbrainz_cover(search_title, artist, album)
             except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
-                logger.debug("MusicBrainz artwork fallback failed (%s)", type(error).__name__)
+                logger.warning("ARTWORK_DIAG provider=musicbrainz outcome=error error=%s detail=%s", type(error).__name__, str(error)[:240])
 
         with self._cache_lock:
             # Cache misses briefly only: a later retry can succeed after a catalog outage.
@@ -335,6 +335,13 @@ class GlagolClient:
             if len(self._cover_cache) > 256:
                 for old_key, _ in sorted(self._cover_cache.items(), key=lambda item: item[1][0])[:64]:
                     self._cover_cache.pop(old_key, None)
+        if not cover:
+            logger.warning(
+                "ARTWORK_DIAG outcome=all_sources_missed title=%r artist=%r album=%r",
+                title[:120], artist[:120], album[:120],
+            )
+        else:
+            logger.info("ARTWORK_DIAG outcome=cover_found host=%s", urlparse(cover).hostname or "unknown")
         if not cover:
             logger.info("Artwork not found for track metadata: %s / %s / %s", title[:120], artist[:120], album[:120])
         return cover
