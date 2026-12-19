@@ -20,8 +20,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-          cache: pip
-          cache-dependency-path: requirements.txt
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -44,6 +42,15 @@ jobs:
           $actual = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
           $expected = (Get-Content $sha -Raw).Trim().ToLowerInvariant()
           if ($actual -ne $expected) { throw "SHA-256 verification failed." }
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AliceControlSetup
+          path: |
+            artifacts/AliceControlSetup.exe
+            artifacts/AliceControlSetup.exe.sha256
+          if-no-files-found: error
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
