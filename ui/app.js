@@ -235,7 +235,7 @@ function renderUpdateCheck(raw) {
   try { result = JSON.parse(raw); } catch { result = { available: false, error: "Не удалось прочитать ответ GitHub." }; }
   el("updateCheckButton").disabled = false;
   el("updateCheckButton").querySelector("span").textContent = "Проверить обновления";
-  const currentVersion = result.currentVersion || "0.9.0-beta.6";
+  const currentVersion = result.currentVersion || "0.9.0-beta.15";
   if (!result.available) {
     availableUpdate = null;
     downloadedInstaller = "";
