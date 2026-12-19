@@ -335,3 +335,42 @@ def extract_itunes_cover(data: Any, title: str, artist: str) -> str | None:
         image = image.replace("100x100bb", "600x600bb").replace("60x60bb", "600x600bb")
         ranked.append((int(bool(item.get("collectionId"))), image))
     return max(ranked, default=(0, None))[1]
+
+
+def extract_deezer_cover(data: Any, title: str, artist: str) -> str | None:
+    """Find a Deezer track cover using normalized title/artist matching."""
+    if not isinstance(data, dict):
+        return None
+
+    def norm(value: Any) -> str:
+        value = str(value or "").casefold().replace("ё", "е")
+        return " ".join("".join(ch if ch.isalnum() else " " for ch in value).split())
+
+    wanted_title, wanted_artist = norm(title), norm(artist)
+    results = data.get("data")
+    if not isinstance(results, list) or not wanted_title:
+        return None
+    ranked: list[tuple[int, str]] = []
+    for item in results[:100]:
+        if not isinstance(item, dict):
+            continue
+        candidate_title = norm(item.get("title"))
+        artist_data = item.get("artist")
+        candidate_artist = norm(artist_data.get("name") if isinstance(artist_data, dict) else artist_data)
+        title_match = candidate_title == wanted_title or (
+            min(len(candidate_title), len(wanted_title)) >= 5
+            and (candidate_title in wanted_title or wanted_title in candidate_title)
+        )
+        artist_match = not wanted_artist or candidate_artist == wanted_artist or (
+            wanted_artist in candidate_artist or candidate_artist in wanted_artist
+        )
+        if not title_match or not artist_match:
+            continue
+        album = item.get("album")
+        image = None
+        if isinstance(album, dict):
+            image = album.get("cover_xl") or album.get("cover_big") or album.get("cover_medium")
+        if isinstance(image, str) and image.startswith("https://"):
+            score = int(candidate_title == wanted_title) * 2 + int(candidate_artist == wanted_artist)
+            ranked.append((score, image))
+    return max(ranked, default=(0, None))[1]
