@@ -534,23 +534,12 @@ class Backend(QObject):
 
     def _state_worker(self, key, device):
         try:
-            async def read_with_artwork():
-                state = await self.glagol.read_state(device)
-                if state is None:
-                    return None
-                # Render transport metadata immediately; artwork lookup must not delay controls.
-                self.stateUpdated.emit(json.dumps(state, ensure_ascii=False))
-                if not state.get("cover") and state.get("title"):
-                    cover = await self.glagol.resolve_track_cover(
-                        str(state.get("title") or ""), str(state.get("artist") or "")
-                    )
-                    if cover:
-                        state["cover"] = cover
-                        self.stateUpdated.emit(json.dumps(state, ensure_ascii=False))
-                return state
-            state = asyncio.run(read_with_artwork())
+            # Artwork lookup is owned by the UI fallback pipeline. Keeping it out of
+            # state polling prevents two catalog searches racing for the same track.
+            state = asyncio.run(self.glagol.read_state(device))
             if state is None:
                 raise RuntimeError("Нет состояния")
+            self.stateUpdated.emit(json.dumps(state, ensure_ascii=False))
         except Exception as error:
             logger.info("Не удалось прочитать состояние станции %s: %s", device.get("ip"), type(error).__name__)
             self.deviceError.emit(key, "Состояние станции пока не получено. Проверь сеть и авторизацию.")
@@ -687,21 +676,27 @@ class Backend(QObject):
         ).start()
 
     def _resolve_cover_worker(self, request_id: str, title: str, artist: str, album: str):
+        transferred_to_download = False
         try:
+            logger.info("Ищем обложку: %s / %s", title[:100], artist[:100])
             url = asyncio.run(self.glagol.resolve_track_cover(title, artist, album))
             if url:
-                # loadCover owns the image download, validation and cache path.
+                # Transfer request ownership to loadCover. Its worker keeps the
+                # in-flight marker until the image is fully downloaded and decoded.
                 with self._lock:
                     self._cover_inflight.discard(request_id)
                 self.loadCover(request_id, url)
+                transferred_to_download = True
                 return
+            logger.info("В каталогах не найдена обложка: %s / %s", title[:100], artist[:100])
             self.coverReady.emit(json.dumps({"id": request_id, "data": ""}, ensure_ascii=False))
         except Exception as error:
-            logger.debug("Не удалось найти обложку по метаданным: %s", type(error).__name__)
+            logger.info("Поиск обложки завершился ошибкой (%s)", type(error).__name__)
             self.coverReady.emit(json.dumps({"id": request_id, "data": ""}, ensure_ascii=False))
         finally:
-            with self._lock:
-                self._cover_inflight.discard(request_id)
+            if not transferred_to_download:
+                with self._lock:
+                    self._cover_inflight.discard(request_id)
 
     @Slot(str, str)
     def loadCover(self, request_id, url):
@@ -719,9 +714,21 @@ class Backend(QObject):
 
     def _cover_worker(self, request_id, url, cache_file):
         try:
+            data_url = ""
             if cache_file.exists():
-                data_url = cache_file.read_text(encoding="ascii")
-            else:
+                try:
+                    cached_value = cache_file.read_text(encoding="ascii")
+                    header, encoded = cached_value.split(",", 1)
+                    if header != "data:image/jpeg;base64":
+                        raise ValueError("invalid cover cache header")
+                    decoded = base64.b64decode(encoded, validate=True)
+                    with Image.open(BytesIO(decoded)) as cached_image:
+                        cached_image.verify()
+                    data_url = cached_value
+                except (OSError, ValueError, UnicodeError):
+                    logger.info("Повреждённый кэш обложки удалён")
+                    cache_file.unlink(missing_ok=True)
+            if not data_url:
                 async def fetch():
                     timeout = aiohttp.ClientTimeout(total=8)
                     headers = {
@@ -765,9 +772,10 @@ class Backend(QObject):
                 finally:
                     temporary_file.unlink(missing_ok=True)
                 _prune_cover_cache()
+            logger.info("Обложка загружена и декодирована: %s", urlparse(url).hostname or "unknown host")
             self.coverReady.emit(json.dumps({"id": request_id, "data": data_url}, ensure_ascii=False))
         except Exception as error:
-            logger.debug("Не удалось загрузить обложку: %s", type(error).__name__)
+            logger.info("Не удалось загрузить изображение обложки (%s)", type(error).__name__)
             self.coverReady.emit(json.dumps({"id": request_id, "data": ""}, ensure_ascii=False))
         finally:
             with self._lock:
