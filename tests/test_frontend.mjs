@@ -85,3 +85,9 @@ test('playback refresh is fast and transport acknowledgements trigger a fresh st
   assert.match(app, /1000 \/ 30/);
   assert.match(app, /preserveDrawingBuffer: false/);
 });
+
+test('optimistic play and pause state is protected from stale polling snapshots', () => {
+  assert.match(app, /optimisticPlaybackUntil/);
+  assert.match(app, /incomingTrackKey === optimisticPlaybackTrackKey/);
+  assert.match(app, /optimisticPlaybackValue = action === "play"/);
+});
