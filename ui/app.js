@@ -1341,6 +1341,20 @@ function initializeBackend() {
       const elapsed = currentState.playing === true ? (performance.now() - progressPaintAt) / 1000 : 0;
       updateProgress(Math.min(stateDuration, statePosition + elapsed), stateDuration, stateHasTrack(currentState) && currentState.seekable === true);
     }, 250);
+    // Re-check releases periodically, and immediately after returning to the app if the interval elapsed.
+    // This keeps update discovery automatic without adding network traffic to the playback loop.
+    const updateCheckInterval = 4 * 60 * 60 * 1000;
+    let lastAutomaticUpdateCheck = Date.now();
+    window.setInterval(() => {
+      if (document.hidden || !backend) return;
+      lastAutomaticUpdateCheck = Date.now();
+      backend.checkForUpdates(false);
+    }, updateCheckInterval);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden || !backend || Date.now() - lastAutomaticUpdateCheck < updateCheckInterval) return;
+      lastAutomaticUpdateCheck = Date.now();
+      backend.checkForUpdates(false);
+    });
     // Discovery is deliberately less frequent than playback polling to avoid repeated UI churn.
     discoveryTimer = window.setInterval(() => { if (!document.hidden) backend.scan(); }, 60000);
   });
