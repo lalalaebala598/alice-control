@@ -20,6 +20,7 @@ SAMPLES = (
     ("Помыслы и Домыслы", "4n Way"),
     ("Или Нет + Всё Равно", "4n Way"),
     ("В Горах", "OG Buda"),
+    ("Billie Jean", "Michael Jackson"),
 )
 
 
