@@ -71,8 +71,9 @@ jobs:
           body: |
             ## Alice Control 0.9.0 Beta 13
 
-            - In-app update from Beta 7 to Beta 13.
-            - Includes the merged playback, multi-source artwork recovery, station catalog, UI rendering,
+            - In-app update from Beta 12 to Beta 13.
+            - Prioritizes verified Deezer artwork lookup, with Yandex Music and Apple Music fallbacks.
+            - Includes playback, station catalog, UI rendering,
               microphone recovery, update-check and uninstall improvements.
             - Installer is downloaded, hash-verified and launched by the app's
               built-in updater. Users do not need to find or manually download an EXE.
