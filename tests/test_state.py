@@ -234,3 +234,35 @@ class CoverCdnValidationTests(unittest.TestCase):
         ):
             with self.subTest(host=host):
                 self.assertFalse(is_allowed_cover_host(host))
+
+
+class ArtworkMatchingRegressionTests(unittest.TestCase):
+    def test_yandex_match_ignores_punctuation_and_case(self):
+        payload = {"result": {"tracks": {"results": [
+            {"title": "Стать звездой!", "artists": [{"name": "4N WAY"}],
+             "albums": [{"coverUri": "avatars.mds.yandex.net/get-music-content/star/%%"}]}
+        ]}}}
+        self.assertEqual(
+            extract_search_cover(payload, "Стать Звездой", "4n Way"),
+            "https://avatars.mds.yandex.net/get-music-content/star/400x400",
+        )
+
+    def test_yandex_match_accepts_featured_artist_string(self):
+        payload = {"result": {"tracks": {"results": [
+            {"title": "Или Нет + Всё Равно", "artists": [{"name": "4n Way"}],
+             "albums": [{"coverUri": "avatars.mds.yandex.net/get-music-content/feat/%%"}]}
+        ]}}}
+        self.assertIsNotNone(
+            extract_search_cover(payload, "Или Нет + Всё Равно", "4n Way, Guest Artist")
+        )
+
+    def test_deezer_search_result_can_match_title_with_version_suffix(self):
+        payload = {"data": [{
+            "title": "В Горах (Album Version)",
+            "artist": {"name": "OG Buda"},
+            "album": {"cover_xl": "https://cdn-images.dzcdn.net/images/cover/version.jpg"}
+        }]}
+        self.assertEqual(
+            extract_deezer_cover(payload, "В Горах", "OG Buda"),
+            "https://cdn-images.dzcdn.net/images/cover/version.jpg",
+        )
