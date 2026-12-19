@@ -222,3 +222,43 @@ def extract_state(data: Any, device: dict[str, Any]) -> dict[str, Any] | None:
         "updated": int(time.time()),
     }
 
+
+
+def extract_search_cover(data: Any, title: str, artist: str) -> str | None:
+    """Pick a matching track's album artwork from the public Yandex Music search API."""
+    if not isinstance(data, dict):
+        return None
+    result = _mapping(data.get("result"))
+    tracks = _mapping(result.get("tracks"))
+    candidates = tracks.get("results")
+    if not isinstance(candidates, list):
+        return None
+
+    def normalized(value: Any) -> str:
+        return " ".join("".join(ch.lower() if ch.isalnum() else " " for ch in str(value)).split())
+
+    wanted_title = normalized(title)
+    wanted_artists = {normalized(part) for part in str(artist or "").split(",") if normalized(part)}
+    if not wanted_title:
+        return None
+    ranked = []
+    for item in candidates[:30]:
+        track = _mapping(item)
+        candidate_title = normalized(track.get("title", ""))
+        if candidate_title != wanted_title:
+            continue
+        artist_items = track.get("artists") if isinstance(track.get("artists"), list) else []
+        candidate_artists = {normalized(a.get("name", "")) for a in artist_items if isinstance(a, dict)}
+        artist_match = not wanted_artists or bool(wanted_artists & candidate_artists)
+        if not artist_match:
+            continue
+        albums = track.get("albums") if isinstance(track.get("albums"), list) else []
+        for album in albums[:5]:
+            if isinstance(album, dict):
+                cover = _cover_url(album.get("coverUri") or album.get("cover_uri") or album.get("ogImage"))
+                if cover:
+                    return cover
+        cover = _cover_url(track.get("coverUri") or track.get("cover_uri") or track.get("ogImage"))
+        if cover:
+            return cover
+    return None
