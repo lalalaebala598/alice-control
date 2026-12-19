@@ -25,9 +25,9 @@ with model.open("rb") as stream:
 if len(header) != 12 or header[:4] != b"glTF" or int.from_bytes(header[4:8], "little") != 2 or int.from_bytes(header[8:12], "little") != model.stat().st_size:
     raise SystemExit("Station Midi GLB validation failed.")
 
-replace_once("installer/Setup.cs", r"0\\.9\\.0 Beta 18|0\\.9\\.0 Beta 19", "0.9.0 Beta 20")
-replace_once("installer/Setup.cs", r"0\\.9\\.0-beta\\.18|0\\.9\\.0-beta\\.19", VERSION)
-replace_once("alice_control/updater.py", r'APP_VERSION = "0\\.9\\.0-beta\\.(?:18|19)"', f'APP_VERSION = "{VERSION}"')
-replace_once("ui/app.js", r'"0\\.9\\.0-beta\\.(?:18|19)"', f'"{VERSION}"')
-replace_once("main.py", r'AliceControl/0\\.9\\.0-beta\\.(?:18|19)', "AliceControl/0.9.0-beta.20")
+replace_once("installer/Setup.cs", r"0\.9\.0 Beta 18|0\.9\.0 Beta 19", "0.9.0 Beta 20")
+replace_once("installer/Setup.cs", r"0\.9\.0-beta\.18|0\.9\.0-beta\.19", VERSION)
+replace_once("alice_control/updater.py", r'APP_VERSION = "0\.9\.0-beta\.(?:18|19)"', f'APP_VERSION = "{VERSION}"')
+replace_once("ui/app.js", r'"0\.9\.0-beta\.(?:18|19)"', f'"{VERSION}"')
+replace_once("main.py", r'AliceControl/0\.9\.0-beta\.(?:18|19)', "AliceControl/0.9.0-beta.20")
 print(f"Prepared Alice Control {VERSION}; supplied Station Midi GLB remains unchanged.")
