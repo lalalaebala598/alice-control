@@ -1,7 +1,7 @@
 import unittest
 
 from alice_control.devices import guess_station_model
-from alice_control.state import _cover_url, extract_handler_cover, extract_itunes_cover, extract_search_cover, extract_state, normalize_volume
+from alice_control.state import _cover_url, extract_deezer_cover, extract_handler_cover, extract_itunes_cover, extract_search_cover, extract_state, normalize_volume
 
 
 class VolumeNormalizationTests(unittest.TestCase):
@@ -191,3 +191,24 @@ class ITunesArtworkTests(unittest.TestCase):
              "artworkUrl100": "https://is1-ssl.mzstatic.com/image/thumb/Music/test/100x100bb.jpg"}
         ]}
         self.assertIsNotNone(extract_itunes_cover(payload, "Всё равно", "4n Way"))
+
+
+class DeezerArtworkTests(unittest.TestCase):
+    def test_exact_track_and_artist_returns_album_cover(self):
+        payload = {"data": [{
+            "title": "В Горах",
+            "artist": {"name": "OG Buda"},
+            "album": {"cover_xl": "https://cdn-images.dzcdn.net/images/cover/test/1000x1000-000000-00-0-0.jpg"}
+        }]}
+        self.assertEqual(
+            extract_deezer_cover(payload, "В Горах", "OG Buda"),
+            "https://cdn-images.dzcdn.net/images/cover/test/1000x1000-000000-00-0-0.jpg",
+        )
+
+    def test_rejects_unrelated_artist(self):
+        payload = {"data": [{
+            "title": "В Горах",
+            "artist": {"name": "Other Artist"},
+            "album": {"cover_xl": "https://cdn-images.dzcdn.net/images/cover/test.jpg"}
+        }]}
+        self.assertIsNone(extract_deezer_cover(payload, "В Горах", "OG Buda"))
