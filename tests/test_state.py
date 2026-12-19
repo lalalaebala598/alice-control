@@ -1,7 +1,7 @@
 import unittest
 
 from alice_control.devices import guess_station_model
-from alice_control.state import _cover_url, extract_deezer_cover, extract_handler_cover, extract_itunes_cover, extract_search_cover, extract_state, normalize_volume
+from alice_control.state import _cover_url, extract_deezer_cover, extract_handler_cover, extract_itunes_cover, extract_search_cover, extract_state, is_allowed_cover_host, normalize_volume
 
 
 class VolumeNormalizationTests(unittest.TestCase):
@@ -212,3 +212,25 @@ class DeezerArtworkTests(unittest.TestCase):
             "album": {"cover_xl": "https://cdn-images.dzcdn.net/images/cover/test.jpg"}
         }]}
         self.assertIsNone(extract_deezer_cover(payload, "В Горах", "OG Buda"))
+
+
+class CoverCdnValidationTests(unittest.TestCase):
+    def test_all_supported_catalog_cdns_are_allowed(self):
+        for host in (
+            "avatars.mds.yandex.net",
+            "storage.yandex.net",
+            "is1-ssl.mzstatic.com",
+            "cdn-images.dzcdn.net",
+        ):
+            with self.subTest(host=host):
+                self.assertTrue(is_allowed_cover_host(host))
+
+    def test_untrusted_and_lookalike_hosts_are_rejected(self):
+        for host in (
+            "example.com",
+            "dzcdn.net.attacker.example",
+            "notyandex.net",
+            "",
+        ):
+            with self.subTest(host=host):
+                self.assertFalse(is_allowed_cover_host(host))
