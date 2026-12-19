@@ -1274,8 +1274,7 @@ document.addEventListener("keydown", (event) => { if (event.key === "Escape") cl
 function renderColorSwatches() {
   const model = findCatalogModel(currentModel);
   const colors = model && model.colors && model.colors.length ? model.colors : Object.keys(palette).slice(0, 5);
-  const importedSwatches={"Чёрный":"#111114","Белый":"#ebe8e1","Красный":"#a60b0b","Синий":"#09298c","Фиолетовый":"#47126b"};
-  const exactSwatches=model&&["mini-1","lite-1","midi"].includes(model.slug)?importedSwatches:null;
+  const exactSwatches=null;
   const root = el("colorSwatches");
   root.replaceChildren();
   if (!colors.includes(currentColor)) currentColor = colors[0];
