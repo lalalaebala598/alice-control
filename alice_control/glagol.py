@@ -11,7 +11,7 @@ from typing import Any, Callable
 
 import aiohttp
 
-from .state import extract_handler_cover, extract_itunes_cover, extract_search_cover, extract_state
+from .state import extract_deezer_cover, extract_handler_cover, extract_itunes_cover, extract_search_cover, extract_state
 
 
 class GlagolClient:
@@ -136,6 +136,24 @@ class GlagolClient:
                     break
             except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
                 pass
+
+        # Deezer is an additional catalog source with broad international
+        # and Russian-language coverage. Match both title and artist to avoid
+        # assigning an unrelated track's artwork.
+        if not cover:
+            try:
+                async with aiohttp.ClientSession(timeout=timeout, headers={
+                    "User-Agent": "AliceControl/0.9",
+                    "Accept": "application/json",
+                }) as session:
+                    async with session.get(
+                        "https://api.deezer.com/search/track",
+                        params={"q": f'artist:"{artist}" track:"{title}"' if artist else title, "limit": 100},
+                    ) as response:
+                        response.raise_for_status()
+                        cover = extract_deezer_cover(await response.json(content_type=None), title, artist)
+            except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+                cover = None
 
         # Apple catalog is a secondary source for tracks missing in Yandex's
         # public search. The parser requires exact title and artist matches.
