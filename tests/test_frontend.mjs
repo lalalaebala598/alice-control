@@ -116,6 +116,8 @@ test("WebGL canvas backing store resizes after window layout settles", () => {
 test("track artwork lookup runs both when station omits a cover URL and when image loading fails", () => {
   assert.match(app, /function startCoverFallback\(state\)/);
   assert.match(app, /else if \(hasTrack\)[\s\S]*?startCoverFallback\(state\)/);
-  assert.match(app, /else \{\s*showCover\(null\);\s*startCoverFallback\(state\);/);
-  assert.match(app, /backend\.resolveCover\(fallbackId, title, artist\)/);
+  assert.match(app, /if \(requestKind === "direct" && sourceUrl\) failedCoverUrl = sourceUrl/);
+  assert.match(app, /displayedCoverTrackKey = requestTrackKey/);
+  assert.match(app, /backend\.resolveCover\(fallbackId, title, artist, album\)/);
+  assert.match(app, /function requestCover\(url, trackKey\)/);
 });
