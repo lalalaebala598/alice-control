@@ -24,7 +24,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Prepare Beta 19 and preserve the supplied GLB
+      - name: Prepare Beta 19 version strings and preserve the supplied GLB
         shell: pwsh
         run: python tools/prepare_beta19.py
       - name: Run tests
