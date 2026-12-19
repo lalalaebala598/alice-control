@@ -141,19 +141,26 @@ class GlagolClient:
         # and Russian-language coverage. Match both title and artist to avoid
         # assigning an unrelated track's artwork.
         if not cover:
-            try:
-                async with aiohttp.ClientSession(timeout=timeout, headers={
-                    "User-Agent": "AliceControl/0.9",
-                    "Accept": "application/json",
-                }) as session:
-                    async with session.get(
-                        "https://api.deezer.com/search/track",
-                        params={"q": f'artist:"{artist}" track:"{title}"' if artist else title, "limit": 100},
-                    ) as response:
-                        response.raise_for_status()
-                        cover = extract_deezer_cover(await response.json(content_type=None), title, artist)
-            except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
-                cover = None
+            # Deezer's public endpoint frequently returns an empty result for
+            # its documented advanced syntax (artist:"..." track:"...").
+            # Use plain free-text search and verify title + artist locally.
+            for query in (f"{artist} {title}".strip(), title):
+                try:
+                    async with aiohttp.ClientSession(timeout=timeout, headers={
+                        "User-Agent": "AliceControl/0.9",
+                        "Accept": "application/json",
+                    }) as session:
+                        async with session.get(
+                            "https://api.deezer.com/search/track",
+                            params={"q": query, "limit": 100},
+                        ) as response:
+                            response.raise_for_status()
+                            payload = await response.json(content_type=None)
+                            cover = extract_deezer_cover(payload, title, artist)
+                    if cover:
+                        break
+                except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+                    cover = None
 
         # Apple catalog is a secondary source for tracks missing in Yandex's
         # public search. The parser requires exact title and artist matches.
