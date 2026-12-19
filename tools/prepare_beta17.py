@@ -35,27 +35,27 @@ if int.from_bytes(header[8:12], "little") != model.stat().st_size:
 
 update_or_verify(
     "installer/Setup.cs",
-    r"0\\.9\\.0 Beta 16",
+    r"0\.9\.0 Beta 16",
     "0.9.0 Beta 17",
 )
 update_or_verify(
     "installer/Setup.cs",
-    r"0\\.9\\.0-beta\\.16",
+    r"0\.9\.0-beta\.16",
     VERSION,
 )
 update_or_verify(
     "alice_control/updater.py",
-    r'APP_VERSION = "0\\.9\\.0-beta\\.16"',
+    r'APP_VERSION = "0\.9\.0-beta\.16"',
     f'APP_VERSION = "{VERSION}"',
 )
 update_or_verify(
     "ui/app.js",
-    r'"0\\.9\\.0-beta\\.16"',
+    r'"0\.9\.0-beta\.16"',
     f'"{VERSION}"',
 )
 update_or_verify(
     "main.py",
-    r'AliceControl/0\\.9\\.0-beta\\.16',
+    r'AliceControl/0\.9\.0-beta\.16',
     "AliceControl/0.9.0-beta.17",
 )
 
