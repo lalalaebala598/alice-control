@@ -80,10 +80,10 @@ function stateHasTrack(state) {
 function trackSignature(state) {
   if (!stateHasTrack(state)) return "";
   const metadata = [state.title, state.artist, state.album]
-    .map((part) => String(part || "").trim().toLowerCase().replace(/\\s+/g, " "));
+    .map((part) => String(part || "").trim().toLowerCase().replace(/\s+/g, " "));
   // Glagol may expose a request/session ID that changes between state polls.
   // Artwork requests must remain attached to the playing track, not that transient ID.
-  if (metadata.some(Boolean)) return metadata.join("\\u001f");
+  if (metadata.some(Boolean)) return metadata.join("\u001f");
   return String(state.track_id || "").trim();
 }
 
