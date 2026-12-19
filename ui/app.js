@@ -731,6 +731,16 @@ function showCover(dataUrl, options = {}) {
     for (const imageId of ["cover", "musicCover"]) {
       const image = el(imageId);
       const frame = image.closest(".cover-art");
+      const placeholder = frame.querySelector(".cover-placeholder");
+      const hasTrack = stateHasTrack(currentState);
+      const title = String(currentState && currentState.title || "").trim();
+      const artist = String(currentState && currentState.artist || "").trim();
+      const fallbackTitle = placeholder.querySelector(".cover-fallback-title");
+      const fallbackArtist = placeholder.querySelector(".cover-fallback-artist");
+      placeholder.classList.toggle("has-track", hasTrack);
+      if (fallbackTitle) fallbackTitle.textContent = title || artist || "Сейчас играет";
+      if (fallbackArtist) fallbackArtist.textContent = artist || "Alice Control";
+      placeholder.style.setProperty("--cover-hue", String(hasTrack ? fallbackCoverHue(currentState) : 273));
       image.onload = null;
       image.onerror = null;
       image.removeAttribute("src");
