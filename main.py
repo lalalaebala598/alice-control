@@ -732,7 +732,7 @@ class Backend(QObject):
                         async with session.get(url, allow_redirects=True) as response:
                             response.raise_for_status()
                             final_host = (response.url.host or "").lower()
-                            if not (final_host.endswith(".yandex.net") or final_host.endswith(".yandex.ru") or final_host.endswith(".mzstatic.com") or final_host.endswith(".dzcdn.net") or host.endswith(".dzcdn.net")):
+                            if not (final_host.endswith(".yandex.net") or final_host.endswith(".yandex.ru") or final_host.endswith(".mzstatic.com") or final_host.endswith(".dzcdn.net")):
                                 raise ValueError("unexpected image host")
                             mime = response.headers.get("Content-Type", "").split(";", 1)[0].lower()
                             if mime and not mime.startswith("image/") and mime not in {"application/octet-stream", "binary/octet-stream"}:
