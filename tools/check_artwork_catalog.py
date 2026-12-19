@@ -40,9 +40,17 @@ async def verify_cover_image(session, url: str) -> bool:
             if not is_allowed_cover_host(final_host):
                 print(f"  image check: unexpected redirect host {final_host}")
                 return False
-            body = await response.content.read(8 * 1024 * 1024 + 1)
-            if not body or len(body) > 8 * 1024 * 1024:
-                print("  image check: empty or oversized image")
+            chunks = []
+            size = 0
+            async for chunk in response.content.iter_chunked(64 * 1024):
+                size += len(chunk)
+                if size > 8 * 1024 * 1024:
+                    print("  image check: oversized image")
+                    return False
+                chunks.append(chunk)
+            body = b"".join(chunks)
+            if not body:
+                print("  image check: empty image")
                 return False
         with Image.open(BytesIO(body)) as image:
             if image.format not in {"JPEG", "PNG", "WEBP", "GIF", "BMP", "AVIF"}:
