@@ -1120,6 +1120,12 @@ function renderAuthStatus(message) {
   }
 }
 
+el("uninstallButton").addEventListener("click", () => {
+  if (!backend) return;
+  const accepted = window.confirm("Удалить Alice Control и локальные данные приложения? Отменить это действие будет нельзя.");
+  if (accepted) backend.openUninstaller();
+});
+
 el("overviewLoginButton").addEventListener("click", () => {
   go("settings");
   if (backend) backend.startQrLogin();
