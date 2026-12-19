@@ -1,7 +1,7 @@
 import unittest
 
 from alice_control.devices import guess_station_model
-from alice_control.state import _cover_url, extract_handler_cover, extract_search_cover, extract_state, normalize_volume
+from alice_control.state import _cover_url, extract_handler_cover, extract_itunes_cover, extract_search_cover, extract_state, normalize_volume
 
 
 class VolumeNormalizationTests(unittest.TestCase):
@@ -165,3 +165,29 @@ class YandexWebHandlerArtworkTests(unittest.TestCase):
              "albums": [{"coverUri": "avatars.mds.yandex.net/get-music-content/wrong/%%"}]}
         ]}}
         self.assertIsNone(extract_handler_cover(payload, "Непара", "OG Buda"))
+
+
+class ITunesArtworkTests(unittest.TestCase):
+    def test_exact_title_and_artist_returns_artwork(self):
+        payload = {"results": [
+            {"trackName": "В Горах", "artistName": "OG Buda",
+             "artworkUrl100": "https://is1-ssl.mzstatic.com/image/thumb/Music/test/100x100bb.jpg"}
+        ]}
+        self.assertEqual(
+            extract_itunes_cover(payload, "В Горах", "OG Buda"),
+            "https://is1-ssl.mzstatic.com/image/thumb/Music/test/600x600bb.jpg",
+        )
+
+    def test_rejects_wrong_artist(self):
+        payload = {"results": [
+            {"trackName": "В Горах", "artistName": "Other Artist",
+             "artworkUrl100": "https://is1-ssl.mzstatic.com/image/thumb/Music/test/100x100bb.jpg"}
+        ]}
+        self.assertIsNone(extract_itunes_cover(payload, "В Горах", "OG Buda"))
+
+    def test_accepts_yo_normalization(self):
+        payload = {"results": [
+            {"trackName": "Всё равно", "artistName": "4n Way",
+             "artworkUrl100": "https://is1-ssl.mzstatic.com/image/thumb/Music/test/100x100bb.jpg"}
+        ]}
+        self.assertIsNotNone(extract_itunes_cover(payload, "Всё равно", "4n Way"))
