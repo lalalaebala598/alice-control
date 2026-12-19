@@ -1,4 +1,4 @@
-name: Build and publish Alice Control Beta 21
+name: Build and publish Alice Control Beta 21 # provider diagnostics
 
 on:
   workflow_dispatch:
