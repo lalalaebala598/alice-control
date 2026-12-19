@@ -320,9 +320,14 @@ def extract_itunes_cover(data: Any, title: str, artist: str) -> str | None:
             continue
         candidate_title = normalized(item.get("trackName"))
         candidate_artist = normalized(item.get("artistName"))
-        if candidate_title != wanted_title:
-            continue
-        if wanted_artist and candidate_artist != wanted_artist:
+        title_match = candidate_title == wanted_title or (
+            min(len(candidate_title), len(wanted_title)) >= 5
+            and (candidate_title in wanted_title or wanted_title in candidate_title)
+        )
+        artist_match = not wanted_artist or candidate_artist == wanted_artist or (
+            wanted_artist in candidate_artist or candidate_artist in wanted_artist
+        )
+        if not title_match or not artist_match:
             continue
         image = item.get("artworkUrl600") or item.get("artworkUrl100") or item.get("artworkUrl60")
         if not isinstance(image, str) or not image.startswith("https://"):
