@@ -98,3 +98,9 @@ test("automatic update checks are repeated periodically and on return to the app
   assert.match(app, /visibilitychange/);
   assert.match(app, /backend\.checkForUpdates\(false\)/);
 });
+
+test("microphone initialization and runtime errors are guarded", () => {
+  assert.match(app, /function setupMicrophone\(\)[\s\S]*?try \{[\s\S]*?recognition\.start\(\)/);
+  assert.match(app, /recognition\.abort\(\)/);
+  assert.match(app, /Используй ввод команды текстом/);
+});
