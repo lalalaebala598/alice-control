@@ -221,63 +221,78 @@ class GlagolClient:
             "Referer": "https://music.yandex.ru/",
         }
 
-        # Yandex is searched first because it has the strongest coverage of Russian releases.
-        yandex_queries = list(dict.fromkeys(q for q in (
-            f"{search_title} {artist}".strip(),
-            f"{artist} {search_title}".strip(),
+        # Deezer is first: the live catalog check verifies its result and image.
+        # Query the title alone first, matching the successful public API request.
+        deezer_queries = list(dict.fromkeys(q for q in (
             search_title,
+            f"{search_title} {artist}".strip(),
         ) if q))
-        for query in yandex_queries:
+        for query in deezer_queries:
             try:
-                async with aiohttp.ClientSession(timeout=timeout, headers=yandex_headers) as session:
+                async with aiohttp.ClientSession(timeout=timeout, headers={
+                    "User-Agent": "AliceControl/0.9.0",
+                    "Accept": "application/json",
+                }) as session:
                     async with session.get(
-                        "https://api.music.yandex.net/search",
-                        params={"text": query, "type": "track", "page": 0, "nocorrect": "true"},
+                        "https://api.deezer.com/search/track",
+                        params={"q": query, "limit": 100},
                     ) as response:
                         response.raise_for_status()
-                        cover = extract_search_cover(await response.json(content_type=None), search_title, artist, album)
+                        cover = extract_deezer_cover(
+                            await response.json(content_type=None), search_title, artist, album
+                        )
+                logger.info("ARTWORK_DIAG provider=deezer outcome=%s query=%r",
+                            "match" if cover else "miss", query[:120])
                 if cover:
                     break
             except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
-                logger.warning("ARTWORK_DIAG provider=yandex_api outcome=error error=%s detail=%s", type(error).__name__, str(error)[:240])
-            if cover:
-                break
-            try:
-                async with aiohttp.ClientSession(timeout=timeout, headers=yandex_headers) as session:
-                    async with session.get(
-                        "https://music.yandex.ru/handlers/music-search.jsx",
-                        params={"text": query, "page": 0},
-                    ) as response:
-                        response.raise_for_status()
-                        cover = extract_handler_cover(await response.json(content_type=None), search_title, artist, album)
-                if cover:
-                    break
-            except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
-                logger.warning("ARTWORK_DIAG provider=yandex_web outcome=error error=%s detail=%s", type(error).__name__, str(error)[:240])
+                logger.warning("ARTWORK_DIAG provider=deezer outcome=error error=%s detail=%s",
+                               type(error).__name__, str(error)[:240])
 
-        # Deezer has broad international coverage; validate the result before using its image.
+        # Yandex remains next for broad Russian-catalog coverage.
         if not cover:
-            for query in list(dict.fromkeys(q for q in (
-                search_title,
+            yandex_queries = list(dict.fromkeys(q for q in (
                 f"{search_title} {artist}".strip(),
-            ) if q)):
+                f"{artist} {search_title}".strip(),
+                search_title,
+            ) if q))
+            for query in yandex_queries:
                 try:
-                    async with aiohttp.ClientSession(timeout=timeout, headers={
-                        "User-Agent": "AliceControl/0.9.0",
-                        "Accept": "application/json",
-                    }) as session:
+                    async with aiohttp.ClientSession(timeout=timeout, headers=yandex_headers) as session:
                         async with session.get(
-                            "https://api.deezer.com/search/track",
-                            params={"q": query, "limit": 100},
+                            "https://api.music.yandex.net/search",
+                            params={"text": query, "type": "track", "page": 0, "nocorrect": "true"},
                         ) as response:
                             response.raise_for_status()
-                            cover = extract_deezer_cover(
+                            cover = extract_search_cover(
                                 await response.json(content_type=None), search_title, artist, album
                             )
+                    logger.info("ARTWORK_DIAG provider=yandex_api outcome=%s query=%r",
+                                "match" if cover else "miss", query[:120])
                     if cover:
                         break
                 except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
-                    logger.warning("ARTWORK_DIAG provider=deezer outcome=error error=%s detail=%s", type(error).__name__, str(error)[:240])
+                    logger.warning("ARTWORK_DIAG provider=yandex_api outcome=error error=%s detail=%s",
+                                   type(error).__name__, str(error)[:240])
+                if cover:
+                    break
+                try:
+                    async with aiohttp.ClientSession(timeout=timeout, headers=yandex_headers) as session:
+                        async with session.get(
+                            "https://music.yandex.ru/handlers/music-search.jsx",
+                            params={"text": query, "page": 0},
+                        ) as response:
+                            response.raise_for_status()
+                            cover = extract_handler_cover(
+                                await response.json(content_type=None), search_title, artist, album
+                            )
+                    logger.info("ARTWORK_DIAG provider=yandex_web outcome=%s query=%r",
+                                "match" if cover else "miss", query[:120])
+                    if cover:
+                        break
+                except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
+                    logger.warning("ARTWORK_DIAG provider=yandex_web outcome=error error=%s detail=%s",
+                                   type(error).__name__, str(error)[:240])
 
         # Apple Music fallback, with separate song and album searches.
         if not cover and title:
