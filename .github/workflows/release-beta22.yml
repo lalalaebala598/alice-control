@@ -1,0 +1,88 @@
+name: Build and publish Alice Control Beta 22
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/release-beta22.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Prepare Beta 22 and preserve supplied GLB
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          python tools/prepare_beta22.py
+      - name: Run complete tests (fail fast)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -m pip install -r requirements.txt
+          python -m unittest discover -s tests -v
+          python tools/check_artwork_catalog.py
+          node --check ui/app.js
+          node tests/test_frontend.mjs
+          node tests/test_models.mjs
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+          ./build_windows.ps1
+      - name: Verify release files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exe = "artifacts/AliceControlSetup.exe"
+          $sha = "artifacts/AliceControlSetup.exe.sha256"
+          if (!(Test-Path $exe)) { throw "Installer was not produced." }
+          if (!(Test-Path $sha)) { throw "SHA-256 file was not produced." }
+          $actual = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = (Get-Content $sha -Raw).Trim().ToLowerInvariant()
+          if ($actual -ne $expected) { throw "SHA-256 verification failed." }
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AliceControlSetup-Beta22
+          path: |
+            artifacts/AliceControlSetup.exe
+            artifacts/AliceControlSetup.exe.sha256
+          if-no-files-found: error
+      - name: Publish GitHub prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.9.0-beta.22
+          target_commitish: main
+          name: Alice Control 0.9.0 Beta 22
+          body: |
+            ## Alice Control 0.9.0 Beta 22
+
+            - Uses the verified Deezer catalog as the first artwork source, followed by Yandex, Apple Music and MusicBrainz.
+            - Adds explicit per-provider match, miss and error diagnostics.
+            - Verifies the exact production artwork resolver and downloads/decodes its returned images for five known tracks, including Michael Jackson — Billie Jean.
+            - Fixes the stale frontend artwork regression assertion.
+            - Makes every test command fail the release immediately on non-zero exit.
+            - Preserves the supplied Station Midi GLB byte-for-byte.
+          prerelease: true
+          files: |
+            artifacts/AliceControlSetup.exe
+            artifacts/AliceControlSetup.exe.sha256
