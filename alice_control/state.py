@@ -99,20 +99,38 @@ def extract_state(data: Any, device: dict[str, Any]) -> dict[str, Any] | None:
     track_id = _first(player.get("id"), track.get("trackId"), track.get("track_id"), track.get("id"), track.get("requestID"))
 
     def find_cover(value: Any, depth: int = 0) -> str | None:
-        if depth > 5 or not isinstance(value, dict):
+        """Find artwork across firmware variants, including arrays and nested image objects."""
+        if depth > 8:
             return None
-        for key in ("cover", "coverUri", "cover_uri", "coverURI", "artwork", "image", "coverUrl", "cover_url", "albumCover"):
-            candidate = _cover_url(value.get(key))
-            if candidate:
-                return candidate
+        if isinstance(value, str):
+            # Some firmware sends a bare URL in an artwork/image field.
+            return _cover_url(value)
+        if isinstance(value, list):
+            for nested in value[:32]:
+                candidate = find_cover(nested, depth + 1)
+                if candidate:
+                    return candidate
+            return None
+        if not isinstance(value, dict):
+            return None
+        preferred = (
+            "cover", "coverUri", "cover_uri", "coverURI", "coverUrl", "cover_url",
+            "artwork", "image", "imageUrl", "image_url", "albumCover", "coverArt",
+            "small", "medium", "large", "uri", "url",
+        )
+        for key in preferred:
+            if key in value:
+                candidate = _cover_url(value.get(key))
+                if candidate:
+                    return candidate
         for nested in value.values():
-            if isinstance(nested, dict):
+            if isinstance(nested, (dict, list)):
                 candidate = find_cover(nested, depth + 1)
                 if candidate:
                     return candidate
         return None
 
-    cover = find_cover(player) or find_cover(track) or find_cover(state)
+    cover = find_cover(player) or find_cover(track) or find_cover(state) or find_cover(payload)
 
     playing = _first(
         player.get("playing"), player.get("isPlaying"), player.get("is_playing"), player.get("isPlayingNow"),
