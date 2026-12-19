@@ -672,6 +672,36 @@ class Backend(QObject):
         except OSError:
             return ""
 
+    @Slot(str, str, str)
+    def resolveCover(self, request_id: str, title: str, artist: str):
+        """Resolve artwork by track metadata after a station-provided image fails."""
+        with self._lock:
+            if request_id in self._cover_inflight:
+                return
+            self._cover_inflight.add(request_id)
+        threading.Thread(
+            target=self._resolve_cover_worker,
+            args=(request_id, str(title or ""), str(artist or "")),
+            daemon=True,
+        ).start()
+
+    def _resolve_cover_worker(self, request_id: str, title: str, artist: str):
+        try:
+            url = asyncio.run(self.glagol.resolve_track_cover(title, artist))
+            if url:
+                # loadCover owns the image download, validation and cache path.
+                with self._lock:
+                    self._cover_inflight.discard(request_id)
+                self.loadCover(request_id, url)
+                return
+            self.coverReady.emit(json.dumps({"id": request_id, "data": ""}, ensure_ascii=False))
+        except Exception as error:
+            logger.debug("Не удалось найти обложку по метаданным: %s", type(error).__name__)
+            self.coverReady.emit(json.dumps({"id": request_id, "data": ""}, ensure_ascii=False))
+        finally:
+            with self._lock:
+                self._cover_inflight.discard(request_id)
+
     @Slot(str, str)
     def loadCover(self, request_id, url):
         parsed = urlparse(url)
