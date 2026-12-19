@@ -1,7 +1,7 @@
 import unittest
 
 from alice_control.devices import guess_station_model
-from alice_control.state import _cover_url, extract_state, normalize_volume
+from alice_control.state import _cover_url, extract_search_cover, extract_state, normalize_volume
 
 
 class VolumeNormalizationTests(unittest.TestCase):
@@ -115,3 +115,32 @@ class StateExtractionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SearchArtworkTests(unittest.TestCase):
+    def test_exact_track_and_artist_match_returns_album_cover(self):
+        payload = {"result": {"tracks": {"results": [
+            {"title": "Dreaming of You", "artists": [{"name": "Cigarettes After Sex"}],
+             "albums": [{"coverUri": "avatars.yandex.net/get-music-content/abc/%%"}]}
+        ]}}}
+        self.assertEqual(
+            extract_search_cover(payload, "Dreaming of You", "Cigarettes After Sex"),
+            "https://avatars.yandex.net/get-music-content/abc/400x400",
+        )
+
+    def test_does_not_use_cover_from_wrong_artist(self):
+        payload = {"result": {"tracks": {"results": [
+            {"title": "Dreaming of You", "artists": [{"name": "Another Artist"}],
+             "albums": [{"coverUri": "avatars.yandex.net/get-music-content/wrong/%%"}]}
+        ]}}}
+        self.assertIsNone(extract_search_cover(payload, "Dreaming of You", "Cigarettes After Sex"))
+
+    def test_accepts_track_level_cover_when_album_is_missing(self):
+        payload = {"result": {"tracks": {"results": [
+            {"title": "Dreaming of You", "artists": [{"name": "Cigarettes After Sex"}],
+             "coverUri": "avatars.mds.yandex.net/get-music-content/abc/%%"}
+        ]}}}
+        self.assertEqual(
+            extract_search_cover(payload, "Dreaming of You", "Cigarettes After Sex"),
+            "https://avatars.mds.yandex.net/get-music-content/abc/400x400",
+        )
