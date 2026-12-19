@@ -261,6 +261,8 @@ class CoverCdnValidationTests(unittest.TestCase):
             "storage.yandex.net",
             "is1-ssl.mzstatic.com",
             "cdn-images.dzcdn.net",
+            "coverartarchive.org",
+            "ia800107.us.archive.org",
         ):
             with self.subTest(host=host):
                 self.assertTrue(is_allowed_cover_host(host))
@@ -270,6 +272,7 @@ class CoverCdnValidationTests(unittest.TestCase):
             "example.com",
             "dzcdn.net.attacker.example",
             "notyandex.net",
+            "coverartarchive.org.attacker.example",
             "",
         ):
             with self.subTest(host=host):
