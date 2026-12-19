@@ -1482,6 +1482,34 @@ function createRenderer(canvas) {
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   const result = { gl, program, locations, uintIndexExtension, meshes: [], tint: hexRgb(palette[currentColor] || "#90909b"), mode: 0, angle: 0, tilt: -0.14, zoom: 3.65, dragging: false, visible: true, lastFrameAt: 0, lastX: 0, lastY: 0, start: performance.now() };
+  let resizeTimer = 0;
+  const resizeCanvas = () => {
+    window.clearTimeout(resizeTimer);
+    // Qt WebEngine can repeatedly invalidate a WebGL surface while the native
+    // window is being resized. Resize the backing store once after the layout settles.
+    result.resizing = true;
+    resizeTimer = window.setTimeout(() => {
+      if (!canvas.isConnected || !result.gl || result.gl.isContextLost()) return;
+      const ratio = Math.min(window.devicePixelRatio || 1, appPreferences.graphics === "economy" ? 0.75 : appPreferences.graphics === "high" ? 1.4 : 1.0);
+      const width = Math.max(1, Math.floor(canvas.clientWidth * ratio));
+      const height = Math.max(1, Math.floor(canvas.clientHeight * ratio));
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      result.gl.viewport(0, 0, canvas.width, canvas.height);
+      result.resizing = false;
+      result.lastFrameAt = 0;
+      queueRenderFrame();
+    }, 140);
+  };
+  if (window.ResizeObserver) {
+    result.resizeObserver = new ResizeObserver(resizeCanvas);
+    result.resizeObserver.observe(canvas);
+  } else {
+    result.resizeHandler = resizeCanvas;
+    window.addEventListener("resize", resizeCanvas, { passive: true });
+  }
   if (window.IntersectionObserver) {
     result.visible = false;
     result.visibilityObserver = new IntersectionObserver((entries) => {
@@ -1490,6 +1518,7 @@ function createRenderer(canvas) {
     });
     result.visibilityObserver.observe(canvas);
   }
+  resizeCanvas();
   setupModelInput(canvas, result);
   return result;
 }
@@ -1762,7 +1791,7 @@ function setupModelInput(canvas, scene) {
 }
 
 function renderFrame(now) {
-  if (!renderer || !renderer.meshes.length || !renderer.visible || document.hidden) {
+  if (!renderer || !renderer.meshes.length || !renderer.visible || document.hidden || renderer.resizing) {
     renderLoopActive = false;
     return;
   }
@@ -1772,11 +1801,8 @@ function renderFrame(now) {
     renderer.lastFrameAt = now;
     const { gl, program, locations } = renderer;
     const canvas = gl.canvas;
-    const pixelRatioLimit = appPreferences.graphics === "economy" ? 0.75 : appPreferences.graphics === "high" ? 1.4 : 1.0;
-    const scale = Math.min(window.devicePixelRatio || 1, pixelRatioLimit);
-    const width = Math.max(1, Math.floor(canvas.clientWidth * scale));
-    const height = Math.max(1, Math.floor(canvas.clientHeight * scale));
-    if (canvas.width !== width || canvas.height !== height) { canvas.width=width; canvas.height=height; }
+    const width = Math.max(1, canvas.width);
+    const height = Math.max(1, canvas.height);
     gl.viewport(0,0,width,height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.useProgram(program);
     const elapsed=(now-renderer.start)/1000;
     const motionReduced = appPreferences.animations !== true || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
