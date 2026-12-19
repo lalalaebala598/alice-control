@@ -298,3 +298,35 @@ def extract_handler_cover(data: Any, title: str, artist: str) -> str | None:
         if cover:
             return cover
     return None
+
+
+def extract_itunes_cover(data: Any, title: str, artist: str) -> str | None:
+    """Find a matching iTunes track artwork as a last-resort catalog fallback."""
+    if not isinstance(data, dict):
+        return None
+
+    def normalized(value: Any) -> str:
+        value = str(value or "").casefold().replace("ё", "е")
+        return " ".join("".join(ch if ch.isalnum() else " " for ch in value).split())
+
+    wanted_title = normalized(title)
+    wanted_artist = normalized(artist)
+    results = data.get("results")
+    if not isinstance(results, list) or not wanted_title:
+        return None
+    ranked: list[tuple[int, str]] = []
+    for item in results[:50]:
+        if not isinstance(item, dict):
+            continue
+        candidate_title = normalized(item.get("trackName"))
+        candidate_artist = normalized(item.get("artistName"))
+        if candidate_title != wanted_title:
+            continue
+        if wanted_artist and candidate_artist != wanted_artist:
+            continue
+        image = item.get("artworkUrl600") or item.get("artworkUrl100") or item.get("artworkUrl60")
+        if not isinstance(image, str) or not image.startswith("https://"):
+            continue
+        image = image.replace("100x100bb", "600x600bb").replace("60x60bb", "600x600bb")
+        ranked.append((int(bool(item.get("collectionId"))), image))
+    return max(ranked, default=(0, None))[1]
