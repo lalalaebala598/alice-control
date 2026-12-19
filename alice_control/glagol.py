@@ -11,7 +11,7 @@ from typing import Any, Callable
 
 import aiohttp
 
-from .state import extract_search_cover, extract_state
+from .state import extract_handler_cover, extract_search_cover, extract_state
 
 
 class GlagolClient:
@@ -115,6 +115,20 @@ class GlagolClient:
                     response.raise_for_status()
                     payload = await response.json(content_type=None)
                     cover = extract_search_cover(payload, title, artist)
+            if not cover:
+                # The public API and the music web client expose different JSON shapes.
+                async with aiohttp.ClientSession(timeout=timeout, headers={
+                    "User-Agent": "Mozilla/5.0 AliceControl/0.9",
+                    "Accept": "application/json, text/javascript, */*",
+                    "Referer": "https://music.yandex.ru/",
+                }) as session:
+                    async with session.get(
+                        "https://music.yandex.ru/handlers/music-search.jsx",
+                        params={"text": query, "page": 0},
+                    ) as response:
+                        response.raise_for_status()
+                        payload = await response.json(content_type=None)
+                        cover = extract_handler_cover(payload, title, artist)
         except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
             cover = None
         with self._cache_lock:
