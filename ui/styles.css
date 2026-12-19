@@ -481,3 +481,11 @@ button:not(:disabled), .station-row { transition-property: transform,box-shadow,
 .model-picker { z-index: 12; }
 .model-picker-menu { z-index: 30; }
 #speakerCanvas { display: block; }
+
+
+/* Compact live status for the artwork pipeline. */
+.cover-diagnostic { position: absolute; z-index: 4; left: 7px; right: 7px; bottom: 7px; display: block; padding: 5px 7px; border: 1px solid rgba(255,255,255,.10); border-radius: 7px; color: rgba(248,242,255,.82); background: rgba(12,9,17,.72); backdrop-filter: blur(10px); font-size: 8px; line-height: 1.25; text-align: center; letter-spacing: .01em; pointer-events: none; }
+.cover-diagnostic[data-state="success"] { color: #a7f0ca; border-color: rgba(132,226,185,.24); }
+.cover-diagnostic[data-state="failed"], .cover-diagnostic[data-state="search_error"], .cover-diagnostic[data-state="download_error"], .cover-diagnostic[data-state="render_error"] { color: #ffc0ca; border-color: rgba(243,147,168,.28); }
+.cover-art.has-image .cover-diagnostic { opacity: 0; transition: opacity .25s ease; }
+.cover-art.has-image:hover .cover-diagnostic { opacity: 1; }
