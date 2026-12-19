@@ -583,7 +583,9 @@ function renderStateObject(state) {
   setAliceStateFromStation(state.alice_state);
   renderTimerState(state);
   if (state.cover) requestCover(state.cover);
-  else if (!hasTrack) {
+  else if (hasTrack) {
+    if (!displayedCoverUrl && !pendingCoverUrl) startCoverFallback(state);
+  } else {
     pendingCoverUrl = "";
     activeCoverId = "";
     displayedCoverUrl = "";
@@ -773,6 +775,18 @@ function requestCover(url) {
   backend.loadCover(id, url);
 }
 
+function startCoverFallback(state) {
+  const stateKey = trackSignature(state);
+  const title = String(state && state.title || "").trim();
+  const artist = String(state && state.artist || "").trim();
+  if (!backend || !title || !stateKey || coverFallbackAttempted.has(stateKey)) return;
+  coverFallbackAttempted.add(stateKey);
+  const fallbackId = `cover-fallback-${++coverSequence}`;
+  activeCoverId = fallbackId;
+  pendingCoverUrl = `fallback:${stateKey}`;
+  backend.resolveCover(fallbackId, title, artist);
+}
+
 function renderCoverReady(raw) {
   let result;
   try { result = JSON.parse(raw); } catch { return; }
@@ -786,16 +800,7 @@ function renderCoverReady(raw) {
     displayedCoverUrl = requestedUrl || "";
   } else {
     showCover(null);
-    const stateKey = trackSignature(state);
-    const title = String(state && state.title || "").trim();
-    const artist = String(state && state.artist || "").trim();
-    if (backend && title && !coverFallbackAttempted.has(stateKey)) {
-      coverFallbackAttempted.add(stateKey);
-      const fallbackId = `cover-fallback-${++coverSequence}`;
-      activeCoverId = fallbackId;
-      pendingCoverUrl = `fallback:${stateKey}`;
-      backend.resolveCover(fallbackId, title, artist);
-    }
+    startCoverFallback(state);
   }
 }
 
