@@ -44,3 +44,8 @@ html.music-playing body::before{opacity:.94;animation:ambient-cloud-drift 19s ea
 .ambient-reduced-motion body::before,.ambient-reduced-motion .stage-glow{animation:none!important}
 @media(max-width:900px){.global-mini-player{grid-template-columns:48px minmax(80px,1fr) auto;gap:10px}.mini-player-cover{width:48px;height:48px}.mini-volume-control{display:none}}
 @media(prefers-reduced-motion:reduce){body::before,.cover-art::before,.stage-glow,.global-mini-player,.mini-player-button{animation:none!important;transition-duration:.01ms!important}}
+
+.mini-player-button span{display:none!important}
+.global-mini-player.is-visible{pointer-events:auto}
+.global-mini-player .mini-player-button[aria-pressed=true]{color:#24152f}
+.global-mini-player .mini-player-button:focus-visible{outline:2px solid color-mix(in srgb,var(--ambient-a) 70%,white);outline-offset:3px}
