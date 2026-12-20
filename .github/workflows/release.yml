@@ -1,10 +1,9 @@
-name: Build and publish Alice Control
+name: Build and publish Alice Control 1.4.0
 
 on:
   push:
-    tags:
-      - 'v*'
-  workflow_dispatch:
+    branches:
+      - main
 
 permissions:
   contents: write
@@ -58,7 +57,7 @@ jobs:
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AliceControlSetup-${{ github.ref_name }}
+          name: AliceControlSetup-1.4.0
           path: |
             artifacts/AliceControlSetup.exe
             artifacts/AliceControlSetup.exe.sha256
@@ -67,9 +66,9 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
+          tag_name: v1.4.0
           target_commitish: main
-          name: Alice Control ${{ github.ref_name }}
+          name: Alice Control 1.4.0
           generate_release_notes: true
           prerelease: false
           files: |
