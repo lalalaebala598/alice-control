@@ -3,7 +3,8 @@ name: Build and publish Alice Control 1.0
 on:
   push:
     tags:
-      - "v*"
+      - "v1.0.[1-9]*"
+      - "v1.[1-9]*"
   workflow_dispatch:
 
 permissions:
