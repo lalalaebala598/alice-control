@@ -246,10 +246,11 @@ test("1.6.5 stage lighting avoids a second animated canvas loop", () => {
 });
 
 
-test("Alice Control 1.1 exposes only liked tracks and saved albums in the library", () => {
-  assert.match(html, /data-library-tab="likedTracks"/);
-  assert.match(html, /data-library-tab="albums"/);
-  assert.doesNotMatch(html, /data-library-tab="(?:dislikedTracks|likedPlaylists|playlists|artists)"/);
+test("Alice Control 1.6.7 moves liked tracks into a dedicated collection and removes album tabs", () => {
+  assert.match(html, /id="likedTracksGrid"/);
+  assert.match(html, /id="likedArtistsGrid"/);
+  assert.doesNotMatch(html, /data-library-tab="albums"/);
+  assert.match(html, /data-page="liked"/);
 });
 
 test("global mini player uses the existing station transport and shared volume state", () => {
@@ -276,7 +277,7 @@ test("volume sliders retain range input while rendering animated equalizer bars"
 });
 
 test("saved library cards call the backend and require playback confirmation", () => {
-  assert.match(app, /backend\.playLibraryItem\(selected, item\.kind/);
+  assert.match(app, /backend\.playLibraryItem\(selected,"track"/);
   assert.match(app, /function renderLibraryPlaybackResult\(raw\)/);
   assert.match(app, /libraryPlaybackFinished\.connect\(renderLibraryPlaybackResult\)/);
   const backend = fs.readFileSync(path.join(root, "main.py"), "utf8");
@@ -285,12 +286,12 @@ test("saved library cards call the backend and require playback confirmation", (
   assert.match(backend, /Ничего случайного не считаем успешным запуском/);
 });
 
-test("Alice Control 1.3 Music page exposes search, live player and collection counts", () => {
-  assert.match(html, /ALICE CONTROL 1\.3/);
-  assert.match(html, /id="musicLibrarySearch"/);
-  assert.match(app, /function renderLibraryTab\(\)/);
+test("Alice Control 1.6.7 Music page keeps the live player and the liked page provides collection search", () => {
+  assert.match(html, /id="page-music"/);
+  assert.match(html, /id="likedSearch"/);
+  assert.match(app, /function renderLikedPage\(\)/);
   assert.match(app, /toLocaleLowerCase\(\)\.includes\(query\)/);
-  assert.match(app, /dataset\.count/);
+  assert.match(app, /likedArtistCount/);
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
   assert.match(styles, /\.music-page-heading/);
   assert.match(styles, /\.library-search/);
