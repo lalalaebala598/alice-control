@@ -6,7 +6,8 @@ datas = [
     ("update_config.json", "."),
 ]
 binaries = []
-hiddenimports = ["keyring.backends.Windows", "qrcode.image.pil"]
+from PyInstaller.utils.hooks import collect_submodules
+hiddenimports = ["keyring.backends.Windows", "qrcode.image.pil"] + collect_submodules("yandex_music")
 
 a = Analysis(
     ["main.py"],

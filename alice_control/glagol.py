@@ -128,7 +128,7 @@ class GlagolClient:
         """Use MusicBrainz metadata plus the Cover Art Archive as a final catalog fallback."""
         timeout = aiohttp.ClientTimeout(total=9, connect=4, sock_read=6)
         headers = {
-            "User-Agent": "AliceControl/0.9.0 (https://github.com/lalalaebala598/alice-control)",
+            "User-Agent": "AliceControl/1.0.0 (https://github.com/lalalaebala598/alice-control)",
             "Accept": "application/json",
         }
 
@@ -235,7 +235,7 @@ class GlagolClient:
         for query in deezer_queries:
             try:
                 async with aiohttp.ClientSession(timeout=timeout, headers={
-                    "User-Agent": "AliceControl/0.9.0",
+                    "User-Agent": "AliceControl/1.0.0",
                     "Accept": "application/json",
                 }) as session:
                     async with session.get(
@@ -305,7 +305,7 @@ class GlagolClient:
                 for term in (f"{title} {artist}".strip(), title):
                     try:
                         async with aiohttp.ClientSession(timeout=timeout, headers={
-                            "User-Agent": "AliceControl/0.9.0",
+                            "User-Agent": "AliceControl/1.0.0",
                             "Accept": "application/json",
                         }) as session:
                             async with session.get(
@@ -327,7 +327,7 @@ class GlagolClient:
             for country in ("ru", "us", "gb"):
                 try:
                     async with aiohttp.ClientSession(timeout=timeout, headers={
-                        "User-Agent": "AliceControl/0.9.0",
+                        "User-Agent": "AliceControl/1.0.0",
                         "Accept": "application/json",
                     }) as session:
                         async with session.get(
