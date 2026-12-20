@@ -529,7 +529,8 @@ class Backend(QObject):
     def _playback_identity(state):
         if not state:
             return ""
-        return "|".join(str(state.get(key) or "").strip().casefold() for key in ("track_id", "title", "artist", "album"))
+        metadata = [str(state.get(key) or "").strip().casefold() for key in ("title", "artist", "album")]
+        return "|".join(metadata) if any(metadata) else str(state.get("track_id") or "").strip()
 
     @staticmethod
     def _library_target_matches(target, state):
