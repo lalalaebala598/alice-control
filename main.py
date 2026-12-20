@@ -1028,8 +1028,9 @@ class Backend(QObject):
                             if not is_allowed_cover_host(final_host):
                                 raise ValueError("unexpected image host")
                             mime = response.headers.get("Content-Type", "").split(";", 1)[0].lower()
-                            if mime and not mime.startswith("image/") and mime not in {"application/octet-stream", "binary/octet-stream"}:
-                                raise ValueError("not an image")
+                            # Some image CDNs mislabel valid artwork as octet-stream or
+                            # text/plain. Do not trust MIME alone: the decoded image format,
+                            # dimensions and pixel data below are the real validation.
                             parts = []
                             size = 0
                             async for part in response.content.iter_chunked(64 * 1024):
@@ -1044,9 +1045,12 @@ class Backend(QObject):
                                 if image.width <= 0 or image.height <= 0 or image.width * image.height > 24_000_000:
                                     raise ValueError("image dimensions are too large")
                                 image.seek(0)
+                                image.load()
                                 image.thumbnail((600, 600), Image.Resampling.LANCZOS)
                                 optimized = BytesIO()
                                 image.convert("RGB").save(optimized, format="JPEG", quality=87, optimize=True)
+                            logger.info("Обложка декодирована: mime=%s format=%s bytes=%s",
+                                        mime or "unknown", image.format if "image" in locals() else "unknown", len(body))
                             return "data:image/jpeg;base64," + base64.b64encode(optimized.getvalue()).decode("ascii")
                 data_url = asyncio.run(fetch())
                 try:
