@@ -694,7 +694,7 @@ function requestLibraryCover(image, item) {
   }
   const title = item.kind === "album" ? "" : String(item.title || "");
   const album = item.kind === "album" ? String(item.title || "") : String(item.album || "");
-  backend.resolveCover(requestId, title, String(item.artist || ""), album, "", "");
+  backend.resolveCover(requestId, title, String(item.artist || ""), album, "", "", "");
 }
 function renderMusicLibrary(raw) {
   let result; try { result = typeof raw === "string" ? JSON.parse(raw) : raw; } catch { result = null; }
@@ -1102,13 +1102,17 @@ function requestCover(url, trackKey) {
   }
   if (!backend) { showCover(null); return; }
   const id = `cover-${++coverSequence}`;
-  setCoverDiagnostic("Скачиваем обложку станции…", "downloading");
+  setCoverDiagnostic("Проверяем обложку станции и каталоги…", "searching");
   activeCoverId = id;
   pendingCoverUrl = url;
   pendingCoverKind = "direct";
   pendingCoverTrackKey = trackKey;
   pendingCoverSourceUrl = url;
-  backend.loadCover(id, url);
+  const track = currentState || {};
+  backend.resolveCover(
+    id, String(track.title || track.album || ""), String(track.artist || ""),
+    String(track.album || ""), String(track.duration || ""), String(track.version || ""), url
+  );
 }
 
 function startCoverFallback(state) {
@@ -1140,7 +1144,7 @@ function startCoverFallback(state) {
   pendingCoverKind = "fallback";
   pendingCoverTrackKey = stateKey;
   pendingCoverSourceUrl = "";
-  backend.resolveCover(fallbackId, title, artist, album, String(state.duration || ""), String(state.version || ""));
+  backend.resolveCover(fallbackId, title, artist, album, String(state.duration || ""), String(state.version || ""), "");
   return true;
 }
 
@@ -1162,7 +1166,7 @@ function renderCoverReady(raw) {
       libraryCoverRequests.set(fallbackId, { image: libraryRequest.image, item, source: "fallback" });
       const title = item.kind === "album" ? "" : String(item.title || "");
       const album = item.kind === "album" ? String(item.title || "") : String(item.album || "");
-      backend.resolveCover(fallbackId, title, String(item.artist || ""), album, "", "");
+      backend.resolveCover(fallbackId, title, String(item.artist || ""), album, "", "", "");
     } else {
       libraryRequest.image.parentElement?.classList.add("no-cover");
     }
@@ -1171,7 +1175,7 @@ function renderCoverReady(raw) {
   if (result.id !== activeCoverId) return;
   const requestKind = pendingCoverKind;
   const requestTrackKey = pendingCoverTrackKey || trackSignature(currentState);
-  const sourceUrl = pendingCoverSourceUrl;
+  const sourceUrl = String(result.source_url || pendingCoverSourceUrl || "");
   const state = currentState;
   if (requestTrackKey && requestTrackKey !== trackSignature(state)) return;
 
