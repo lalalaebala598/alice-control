@@ -288,7 +288,7 @@ test("Alice Control 1.2 Music page exposes search, live player and collection co
   assert.match(html, /id="musicLibrarySearch"/);
   assert.match(app, /function renderLibraryTab\(\)/);
   assert.match(app, /toLocaleLowerCase\(\)\.includes\(query\)/);
-  assert.match(app, /data-count/);
+  assert.match(app, /dataset\.count/);
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
   assert.match(styles, /\.music-page-heading/);
   assert.match(styles, /\.library-search/);
