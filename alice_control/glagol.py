@@ -14,6 +14,32 @@ import aiohttp
 
 logger = logging.getLogger(__name__)
 
+def _extract_response_text(value: Any) -> str | None:
+    """Extract readable speech text from Glagol's different response envelopes."""
+    if isinstance(value, str):
+        clean = value.strip()
+        return clean or None
+    if isinstance(value, list):
+        for item in value:
+            found = _extract_response_text(item)
+            if found:
+                return found
+        return None
+    if not isinstance(value, dict):
+        return None
+    for key in ("text", "output_speech", "tts", "transcript", "recognized_text"):
+        if key in value:
+            found = _extract_response_text(value[key])
+            if found:
+                return found
+    for key in ("response", "payload", "vinsResponse", "voice_response"):
+        if key in value:
+            found = _extract_response_text(value[key])
+            if found:
+                return found
+    return None
+
+
 # Keep the station token warm between playback clicks to avoid two remote HTTPS requests.
 _GLAGOL_TOKEN_CACHE_TTL = 300.0
 
@@ -94,17 +120,24 @@ class GlagolClient:
         return {"conversationToken": token, "id": str(uuid.uuid4()), "payload": command, "sentTime": int(time.time() * 1000)}
 
     async def send_text(self, device: dict[str, Any], text: str, wait_for_response: bool = True) -> str:
-        timeout = aiohttp.ClientTimeout(total=14)
+        timeout = aiohttp.ClientTimeout(total=22)
         async with aiohttp.ClientSession(timeout=timeout) as session:
             token = await self._token(session, device)
             async with session.ws_connect(f"wss://{device['ip']}:{device['port']}", ssl=False, heartbeat=25) as ws:
-                await ws.send_json(self._envelope(token, {"command": "sendText", "text": text}))
+                request_id = str(uuid.uuid4())
+                await ws.send_json({
+                    **self._envelope(token, {"command": "sendText", "text": text}),
+                    "id": request_id,
+                })
                 if not wait_for_response:
                     return "Команда отправлена Алисе."
-                deadline = time.monotonic() + 6
+                deadline = time.monotonic() + 12
+                received_success = False
                 while time.monotonic() < deadline:
                     try:
-                        message = await asyncio.wait_for(ws.receive(), timeout=max(0.1, deadline - time.monotonic()))
+                        message = await asyncio.wait_for(
+                            ws.receive(), timeout=max(0.1, deadline - time.monotonic())
+                        )
                     except asyncio.TimeoutError:
                         break
                     if message.type == aiohttp.WSMsgType.TEXT:
@@ -112,17 +145,29 @@ class GlagolClient:
                             payload = json.loads(message.data)
                         except (TypeError, ValueError):
                             continue
-                        vins = payload.get("vinsResponse")
-                        if not isinstance(vins, dict):
+                        if not isinstance(payload, dict):
                             continue
-                        nested = vins.get("payload")
-                        nested_response = nested.get("response") if isinstance(nested, dict) else None
-                        response = vins.get("text") or (nested_response.get("text") if isinstance(nested_response, dict) else None)
-                        if response:
-                            return str(response)
+                        response_id = payload.get("requestId")
+                        if response_id and response_id != request_id:
+                            continue
+                        status = str(payload.get("status") or "").upper()
+                        received_success = received_success or status in {"SUCCESS", "OK"}
+                        vins = payload.get("vinsResponse")
+                        if isinstance(vins, dict):
+                            response_text = _extract_response_text(vins)
+                            if response_text:
+                                return response_text
+                        response_text = _extract_response_text(payload.get("response"))
+                        if response_text:
+                            return response_text
                     elif message.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR):
                         break
-                return "Команда отправлена; станция не прислала текстовый ответ."
+                if received_success:
+                    return (
+                        "Алиса ответила голосом, но станция не передала текст ответа. "
+                        "Для этого ответа Яндекс не предоставил текст приложению."
+                    )
+                return "Команда отправлена, но станция не передала текстовый ответ."
 
     async def _resolve_musicbrainz_cover(self, title: str, artist: str, album: str) -> str | None:
         """Use MusicBrainz metadata plus the Cover Art Archive as a final catalog fallback."""
