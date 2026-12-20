@@ -1,4 +1,4 @@
-name: Build and publish Alice Control 1.6.3
+name: Build and publish Alice Control 1.6.4
 
 on:
   push:
@@ -57,7 +57,7 @@ jobs:
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AliceControlSetup-1.6.3
+          name: AliceControlSetup-1.6.4
           path: |
             artifacts/AliceControlSetup.exe
             artifacts/AliceControlSetup.exe.sha256
@@ -66,9 +66,9 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.6.3
+          tag_name: v1.6.4
           target_commitish: main
-          name: Alice Control 1.6.3
+          name: Alice Control 1.6.4
           generate_release_notes: true
           prerelease: false
           files: |
