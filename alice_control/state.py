@@ -570,5 +570,6 @@ def is_allowed_cover_host(host: str) -> bool:
     """Allow only known HTTPS image CDNs used by supported music catalogs."""
     host = str(host or "").lower().rstrip(".")
     return any(host == domain or host.endswith("." + domain) for domain in (
-        "yandex.net", "yandex.ru", "mzstatic.com", "dzcdn.net", "coverartarchive.org", "archive.org",
+        "yandex.net", "yandex.ru", "avatars.yandex.net", "avatars.mds.yandex.net",
+        "mzstatic.com", "dzcdn.net", "coverartarchive.org", "archive.org",
     ))
