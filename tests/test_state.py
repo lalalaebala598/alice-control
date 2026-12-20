@@ -370,3 +370,13 @@ class TrackVersionMetadataTests(unittest.TestCase):
         }}}, {"device_id": "device-1", "ip": "192.168.1.50"})
         self.assertEqual(state["version"], "Remastered 2024")
         self.assertEqual(state["duration"], 215)
+
+
+class DeezerVersionPrecisionTests(unittest.TestCase):
+    def test_final_fallback_does_not_replace_original_with_remix(self):
+        payload = {"data": [{
+            "title": "В Горах (Remix)", "duration": 210,
+            "artist": {"name": "OG Buda"},
+            "album": {"title": "Remix EP", "cover_xl": "https://cdn-images.dzcdn.net/remix.jpg"},
+        }]}
+        self.assertIsNone(extract_deezer_cover(payload, "В Горах", "OG Buda", "ОПГ Сити", 198))
