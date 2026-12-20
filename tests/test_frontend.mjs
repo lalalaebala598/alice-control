@@ -469,6 +469,6 @@ test("Alice page uses the redesigned conversation workspace and animated respons
   assert.match(app, /function addAliceBubble\(/);
   assert.match(app, /function revealAliceAnswer\(/);
   assert.match(app, /revealAliceAnswer\(answerNode, text\)/);
-  assert.match(styles, /\.alice-message-in/);
+  assert.match(styles, /@keyframes alice-message-in/);
   assert.match(styles, /\.alice-typing-dots/);
 });
