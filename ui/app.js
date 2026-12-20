@@ -521,6 +521,7 @@ function clearPlayerState() {
   document.documentElement.classList.remove("music-playing");
   if (renderer) renderer.mode = 0;
   el("playDot").className = "tiny-dot unknown";
+  renderTrackFeedback();
   el("musicPlayDot").className = "tiny-dot unknown";
   el("playStatus").textContent = "Статус неизвестен";
   el("musicPlayStatus").textContent = "Статус неизвестен";
@@ -689,8 +690,11 @@ function renderTrackFeedback() {
   const like = el("trackLikeButton"), dislike = el("trackDislikeButton"); if (!like || !dislike) return;
   const state = currentState || {}, trackId = String(state.track_id || "");
   const hasTrack = !!(state.title || state.artist) && (!!trackId || !!state.title);
-  const liked = !!(musicLibrary?.likedTracks || []).some((item) => item.id === trackId || item.id === trackId.split(":")[0]);
-  const disliked = !!(musicLibrary?.dislikedTracks || []).some((item) => item.id === trackId || item.id === trackId.split(":")[0]);
+  const normalize = (value) => String(value || "").trim().toLocaleLowerCase().replace(/\\s+/g, " ");
+  const matches = (item) => item.id === trackId || item.id === trackId.split(":")[0] ||
+    (normalize(item.title) === normalize(state.title) && normalize(item.artist) === normalize(state.artist));
+  const liked = !!(musicLibrary?.likedTracks || []).some(matches);
+  const disliked = !!(musicLibrary?.dislikedTracks || []).some(matches);
   like.disabled = !authConnected || !hasTrack || feedbackBusy; dislike.disabled = !authConnected || !hasTrack || feedbackBusy;
   like.classList.toggle("selected", liked); dislike.classList.toggle("selected", disliked);
   like.setAttribute("aria-pressed", String(liked)); dislike.setAttribute("aria-pressed", String(disliked));
@@ -1624,7 +1628,7 @@ function initializeBackend() {
     backend.controlError.connect(handleError);
     backend.deviceError.connect(handleDeviceError);
     backend.getCatalog(fillCatalog);
-    backend.appVersion((version) => { const label = String(version || "1.0.0").replace(/\\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
+    backend.appVersion((version) => { const label = String(version || "1.0.0").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
     backend.authState();
     loadPreferences();
     backend.checkForUpdates(false);
