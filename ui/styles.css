@@ -493,10 +493,12 @@ button:not(:disabled), .station-row { transition-property: transform,box-shadow,
 
 /* Refined refresh controls: consistent two-arrow icon and a crisp full rotation. */
 .refresh-animated.is-refreshing svg,
-.scan-button.is-loading svg { animation: icon-spin .82s cubic-bezier(.45,.05,.55,.95) infinite; transform-origin: 50% 50%; }
+.scan-button.is-loading svg { animation: icon-spin .72s linear infinite; transform-box: fill-box; transform-origin: center; will-change: transform; }
 .refresh-animated:not(:disabled):hover svg { color: #f0ddff; }
-.nav-item[data-page="settings"] svg { transform-box: fill-box; transform-origin: center; }
-.nav-item[data-page="settings"]:hover svg { transform: rotate(45deg); }
+.nav-item[data-page="settings"] svg { transform-box: fill-box; transform-origin: center; transition: transform .24s cubic-bezier(.2,.8,.2,1); }
+.nav-item[data-page="settings"]:hover svg { transform: rotate(35deg); }
+.app-version { margin: 12px 11px 0; color: #a68bbd; font-size: 9px; font-weight: 750; letter-spacing: 1.5px; opacity: .82; }
+#scanButton > svg { width: 17px; height: 17px; stroke-width: 1.9; }
 @media (prefers-reduced-motion: reduce) {
   .refresh-animated.is-refreshing svg, .scan-button.is-loading svg { animation: none !important; }
 }
