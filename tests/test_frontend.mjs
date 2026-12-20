@@ -55,7 +55,7 @@ test('Alice uses a triangular emblem and animates its violet fill for active sta
 
 test('3D preview opens on the front and keeps the clock visible until the user rotates it', () => {
   assert.match(app, /mode:\s*0,\s*angle:\s*0,\s*tilt:\s*-0\.14/);
-  assert.match(app, /const idleSway = !renderer\.dragging[^;]*\* 0\.035/);
+  assert.match(app, /const idleSway = 0;/);
   assert.match(app, /renderer\.angle = 0;/);
   assert.doesNotMatch(app, /renderer\.angle \+= frameDelta/);
   assert.match(app, /base\*=0\.985\+0\.012\*warp\*weft\+0\.004\*grain/);
@@ -161,4 +161,31 @@ test('station polling does not start a second artwork lookup beside the frontend
   assert.doesNotMatch(worker, /resolve_track_cover/);
   assert.match(backend, /transferred_to_download = False/);
   assert.match(backend, /cached_image\.verify\(\)/);
+});
+
+test("navigation uses requested section labels and hides noisy network/protocol status", () => {
+  assert.match(app, /stations: \["Мои станции", "МОИ СТАНЦИИ"\]/);
+  assert.match(app, /music: \["Музыка", "МУЗЫКА"\]/);
+  assert.match(app, /alice: \["Алиса", "АЛИСА"\]/);
+  assert.match(app, /settings: \["Настройки", "НАСТРОЙКИ"\]/);
+  assert.doesNotMatch(html, /Сведения о протоколе/);
+  assert.match(html, /id="qrRow" hidden/);
+  assert.match(html, /class="network-pill" hidden/);
+  assert.match(html, /class="network-indicator" hidden/);
+  assert.match(app, /el\("lastUpdate"\)\.textContent = ""/);
+});
+
+test("3D model only rotates after a deliberate pointer drag", () => {
+  const input = app.match(/function setupModelInput\(canvas, scene\) \{[\s\S]*?\n\}/)?.[0] || "";
+  assert.match(input, /Math\.hypot\(event\.clientX - pointer\.x, event\.clientY - pointer\.y\) < 4/);
+  assert.match(input, /pointer\.moved = true/);
+  assert.match(input, /lostpointercapture/);
+});
+
+test("playback has a bounded recovery path when a station does not acknowledge pause or play", () => {
+  assert.match(app, /}, 5200\);/);
+  const backend = fs.readFileSync(path.join(root, 'alice_control', 'glagol.py'), 'utf8');
+  assert.match(backend, /expected_playing = True if action == "play" else False if action == "pause" else None/);
+  assert.match(backend, /Поставь музыку на паузу/);
+  assert.match(backend, /Продолжи воспроизведение/);
 });
