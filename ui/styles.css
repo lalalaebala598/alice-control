@@ -962,3 +962,18 @@ html.animations-off .alice-message,html.animations-off .alice-typing-dots i{anim
 .desktop-output-toggle:disabled{opacity:.6;cursor:progress}
 .desktop-output-card:has(.desktop-output-toggle.is-active){border-color:rgba(113,211,163,.25)}
 @media(prefers-reduced-motion:reduce){.desktop-output-toggle{transition:none}}
+
+
+/* 2.0.1: continuous desktop volume control. */
+html.pc-audio-mode .equalizer-bars,html.pc-audio-mode .range-marks{display:none!important}
+html.pc-audio-mode .equalizer-volume{height:30px;margin:9px 0 4px;padding:0 1px}
+html.pc-audio-mode .equalizer-input{position:relative;inset:auto;z-index:2;display:block;width:100%;height:30px;opacity:1;appearance:none;-webkit-appearance:none;cursor:pointer;background:transparent}
+html.pc-audio-mode .equalizer-input::-webkit-slider-runnable-track{height:5px;border-radius:999px;background:linear-gradient(90deg,#a875d3 0%,#d9b8ff var(--volume-progress,0%),rgba(193,170,213,.2) var(--volume-progress,0%),rgba(193,170,213,.2) 100%);box-shadow:0 0 12px rgba(168,117,211,.13)}
+html.pc-audio-mode .equalizer-input::-moz-range-track{height:5px;border-radius:999px;background:rgba(193,170,213,.2)}
+html.pc-audio-mode .equalizer-input::-moz-range-progress{height:5px;border-radius:999px;background:linear-gradient(90deg,#a875d3,#d9b8ff)}
+html.pc-audio-mode .equalizer-input::-webkit-slider-thumb{width:15px;height:15px;margin-top:-5px;border:2px solid #f0ddff;border-radius:50%;background:#a875d3;box-shadow:0 0 0 4px rgba(168,117,211,.14),0 0 13px rgba(190,145,235,.35);opacity:1;transition:transform .12s ease,box-shadow .12s ease}
+html.pc-audio-mode .equalizer-input::-moz-range-thumb{width:11px;height:11px;border:2px solid #f0ddff;border-radius:50%;background:#a875d3;box-shadow:0 0 0 4px rgba(168,117,211,.14),0 0 13px rgba(190,145,235,.35);opacity:1}
+html.pc-audio-mode .equalizer-input:active::-webkit-slider-thumb{transform:scale(1.13);box-shadow:0 0 0 6px rgba(168,117,211,.18),0 0 18px rgba(190,145,235,.45)}
+html.pc-audio-mode .equalizer-input:disabled{opacity:.55;cursor:not-allowed}
+html.pc-audio-mode .volume-block .equalizer-volume{margin-top:8px}
+@media(prefers-reduced-motion:reduce){html.pc-audio-mode .equalizer-input::-webkit-slider-thumb{transition:none}}
