@@ -288,7 +288,7 @@ function renderUpdateCheck(raw) {
   try { result = JSON.parse(raw); } catch { result = { available: false, error: "Не удалось прочитать ответ GitHub." }; }
   el("updateCheckButton").disabled = false;
   el("updateCheckButton").querySelector("span").textContent = "Проверить обновления";
-  const currentVersion = result.currentVersion || "1.6.0";
+  const currentVersion = result.currentVersion || "1.6.1";
   if (!result.available) {
     availableUpdate = null;
     downloadedInstaller = "";
@@ -777,14 +777,31 @@ function sendTrackFeedback(kind) {
   const state = currentState, trackId = String(state.track_id || "");
   if (!trackId && !state.title) { toast("Не удалось определить текущий трек."); return; }
   const normalize = (value) => String(value || "").trim().toLocaleLowerCase().replace(/\s+/g, " ");
-  const existing = (musicLibrary?.[kind === "like" ? "likedTracks" : "dislikedTracks"] || []).some((item) => item.id === trackId || item.id === trackId.split(":")[0] || (normalize(item.title) === normalize(state.title) && normalize(item.artist) === normalize(state.artist)));
-  feedbackBusy = true; renderTrackFeedback(); el("trackFeedbackHint").textContent = "Сохраняем отметку в Яндекс Музыке…";
-  backend.setTrackFeedback(trackId, String(state.title || ""), String(state.artist || ""), kind, !existing);
+  const matches = (item) => item.id === trackId || item.id === trackId.split(":")[0] ||
+    (normalize(item.title) === normalize(state.title) && normalize(item.artist) === normalize(state.artist));
+  const liked = (musicLibrary?.likedTracks || []).some(matches);
+  const disliked = (musicLibrary?.dislikedTracks || []).some(matches);
+  const enabled = kind === "like" ? !liked : !disliked;
+  if (!musicLibrary) musicLibrary = { likedTracks: [], dislikedTracks: [], albums: [] };
+  const target = kind === "like" ? "likedTracks" : "dislikedTracks";
+  const opposite = kind === "like" ? "dislikedTracks" : "likedTracks";
+  const entry = { id: trackId, title: String(state.title || ""), artist: String(state.artist || "") };
+  for (const list of [target, opposite]) musicLibrary[list] = (musicLibrary[list] || []).filter(item => !matches(item));
+  if (enabled) musicLibrary[target].unshift(entry);
+  feedbackBusy = true;
+  renderTrackFeedback();
+  el("trackFeedbackHint").textContent = enabled ? "Отметка обновлена. Синхронизируем с Яндекс Музыкой…" : "Снимаем отметку…";
+  const buttons = [el("trackLikeButton"), el("trackDislikeButton"), el("overviewLikeButton"), el("overviewDislikeButton")].filter(Boolean);
+  buttons.forEach(button => {
+    button.classList.remove("heart-burst");
+    if (enabled && kind === "like" && button.id.toLowerCase().includes("like")) { void button.offsetWidth; button.classList.add("heart-burst"); }
+  });
+  backend.setTrackFeedback(trackId, String(state.title || ""), String(state.artist || ""), kind, enabled);
 }
 function renderTrackFeedbackResult(raw) {
   let result; try { result = JSON.parse(raw); } catch { result = { ok: false, error: "Не удалось прочитать ответ Яндекс Музыки." }; }
   feedbackBusy = false;
-  if (!result.ok) { el("trackFeedbackHint").textContent = result.error || "Не удалось изменить отметку."; renderTrackFeedback(); toast(result.error || "Яндекс Музыка не подтвердила изменение."); return; }
+  if (!result.ok) { backend.loadMusicLibrary(); el("trackFeedbackHint").textContent = result.error || "Не удалось изменить отметку."; renderTrackFeedback(); toast(result.error || "Яндекс Музыка не подтвердила изменение."); return; }
   toast(result.feedback === "none" ? "Отметка снята." : result.feedback === "like" ? "Добавлено в «Мне нравится»." : "Добавлено в дизлайки.");
   if (result.feedback === "like") {
     for (const button of [el("trackLikeButton"), el("overviewLikeButton")].filter(Boolean)) {
@@ -1405,6 +1422,7 @@ function previewAnyVolume(event) {
 }
 el("volume").addEventListener("input", previewAnyVolume);
 el("musicVolume").addEventListener("input", previewAnyVolume);
+el("miniVolume").addEventListener("input", previewAnyVolume);
 for (const slider of [el("volume"), el("musicVolume"), el("miniVolume")]) slider.addEventListener("change", () => { if (volumeTimer !== null) sendVolume(); });
 
 function syncEqualizerBars() {
@@ -1446,6 +1464,8 @@ function renderVolumeResult(raw) {
     el("volumeValue").textContent = `${result.actual}%`;
     el("volume").value = String(Math.round(result.actual / 5) * 5);
     el("musicVolume").value = el("volume").value;
+    el("miniVolume").value = el("volume").value;
+    el("miniVolume").style.setProperty("--volume-progress", el("volume").value + "%");
     el("musicVolumeValue").textContent = `${result.actual}%`;
     el("volumeHint").textContent = result.confirmed
       ? `Станция подтвердила громкость ${result.actual}%.`
@@ -1777,7 +1797,7 @@ function initializeBackend() {
     backend.controlError.connect(handleError);
     backend.deviceError.connect(handleDeviceError);
     backend.getCatalog(fillCatalog);
-    backend.appVersion((version) => { const label = String(version || "1.6.0").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
+    backend.appVersion((version) => { const label = String(version || "1.6.1").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
     backend.authState();
     loadPreferences();
     backend.checkForUpdates(false);
@@ -1865,7 +1885,7 @@ function createRenderer(canvas) {
       }
       float spec=pow(max(dot(reflect(-light,n),normalize(vec3(0.0,0.0,1.5)-vView)),0.0),uSurface<1.5?10.0:34.0);
       float fill=max(dot(n,normalize(vec3(0.58,0.28,0.76))),0.0);
-      vec3 color=base*(0.42+0.56*diffuse+0.10*fill)+vec3(0.19,0.10,0.28)*rim*0.32+vec3(spec*0.16);
+      vec3 color=base*(0.48+0.48*diffuse+0.08*fill)+vec3(0.12,0.10,0.16)*rim*0.16+vec3(spec*0.10);
       float ambientBounce=(0.10+0.22*diffuse+0.18*rim)*uAmbientStrength;
       color+=uAmbientTint*base*ambientBounce;
       if(uSurface>3.5 && uSurface<5.5){
@@ -1874,18 +1894,18 @@ function createRenderer(canvas) {
           float hue=fract(vUv.x+uTime*0.09);
           vec3 rainbow=clamp(abs(mod(hue*6.0+vec3(0.0,4.0,2.0),6.0)-3.0)-1.0,0.0,1.0);
           rainbow=rainbow*rainbow*(3.0-2.0*rainbow);
-          color+=rainbow*(0.42+0.34*pulse);
+          color+=rainbow*(0.12+0.10*pulse);
         } else if(uMidiRing>0.5 && uMode>1.5 && uMode<2.5){
           float sweep=exp(-pow(abs(fract(vUv.x-uTime*0.32+0.5)-0.5)*7.0,2.0));
-          color+=vec3(0.62,0.18,1.0)*(0.16+0.78*sweep);
+          color+=vec3(0.62,0.18,1.0)*(0.05+0.18*sweep);
         } else if(uMidiRing>0.5 && uMode>3.5){
           float sweep=0.5+0.5*sin(vUv.x*12.566-uTime*5.0);
           color+=mix(vec3(0.58,0.12,1.0),vec3(0.22,0.48,1.0),sweep)*0.82;
         } else if(uMidiRing>0.5 && uMode>2.5 && uMode<3.5){
           float shimmer=0.4+0.6*abs(sin(vUv.x*21.0+uTime*4.0));
-          color+=vec3(0.68,0.25,1.0)*(0.18+0.72*shimmer);
+          color+=vec3(0.68,0.25,1.0)*(0.06+0.16*shimmer);
         } else {
-          color+=uColor.rgb*(0.28+0.48*pulse)*(uMode>0.5?1.0:0.22);
+          color+=uColor.rgb*(0.10+0.16*pulse)*(uMode>0.5?1.0:0.18);
         }
       }
       if(uSurface>5.5 && uSurface<6.5){ color+=uColor.rgb*0.3; }
@@ -2491,7 +2511,7 @@ async function loadModel(name) {
       bounds.max[axis]=Math.max(bounds.max[axis],mesh.positions[i+axis]);
     }
     renderer.modelCenter = bounds.min.map((value, axis) => (value + bounds.max[axis]) * 0.5);
-    renderer.modelScale = 1.82 / Math.max(...bounds.max.map((value, axis) => value - bounds.min[axis]));
+    renderer.modelScale = 1.68 / Math.max(...bounds.max.map((value, axis) => value - bounds.min[axis]));
     renderer.angle = 0;
     renderer.tilt = -0.14;
     disposeModel({ gl: renderer.gl, meshes: renderer.meshes });

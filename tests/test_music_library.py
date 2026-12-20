@@ -69,6 +69,13 @@ class MusicLibrarySerializationTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(client.calls, [("like_remove", "123"), ("dislike_add", "123")])
 
+    def test_like_removes_dislike_before_adding_like(self):
+        client = FakeClient()
+        with patch.object(music_library, "_client", return_value=client):
+            result = music_library.set_track_feedback("x", "123", "Track", "Artist", "like", True)
+        self.assertTrue(result["ok"])
+        self.assertEqual(client.calls, [("dislike_remove", "123"), ("like_add", "123")])
+
     def test_unlike_removes_only_like(self):
         client = FakeClient()
         with patch.object(music_library, "_client", return_value=client):
@@ -84,7 +91,7 @@ class MusicLibrarySerializationTests(unittest.TestCase):
         with patch.object(music_library, "_client", return_value=client):
             result = music_library.set_track_feedback("x", "opaque-request-id", "Track", "Artist", "like", True)
         self.assertEqual(result["trackId"], "987")
-        self.assertEqual(client.calls, [("like_add", "987")])
+        self.assertEqual(client.calls, [("dislike_remove", "987"), ("like_add", "987")])
 
     def test_failed_api_mutation_is_not_reported_as_success(self):
         class FailedClient(FakeClient):

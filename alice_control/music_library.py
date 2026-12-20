@@ -293,10 +293,15 @@ def set_track_feedback(x_token: str, track_id: str, title: str, artist: str, fee
     resolved_id = _resolve_track_id(client, track_id, title, artist)
     try:
         if feedback == "like":
-            success = client.users_likes_tracks_add(resolved_id) if enabled else client.users_likes_tracks_remove(resolved_id)
+            if enabled:
+                # A like replaces an existing dislike so the two states never conflict.
+                client.users_dislikes_tracks_remove(resolved_id)
+                success = client.users_likes_tracks_add(resolved_id)
+            else:
+                success = client.users_likes_tracks_remove(resolved_id)
         else:
             if enabled:
-                # A dislike should replace a previous like, not leave conflicting marks.
+                # A dislike replaces a previous like, not leave conflicting marks.
                 removed = client.users_likes_tracks_remove(resolved_id)
                 if removed is not True:
                     raise MusicLibraryError("Не удалось снять предыдущий лайк. Дизлайк не отправляли.")
