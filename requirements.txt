@@ -4,3 +4,4 @@ zeroconf>=0.154
 aiohttp>=3.10
 keyring>=25
 qrcode[pil]>=8
+yandex-music>=3.2.2
