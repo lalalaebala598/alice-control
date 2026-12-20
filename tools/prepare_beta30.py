@@ -4,20 +4,6 @@ import re
 
 VERSION = "1.0.0"
 
-
-def replace_once(path: str, pattern: str, replacement: str) -> None:
-    file = Path(path)
-    if not file.is_file():
-        raise SystemExit(f"Required release file is missing: {path}")
-    original = file.read_text(encoding="utf-8-sig")
-    updated, count = re.subn(pattern, replacement, original, count=1)
-    if count != 1:
-        raise SystemExit(f"Expected one version marker in {path}, found {count}")
-    file.write_text(updated, encoding="utf-8-sig" if path.endswith(".cs") else "utf-8", newline="")
-    if replacement not in file.read_text(encoding="utf-8-sig"):
-        raise SystemExit(f"Version verification failed in {path}")
-
-
 model = Path("models/glb/midi.glb")
 if not model.is_file():
     raise SystemExit("Missing supplied Station Midi GLB.")
@@ -29,10 +15,14 @@ if len(header) != 12 or header[:4] != b"glTF" or int.from_bytes(header[4:8], "li
 if sha256(model.read_bytes()).hexdigest() != before_hash:
     raise SystemExit("Station Midi GLB changed during release preparation.")
 
-replace_once("installer/Setup.cs", r"0\.9\.0 Beta 18", "1.0")
-replace_once("installer/Setup.cs", r"0\.9\.0-beta\.18", VERSION)
-replace_once("alice_control/updater.py", r'APP_VERSION = "0\.9\.0-beta\.18"', f'APP_VERSION = "{VERSION}"')
-replace_once("ui/app.js", r'"0\.9\.0-beta\.18"', f'"{VERSION}"')
-replace_once("main.py", r'AliceControl/0\.9\.0-beta\.18', "AliceControl/0.9.0-beta.31")
-
+updater = Path("alice_control/updater.py").read_text(encoding="utf-8")
+installer = Path("installer/Setup.cs").read_text(encoding="utf-8-sig")
+app = Path("ui/app.js").read_text(encoding="utf-8")
+main = Path("main.py").read_text(encoding="utf-8")
+if 'APP_VERSION = "1.0.0"' not in updater:
+    raise SystemExit("Updater version is not 1.0.0.")
+if "Alice Control · 1.0" not in installer:
+    raise SystemExit("Installer branding is not set to version 1.0.")
+if "БЕТА" in app or "0.9.0" in app or "0.9.0" in main:
+    raise SystemExit("Legacy beta version text remains in the application.")
 print(f"Prepared Alice Control {VERSION}; Station Midi GLB SHA-256 unchanged: {before_hash}.")
