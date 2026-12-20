@@ -948,3 +948,17 @@ html.animations-off .alice-message,html.animations-off .alice-typing-dots i{anim
 @keyframes output-glass-sheen{0%,55%{left:-45%;opacity:0}65%{opacity:1}90%,100%{left:130%;opacity:0}}
 @media(max-width:720px){.desktop-output-actions{display:grid;grid-template-columns:1fr;width:100%}.desktop-output-actions select{max-width:none;width:100%}.desktop-output-actions .desktop-output-toggle{justify-content:center;width:100%}.music-output-card{padding:14px}}
 @media(prefers-reduced-motion:reduce){.desktop-output-card:after{animation:none}.desktop-output-toggle,.desktop-output-actions select{transition:none}}
+
+
+/* Alice Control 2.0: polished audio destination picker and green station return state. */
+.desktop-output-actions select{appearance:none;-webkit-appearance:none;min-height:42px;padding:0 38px 0 13px;color:#eee5f7;border:1px solid rgba(202,166,235,.22);border-radius:12px;background-color:rgba(15,11,21,.78);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23c9a8e8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;box-shadow:inset 0 1px rgba(255,255,255,.035),0 5px 16px rgba(0,0,0,.12);cursor:pointer}
+.desktop-output-actions select:hover{border-color:rgba(203,160,242,.48);background-color:rgba(25,18,34,.9)}
+.desktop-output-actions select option{color:#eee5f7;background:#1b1423}
+.desktop-output-toggle{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:42px;padding:0 16px;border:1px solid rgba(193,146,230,.25);border-radius:12px;background:linear-gradient(135deg,rgba(155,102,198,.2),rgba(83,56,110,.18));color:#e7d4f7;font-weight:650;white-space:nowrap;box-shadow:inset 0 1px rgba(255,255,255,.06),0 7px 20px rgba(0,0,0,.13);transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease}
+.desktop-output-toggle svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7}
+.desktop-output-toggle:hover:not(:disabled){transform:translateY(-1px);border-color:rgba(210,172,244,.5);box-shadow:0 9px 24px rgba(155,102,198,.17)}
+.desktop-output-toggle:active:not(:disabled){transform:scale(.97)}
+.desktop-output-toggle.is-active{color:#b9f1d2;border-color:rgba(112,222,166,.4);background:linear-gradient(135deg,rgba(55,145,103,.25),rgba(27,89,64,.2));box-shadow:0 0 24px rgba(83,203,143,.1),inset 0 1px rgba(255,255,255,.06)}
+.desktop-output-toggle:disabled{opacity:.6;cursor:progress}
+.desktop-output-card:has(.desktop-output-toggle.is-active){border-color:rgba(113,211,163,.25)}
+@media(prefers-reduced-motion:reduce){.desktop-output-toggle{transition:none}}

@@ -30,6 +30,7 @@
     <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></symbol>
     <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/></symbol>
     <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM17 9a5 5 0 0 1 0 6m2.5-9a9 9 0 0 1 0 12"/></symbol>
+    <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M3 13v-1a9 9 0 0 1 18 0v1"/><path d="M3 13h4v7H5a2 2 0 0 1-2-2zm18 0h-4v7h2a2 2 0 0 0 2-2z"/></symbol>
     <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1 0l3-3A5 5 0 0 0 13 2.9l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3A5 5 0 0 0 11 21.1l1.7-1.7"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
@@ -43,7 +44,7 @@
     <aside class="sidebar">
       <a class="brand" href="#overview" aria-label="Alice Control — обзор">
         <span class="brand-mark"><img src="../assets/alice-control-icon.png" alt=""></span>
-        <span class="brand-name">ALICE<br><b>CONTROL</b></span><span class="version-pill">1.6.13</span>
+        <span class="brand-name">ALICE<br><b>CONTROL</b></span><span class="version-pill">2.0.0</span>
       </a>
       <div class="rail-label">ПРОСТРАНСТВО</div>
       <nav class="main-nav" aria-label="Основная навигация">
@@ -57,7 +58,7 @@
         <div class="rail-label">ПРИЛОЖЕНИЕ</div>
         <button class="nav-item" data-page="liked"><svg><use href="#i-heart"/></svg><span>Мне нравится</span></button>
         <button class="nav-item" data-page="settings"><svg><use href="#i-settings"/></svg><span>Настройки</span></button>
-        <p>Локальное управление колонками в домашней сети.</p><div class="app-version" id="appVersionLabel">1.6.13</div>
+        <p>Локальное управление колонками в домашней сети.</p><div class="app-version" id="appVersionLabel">2.0.0</div>
       </div>
     </aside>
 
@@ -149,7 +150,7 @@
               <div class="desktop-output-copy"><span class="eyebrow">ЗВУК НА КОМПЬЮТЕРЕ</span><strong class="desktop-output-title" id="desktopOutputTitle">Слушать в наушниках</strong><small class="desktop-output-hint" id="desktopOutputHint">Перенести текущий трек со станции на выбранное аудиоустройство.</small></div>
               <div class="desktop-output-actions">
                 <select class="desktop-audio-output" id="desktopAudioOutput" aria-label="Устройство вывода звука"><option value="">Системное устройство по умолчанию</option></select>
-                <button class="button quiet" class="button quiet desktop-output-toggle" id="desktopOutputToggle" type="button"><svg><use href="#i-volume"/></svg><span>На наушники</span></button>
+                <button class="button quiet desktop-output-toggle" id="desktopOutputToggle" type="button"><svg><use href="#i-volume"/></svg><span>На наушники</span></button>
               </div>
             </div>
             <div class="volume-block">
@@ -181,7 +182,7 @@
 
       <section class="page" id="page-music" data-title="Музыка" data-crumb="ПЛЕЕР">
         <section class="surface music-page-surface">
-          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 1.3</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><span class="music-live-badge"><i></i> LIVE PLAYER</span></div>
+          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 2.0.0</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><span class="music-live-badge"><i></i> LIVE PLAYER</span></div>
           <div class="music-hero">
             <div class="music-cover cover-art"><img id="musicCover" alt="Обложка текущего трека"><div class="cover-placeholder"><span class="cover-wave"><i></i><i></i><i></i><i></i><i></i></span><strong class="cover-fallback-title"></strong><small class="cover-fallback-artist">ALICE CONTROL</small></div></div>
             <div class="music-details"><span class="play-state"><span class="tiny-dot unknown" id="musicPlayDot"></span><span id="musicPlayStatus">Статус неизвестен</span></span><h3 id="musicTitle">Сейчас ничего не играет</h3><p id="musicArtist">Исполнитель не определён</p><small id="musicAlbum" class="track-album"></small><div class="music-station"><svg><use href="#i-speaker"/></svg><span id="musicStation">Станция не выбрана</span></div></div>

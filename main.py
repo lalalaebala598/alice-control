@@ -93,6 +93,7 @@ class Backend(QObject):
     pcStreamReady = Signal(str)
     pcPlaybackChanged = Signal(str)
     pcDevicesChanged = Signal(str)
+    pcReturnReady = Signal(str)
 
     def __init__(self):
         super().__init__()
@@ -127,7 +128,13 @@ class Backend(QObject):
         self._pc_duration_ms = 0
         self._pc_station_key: str | None = None
         self._pc_mode = False
+        self._pc_pending_position_ms: int | None = None
+        self._pc_pending_playing = True
+        self._pc_replacing_stream = False
+        self._pc_transport_busy = False
+        self._pc_return_busy = False
         self.pcStreamReady.connect(self._apply_pc_stream)
+        self.pcReturnReady.connect(self._apply_pc_return)
 
     @Slot(result=str)
     def appVersion(self):
@@ -819,8 +826,8 @@ class Backend(QObject):
         except Exception:
             return json.dumps({"ok": False, "error": "Не удалось переключить аудиоустройство."}, ensure_ascii=False)
 
-    @Slot(str, str, str, str)
-    def switchToHeadphones(self, device_key, track_id, title, artist):
+    @Slot(str, str, str, str, int)
+    def switchToHeadphones(self, device_key, track_id, title, artist, position):
         device = self._device(device_key)
         if not device or not device.get("online"):
             self.pcPlaybackChanged.emit(json.dumps({"error": "Станция недоступна."}, ensure_ascii=False))
@@ -828,124 +835,143 @@ class Backend(QObject):
         if not self.x_token:
             self.pcPlaybackChanged.emit(json.dumps({"error": "Подключи аккаунт Яндекса в настройках."}, ensure_ascii=False))
             return
-        if self._pc_player.playbackState() != QMediaPlayer.PlaybackState.StoppedState:
-            self.pcPlaybackChanged.emit(json.dumps({"error": "Локальное воспроизведение уже запущено."}, ensure_ascii=False))
+        if self._pc_mode or self._pc_transport_busy or self._pc_return_busy:
+            self.pcPlaybackChanged.emit(json.dumps({"error": "Подожди завершения текущего переключения."}, ensure_ascii=False))
             return
-        threading.Thread(
-            target=self._pc_stream_worker,
-            args=(device_key, str(track_id or ""), str(title or ""), str(artist or "")),
-            daemon=True,
-        ).start()
+        threading.Thread(target=self._pc_stream_worker, args=(device_key, str(track_id or ""), str(title or ""), str(artist or ""), max(0, int(position))), daemon=True).start()
 
-    def _pc_stream_worker(self, device_key, track_id, title, artist):
+    def _pc_stream_worker(self, device_key, track_id, title, artist, requested_position=0):
+        device = self._device(device_key)
+        was_playing, paused_for_transfer = True, False
+        position = max(0, int(requested_position))
         try:
+            if not device:
+                raise MusicLibraryError("Станция, с которой началось воспроизведение, не найдена.")
+            state = asyncio.run(self.glagol.read_state(device))
+            if state:
+                was_playing = state.get("playing") is True
+                track_id = str(state.get("track_id") or state.get("trackId") or track_id)
+                title = str(state.get("title") or title or "")
+                artist = str(state.get("artist") or artist or "")
+                position = max(0, int(float(state.get("position") or position)))
+                if was_playing:
+                    asyncio.run(self.glagol.control(device, "pause"))
+                    paused_for_transfer = True
+                    paused_state = asyncio.run(self.glagol.read_state(device))
+                    if paused_state:
+                        position = max(0, int(float(paused_state.get("position") or position)))
+                        track_id = str(paused_state.get("track_id") or paused_state.get("trackId") or track_id)
+                        title = str(paused_state.get("title") or title)
+                        artist = str(paused_state.get("artist") or artist)
+            else:
+                asyncio.run(self.glagol.control(device, "pause"))
+                paused_for_transfer = True
             result = resolve_track_stream(self.x_token, track_id, title, artist)
-            result["device_key"] = device_key
-            result["ok"] = True
-        except MusicLibraryError as error:
-            result = {"ok": False, "error": str(error)}
+            result.update({"device_key": device_key, "ok": True, "start_position": position, "resume_playing": was_playing})
         except Exception as error:
-            logger.info("Не удалось подготовить локальный аудиопоток: %s", type(error).__name__)
-            result = {"ok": False, "error": "Не удалось запустить музыку на компьютере."}
+            logger.info("Desktop stream handoff failed (%s): %s", type(error).__name__, str(error)[:200])
+            if paused_for_transfer and was_playing and device:
+                try: asyncio.run(self.glagol.control(device, "play"))
+                except Exception: logger.warning("Не удалось восстановить станцию после ошибки передачи звука.")
+            message = str(error) if isinstance(error, MusicLibraryError) else "Не удалось запустить музыку на компьютере."
+            result = {"ok": False, "error": message}
         self.pcStreamReady.emit(json.dumps(result, ensure_ascii=False))
 
     @Slot(str)
     def _apply_pc_stream(self, raw):
-        try:
-            result = json.loads(raw)
-        except Exception:
-            return
+        try: result = json.loads(raw)
+        except Exception: return
         if not result.get("ok"):
             self.pcPlaybackChanged.emit(json.dumps({"error": result.get("error", "Не удалось запустить воспроизведение.")}, ensure_ascii=False))
             return
-        self._pc_station_key = str(result.get("device_key") or "")
+        self._pc_replacing_stream = bool(result.get("preserve_mode") or self._pc_mode)
+        self._pc_station_key = str(result.get("device_key") or self._pc_station_key or "")
         self._pc_track = {key: result.get(key, "") for key in ("title", "artist", "album", "trackId")}
         self._pc_duration_ms = 0
+        self._pc_pending_position_ms = max(0, int(float(result.get("start_position") or 0) * 1000))
+        self._pc_pending_playing = bool(result.get("resume_playing", True))
+        self._pc_mode = True
         self._pc_player.setSource(QUrl(result["url"]))
-        self._pc_player.play()
         self.pcPlaybackChanged.emit(json.dumps({"mode": "starting", **self._pc_track}, ensure_ascii=False))
 
     def _on_pc_error(self, error, error_string):
         logger.info("Desktop audio playback error (%s): %s", error, str(error_string)[:240])
-        self.pcPlaybackChanged.emit(json.dumps({
-            "error": "Не удалось воспроизвести аудио на выбранном устройстве. Проверь устройство вывода и попробуй ещё раз."
-        }, ensure_ascii=False))
+        self.pcPlaybackChanged.emit(json.dumps({"error": "Не удалось воспроизвести аудио на выбранном устройстве. Проверь устройство вывода и попробуй ещё раз."}, ensure_ascii=False))
 
     def _on_pc_position(self, position):
-        if self._pc_mode:
-            self._emit_pc_state()
+        if self._pc_mode: self._emit_pc_state()
 
     def _on_pc_duration(self, duration):
         self._pc_duration_ms = max(0, int(duration))
-        if self._pc_mode:
-            self._emit_pc_state()
+        if self._pc_mode and self._pc_pending_position_ms is not None and self._pc_duration_ms > 0:
+            target = min(self._pc_pending_position_ms, max(0, self._pc_duration_ms - 1000))
+            self._pc_pending_position_ms = None
+            self._pc_player.setPosition(target)
+            if self._pc_pending_playing: self._pc_player.play()
+            else: self._emit_pc_state()
+        elif self._pc_mode: self._emit_pc_state()
 
     def _emit_pc_state(self):
         track = getattr(self, "_pc_track", {})
         self.pcPlaybackChanged.emit(json.dumps({
-            "mode": "pc",
-            "playing": self._pc_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState,
-            "position": max(0, self._pc_player.position()) // 1000,
-            "duration": self._pc_duration_ms // 1000,
-            **track,
+            "mode": "pc", "playing": self._pc_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState,
+            "position": max(0, self._pc_player.position()) // 1000, "duration": self._pc_duration_ms // 1000, **track,
         }, ensure_ascii=False))
 
     def _pc_skip_worker(self, action):
         device = self._device(self._pc_station_key)
-        if not device:
-            self.pcPlaybackChanged.emit(json.dumps({"error": "Станция, с которой началось воспроизведение, не найдена."}, ensure_ascii=False))
-            return
+        was_playing = self._pc_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState
+        old_id = str(getattr(self, "_pc_track", {}).get("trackId") or "").split(":", 1)[0]
         try:
-            state = asyncio.run(self.glagol.control(device, action))
-            if not state:
+            if not device: raise MusicLibraryError("Станция, с которой началось воспроизведение, не найдена.")
+            state = asyncio.run(self.glagol.control(device, action)) or asyncio.run(self.glagol.read_state(device))
+            for _ in range(5):
+                new_id = str((state or {}).get("track_id") or (state or {}).get("trackId") or "").split(":", 1)[0]
+                if state and new_id and new_id != old_id: break
+                time.sleep(.25)
                 state = asyncio.run(self.glagol.read_state(device))
-            if not state:
-                raise MusicLibraryError("Не удалось получить следующий трек от станции.")
+            if not state: raise MusicLibraryError("Не удалось получить новый трек от станции.")
             track_id = str(state.get("track_id") or state.get("trackId") or "")
-            title = str(state.get("title") or "")
-            artist = str(state.get("artist") or "")
-            if not track_id or not title:
-                raise MusicLibraryError("Станция не передала данные следующего трека.")
+            title, artist = str(state.get("title") or ""), str(state.get("artist") or "")
+            if not track_id or not title: raise MusicLibraryError("Станция не передала данные нового трека.")
+            asyncio.run(self.glagol.control(device, "pause"))
+            paused = asyncio.run(self.glagol.read_state(device))
+            if paused:
+                track_id = str(paused.get("track_id") or paused.get("trackId") or track_id)
+                title, artist = str(paused.get("title") or title), str(paused.get("artist") or artist)
+                position = max(0, int(float(paused.get("position") or 0)))
+            else: position = 0
             result = resolve_track_stream(self.x_token, track_id, title, artist)
-            result.update({"ok": True, "device_key": self._pc_station_key, "preserve_mode": True})
+            result.update({"ok": True, "device_key": self._pc_station_key, "preserve_mode": True, "start_position": position, "resume_playing": was_playing})
             self.pcStreamReady.emit(json.dumps(result, ensure_ascii=False))
         except Exception as error:
             logger.info("PC track skip failed (%s): %s", type(error).__name__, str(error)[:200])
-            self.pcPlaybackChanged.emit(json.dumps({
-                "error": "Не удалось переключить трек. Проверь очередь на станции и попробуй ещё раз."
-            }, ensure_ascii=False))
+            self.pcPlaybackChanged.emit(json.dumps({"error": "Не удалось переключить трек. Проверь очередь на станции и попробуй ещё раз."}, ensure_ascii=False))
+        finally: self._pc_transport_busy = False
 
     def _on_pc_playback_state(self, state):
         if state == QMediaPlayer.PlaybackState.PlayingState:
-            first_start = not self._pc_mode
+            self._pc_replacing_stream = False
             self._pc_mode = True
-            self.pcPlaybackChanged.emit(json.dumps({"mode": "pc", "playing": True, **getattr(self, "_pc_track", {})}, ensure_ascii=False))
-            if first_start and self._pc_station_key:
-                device = self._device(self._pc_station_key)
-                if device:
-                    threading.Thread(target=self._pause_station_for_pc, args=(device,), daemon=True).start()
+            self._emit_pc_state()
         elif state == QMediaPlayer.PlaybackState.PausedState and self._pc_mode:
-            self.pcPlaybackChanged.emit(json.dumps({"mode": "pc", "playing": False, **getattr(self, "_pc_track", {})}, ensure_ascii=False))
-        elif state == QMediaPlayer.PlaybackState.StoppedState and self._pc_mode:
+            self._pc_replacing_stream = False
+            self._emit_pc_state()
+        elif state == QMediaPlayer.PlaybackState.StoppedState and self._pc_mode and not self._pc_replacing_stream:
             self._pc_mode = False
             self.pcPlaybackChanged.emit(json.dumps({"mode": "station"}, ensure_ascii=False))
-
-    def _pause_station_for_pc(self, device):
-        try:
-            asyncio.run(self.glagol.control(device, "pause"))
-        except Exception as error:
-            logger.info("Не удалось поставить станцию на паузу после запуска ПК-плеера: %s", type(error).__name__)
 
     @Slot(str)
     def pcPlayback(self, action):
         if action == "toggle":
             action = "pause" if self._pc_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState else "play"
-        if action == "pause":
-            self._pc_player.pause()
-        elif action == "play":
-            self._pc_player.play()
-        else:
-            self.pcPlaybackChanged.emit(json.dumps({"error": "Переключение треков в локальном режиме пока недоступно."}, ensure_ascii=False))
+        if action in {"next", "previous"}:
+            if self._pc_transport_busy or self._pc_return_busy: return
+            self._pc_transport_busy = True
+            threading.Thread(target=self._pc_skip_worker, args=(action,), daemon=True).start()
+        elif action == "pause": self._pc_player.pause()
+        elif action == "play": self._pc_player.play()
+        else: self.pcPlaybackChanged.emit(json.dumps({"error": "Неизвестная команда локального плеера."}, ensure_ascii=False))
 
     @Slot(int)
     def setPcVolume(self, value):
@@ -953,12 +979,41 @@ class Backend(QObject):
 
     @Slot()
     def switchToStation(self):
-        device_key = self._pc_station_key
-        self._pc_player.stop()
+        if not self._pc_mode or self._pc_return_busy: return
+        self._pc_return_busy = True
+        position = max(0, self._pc_player.position()) // 1000
+        playing = self._pc_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState
+        threading.Thread(target=self._pc_return_worker, args=(self._pc_station_key, position, playing), daemon=True).start()
+
+    def _pc_return_worker(self, device_key, position, playing):
+        try:
+            device = self._device(device_key)
+            if not device: raise MusicLibraryError("Станция, на которую нужно вернуть звук, не найдена.")
+            asyncio.run(self.glagol.control(device, "seek", position))
+            asyncio.run(self.glagol.control(device, "pause"))
+            self.pcReturnReady.emit(json.dumps({"ok": True, "device_key": device_key, "playing": bool(playing)}, ensure_ascii=False))
+        except Exception as error:
+            logger.info("Station return failed (%s)", type(error).__name__)
+            self.pcReturnReady.emit(json.dumps({"ok": False, "error": "Не удалось синхронизировать позицию со станцией. Воспроизведение в наушниках продолжено."}, ensure_ascii=False))
+
+    @Slot(str)
+    def _apply_pc_return(self, raw):
+        try: result = json.loads(raw)
+        except Exception:
+            self._pc_return_busy = False
+            return
+        self._pc_return_busy = False
+        if not result.get("ok"):
+            self.pcPlaybackChanged.emit(json.dumps({"error": result.get("error", "Не удалось вернуть звук на станцию.")}, ensure_ascii=False))
+            return
         self._pc_mode = False
+        self._pc_replacing_stream = False
+        self._pc_pending_position_ms = None
+        self._pc_player.stop()
         self.pcPlaybackChanged.emit(json.dumps({"mode": "station"}, ensure_ascii=False))
-        if device_key:
-            self._start_transport(device_key, "play")
+        if result.get("playing"):
+            device = self._device(str(result.get("device_key") or ""))
+            if device: threading.Thread(target=lambda: asyncio.run(self.glagol.control(device, "play")), daemon=True).start()
 
     @Slot(str, str)
     def playback(self, device_key, action):
