@@ -6,6 +6,10 @@ on:
   push:
     branches: [main, "fix/**", "feature/**"]
 
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
