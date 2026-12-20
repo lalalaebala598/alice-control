@@ -128,6 +128,11 @@
               <div class="progress-track"><div class="progress-fill" id="progressFill"></div><input id="overviewSeek" class="seek-range" type="range" min="0" max="100" value="0" step="1" aria-label="Позиция воспроизведения" hidden></div>
             </div>
 
+            <div class="overview-feedback-pill" aria-label="Оценка текущего трека">
+              <span class="overview-feedback-label">ТВОЯ ОЦЕНКА</span>
+              <button class="feedback-button like-feedback" id="overviewLikeButton" type="button" aria-label="Нравится" aria-pressed="false" disabled>♡</button>
+              <button class="feedback-button dislike-feedback" id="overviewDislikeButton" type="button" aria-label="Не нравится" aria-pressed="false" disabled>♧</button>
+            </div>
             <div class="transport-row">
               <button class="icon-button transport" data-playback="previous" aria-label="Предыдущий трек"><svg><use href="#i-prev"/></svg></button>
               <button class="button primary play-button" id="playPause"><svg><use href="#i-play"/></svg><span>Включить музыку</span></button>
