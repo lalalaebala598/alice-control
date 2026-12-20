@@ -623,3 +623,9 @@ html.animations-off .stage-fx-canvas { opacity:.35; }
 @media(prefers-reduced-motion:reduce){.equalizer-bars i{transition:none!important}}
 
 body.mini-player-open .main-content{padding-bottom:150px}
+
+.library-card{width:100%;font:inherit;text-align:left;cursor:pointer;transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease}
+.library-card:hover:not(:disabled){transform:translateY(-2px);border-color:rgba(193,139,234,.42);background:rgba(174,123,220,.075);box-shadow:0 10px 24px rgba(0,0,0,.14)}
+.library-card:active:not(:disabled){transform:scale(.985)}
+.library-card:disabled{opacity:.62;cursor:progress}
+.library-card.is-playing-request{border-color:rgba(193,139,234,.58);background:rgba(174,123,220,.1)}
