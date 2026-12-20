@@ -1,4 +1,4 @@
-name: Build and publish Alice Control Beta 24 (DOM regression fix)
+name: Build and publish Alice Control Beta 24 (DOM regression fix, prep script added)
 
 on:
   workflow_dispatch:
