@@ -175,7 +175,13 @@ el("autoStartToggle").addEventListener("click", () => {
 
 function go(page) {
   if (!pageNames[page]) return;
-  document.querySelectorAll(".page").forEach((section) => section.classList.toggle("active", section.id === `page-${page}`));
+  const target = el(`page-${page}`);
+  if (!target || target.classList.contains("active")) return;
+  document.querySelectorAll(".page").forEach((section) => section.classList.remove("active"));
+  target.classList.remove("page-arriving");
+  void target.offsetWidth;
+  target.classList.add("active", "page-arriving");
+  window.setTimeout(() => target.classList.remove("page-arriving"), 420);
   document.querySelectorAll(".nav-item[data-page]").forEach((button) => {
     const active = button.dataset.page === page;
     button.classList.toggle("active", active);
@@ -199,9 +205,13 @@ function setNetworkStatus(message, online = null) {
 function scan() {
   if (!backend) return;
   const controls = [el("scanButton"), el("scanAgain"), el("settingsScan")];
-  controls.forEach((button) => button.classList.add("scan-button", "is-loading"));
+  controls.forEach((button) => {
+    button.classList.add("scan-button", "is-loading");
+    window.clearTimeout(button._scanAnimationTimer);
+    button._scanAnimationTimer = window.setTimeout(() => button.classList.remove("is-loading"), 560);
+  });
   window.clearTimeout(scanTimer);
-  scanTimer = window.setTimeout(() => controls.forEach((button) => button.classList.remove("is-loading")), 8000);
+  scanTimer = 0;
   backend.scan();
 }
 
@@ -221,6 +231,7 @@ el("updateCheckButton").addEventListener("click", () => {
 const refreshButtons = ["refreshButton", "musicRefresh", "updateCheckButton"].map(el).filter(Boolean);
 function animateRefresh(button) {
   if (!button) return;
+  button.classList.add("refresh-animated");
   button.classList.remove("is-refreshing");
   void button.offsetWidth;
   button.classList.add("is-refreshing");
