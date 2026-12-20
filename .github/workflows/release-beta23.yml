@@ -1,4 +1,4 @@
-name: Build and publish Alice Control Beta 25 (DOM regression fix, prep script added)
+name: Build and publish Alice Control Beta 26 (DOM regression fix, prep script added)
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/release-beta23.yml"
-      - "tools/prepare_beta25.py"
+      - "tools/prepare_beta26.py"
       - "alice_control/**"
       - "ui/**"
       - "installer/**"
@@ -32,12 +32,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Prepare Beta 25
+      - name: Prepare Beta 26
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           $PSNativeCommandUseErrorActionPreference = $true
-          python tools/prepare_beta25.py
+          python tools/prepare_beta26.py
       - name: Run complete tests (fail fast)
         shell: pwsh
         run: |
@@ -78,20 +78,20 @@ jobs:
       - name: Publish GitHub prerelease
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.9.0-beta.25
+          tag_name: v0.9.0-beta.26
           target_commitish: main
-          name: Alice Control 0.9.0 Beta 25
+          name: Alice Control 0.9.0 Beta 26
           body: |
-            ## Alice Control 0.9.0 Beta 25
+            ## Alice Control 0.9.0 Beta 26
 
-            - Improves pause and resume reliability with state confirmation and a voice-command fallback when the native transport command is not applied.
+            - Makes pause and resume controls respond immediately after the station command is sent, with state refresh running in the background.
             - Removes persistent local-network discovery status and redundant last-updated timestamp from the interface.
             - Corrects navigation breadcrumbs to match Overview, My Stations, Music, Alice and Settings.
             - Removes protocol information from Settings and hides QR login until login is explicitly started; QR disappears after successful account connection.
             - Fixes 3D model pointer interaction so a click does not rotate the model; rotation begins only after an intentional drag.
-            - Redraws the settings gear and refresh arrows with consistent geometry.
-            - Adds a smooth, continuous refresh animation that stays active while requests are running.
-            - Shows a compact Beta 25 label in the sidebar without the internal 0.9.0 version string.
+            - Redraws settings and refresh icons with clean, consistent geometry.
+            - Refresh icons animate once after a click and never spin indefinitely.
+            - Shows a compact Beta 26 label in the sidebar without the internal 0.9.0 version string.
             - Verifies pause and resume against fresh station state and retries through the voice-command channel when needed.
           prerelease: true
           files: |
