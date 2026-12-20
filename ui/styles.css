@@ -621,3 +621,5 @@ html.animations-off .stage-fx-canvas { opacity:.35; }
 .volume-block .equalizer-volume{margin-top:5px}
 .music-volume-block .equalizer-volume{margin-top:6px}
 @media(prefers-reduced-motion:reduce){.equalizer-bars i{transition:none!important}}
+
+body.mini-player-open .main-content{padding-bottom:150px}
