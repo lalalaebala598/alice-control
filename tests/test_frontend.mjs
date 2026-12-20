@@ -182,10 +182,13 @@ test("3D model only rotates after a deliberate pointer drag", () => {
   assert.match(input, /lostpointercapture/);
 });
 
-test("playback has a bounded recovery path when a station does not acknowledge pause or play", () => {
-  assert.match(app, /}, 5200\);/);
+test("playback controls update immediately and refresh animation is click-only", () => {
+  assert.match(app, /const icon = playing === true \? "#i-pause" : "#i-play"/);
+  assert.doesNotMatch(app, /playbackPending;\s*$/m);
+  assert.match(app, /setTimeout\(refresh, completedAction === "seek" \? 250 : 450\)/);
+  assert.match(app, /setTimeout\(\(\) => button\.classList\.remove\("is-refreshing"\), 620\)/);
+  assert.doesNotMatch(app, /refreshAnimationTimer = window\.setTimeout\(\(\) => setRefreshBusy/);
   const backend = fs.readFileSync(path.join(root, 'alice_control', 'glagol.py'), 'utf8');
-  assert.match(backend, /expected_playing = True if action == "play" else False if action == "pause" else None/);
-  assert.match(backend, /Поставь музыку на паузу/);
-  assert.match(backend, /Продолжи воспроизведение/);
+  assert.match(backend, /if action in \{"play", "pause"\}:\s+return None/);
+  assert.doesNotMatch(backend, /deadline = time\.monotonic\(\) \+ 2\.2/);
 });
