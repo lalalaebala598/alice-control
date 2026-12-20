@@ -674,6 +674,7 @@ function renderStateObject(state) {
   }
   updateVolumeControls();
   renderTrackFeedback();
+  updateMiniPlayerVisibility(document.querySelector(".page.active")?.id?.replace("page-", "") || "overview");
 }
 
 function libraryItemCover(item) { return String(item.cover || "").replace(/^http:\/\//i, "https://"); }
