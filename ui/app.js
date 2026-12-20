@@ -2301,8 +2301,14 @@ function renderFrame(now) {
     gl.uniformMatrix4fv(locations.mvp,false,mvp); gl.uniformMatrix4fv(locations.model,false,model);
     gl.uniform3fv(locations.tint,renderer.tint);
     if (!ambientRendererTarget || now-ambientRendererReadAt>500) {
-      const ambientHex=getComputedStyle(document.documentElement).getPropertyValue("--ambient-a").trim();
-      ambientRendererTarget=hexRgb(/^#[\da-f]{6}$/i.test(ambientHex)?ambientHex:"#806b98");
+      const rootStyle=getComputedStyle(document.documentElement);
+      const colorA=rootStyle.getPropertyValue("--ambient-a").trim();
+      const colorB=rootStyle.getPropertyValue("--ambient-b").trim();
+      const colorC=rootStyle.getPropertyValue("--ambient-c").trim();
+      const rgbA=hexRgb(/^#[\da-f]{6}$/i.test(colorA)?colorA:"#806b98");
+      const rgbB=hexRgb(/^#[\da-f]{6}$/i.test(colorB)?colorB:"#51465f");
+      const rgbC=hexRgb(/^#[\da-f]{6}$/i.test(colorC)?colorC:"#9a86aa");
+      ambientRendererTarget=rgbA.map((value,index)=>Math.min(1,value*.58+rgbB[index]*.24+rgbC[index]*.18));
       ambientRendererReadAt=now;
     }
     const ambientTarget=ambientRendererTarget;
@@ -2310,7 +2316,7 @@ function renderFrame(now) {
     renderer.ambientTint=renderer.ambientTint.map((value,index)=>value+(ambientTarget[index]-value)*ambientBlend);
     renderer.ambientUpdatedAt=now;
     gl.uniform3fv(locations.ambientTint,renderer.ambientTint);
-    gl.uniform1f(locations.ambientStrength,renderer.mode===0?0.55:0.68);
+    gl.uniform1f(locations.ambientStrength,renderer.mode===0?0.76:0.84);
     gl.uniform1f(locations.time,motionReduced?0:elapsed); gl.uniform1f(locations.mode,renderer.mode);
     const materialSurface={fabric:1,plastic:2,panel:3,display:4,light:5,pixel:5,lens:6,imported:7};
     const digits = [
