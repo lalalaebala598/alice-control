@@ -898,7 +898,7 @@ function showCover(dataUrl, options = {}) {
     } else {
       document.documentElement.style.removeProperty("--cover-accent");
     }
-    for (const imageId of ["cover", "musicCover", "miniPlayerCover"]) {
+    for (const imageId of ["cover", "musicCover"]) {
       const image = el(imageId);
       const frame = image.closest(".cover-art");
       const placeholder = frame.querySelector(".cover-placeholder");
@@ -916,6 +916,14 @@ function showCover(dataUrl, options = {}) {
       image.removeAttribute("src");
       delete image.dataset.coverData;
       frame.classList.remove("has-image");
+    }
+    const miniCover = el("miniPlayerCover");
+    if (miniCover) {
+      miniCover.onload = null;
+      miniCover.onerror = null;
+      miniCover.removeAttribute("src");
+      delete miniCover.dataset.coverData;
+      miniCover.classList.remove("is-loaded");
     }
     return true;
   }
@@ -993,6 +1001,20 @@ function showCover(dataUrl, options = {}) {
     image.onerror = () => markImageFailed(frame, imageId);
     image.dataset.coverData = dataUrl;
     image.src = dataUrl;
+  }
+  const miniCover = el("miniPlayerCover");
+  if (miniCover) {
+    miniCover.onload = () => {
+      if (renderId !== coverRenderSequence || trackKey !== trackSignature(currentState)) return;
+      if (miniCover.naturalWidth > 0) miniCover.classList.add("is-loaded");
+    };
+    miniCover.onerror = () => {
+      if (renderId !== coverRenderSequence || trackKey !== trackSignature(currentState)) return;
+      miniCover.removeAttribute("src");
+      miniCover.classList.remove("is-loaded");
+    };
+    miniCover.dataset.coverData = dataUrl;
+    miniCover.src = dataUrl;
   }
   return true;
 }
