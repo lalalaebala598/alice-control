@@ -2038,8 +2038,8 @@ function renderFrame(now) {
     const elapsed=(now-renderer.start)/1000;
     const motionReduced = appPreferences.animations !== true || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Slowly turn the station at rest; dragging always takes over immediately.
-    const idleSway = 0;
-    const idleTurn = 0;
+    const idleSway = motionReduced ? 0 : Math.sin(elapsed * 0.42) * 0.035;
+    const idleTurn = motionReduced ? 0 : elapsed * 0.18;
     const bob = motionReduced ? 0 : renderer.mode===2 ? Math.sin(elapsed*3.1)*0.035 : renderer.mode===3 ? Math.sin(elapsed*2.2)*0.026 : 0;
     const rotation=matMultiply(matRotationY(renderer.angle + idleTurn + idleSway),matRotationX(renderer.tilt));
     const center = renderer.modelCenter || [0,0,0];
