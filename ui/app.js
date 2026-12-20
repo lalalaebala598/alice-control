@@ -291,7 +291,7 @@ function renderUpdateCheck(raw) {
   try { result = JSON.parse(raw); } catch { result = { available: false, error: "Не удалось прочитать ответ GitHub." }; }
   el("updateCheckButton").disabled = false;
   el("updateCheckButton").querySelector("span").textContent = "Проверить обновления";
-  const currentVersion = result.currentVersion || "1.6.2";
+  const currentVersion = result.currentVersion || "1.6.3";
   if (!result.available) {
     availableUpdate = null;
     downloadedInstaller = "";
@@ -1800,7 +1800,7 @@ function initializeBackend() {
     backend.controlError.connect(handleError);
     backend.deviceError.connect(handleDeviceError);
     backend.getCatalog(fillCatalog);
-    backend.appVersion((version) => { const label = String(version || "1.6.2").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
+    backend.appVersion((version) => { const label = String(version || "1.6.3").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
     backend.authState();
     loadPreferences();
     backend.checkForUpdates(false);
@@ -2270,7 +2270,7 @@ function setupModelInput(canvas, scene) {
   canvas.addEventListener("wheel", (event) => { event.preventDefault(); scene.zoom = Math.max(2.5, Math.min(5.5, scene.zoom + event.deltaY * 0.003)); }, { passive: false });
 }
 
-function initStageFx() { /* Replaced by a lightweight CSS stage glow in 1.6.2. */ }
+function initStageFx() { /* Replaced by a lightweight CSS stage glow in 1.6.3. */ }
 
 function renderFrame(now) {
   if (!renderer || !renderer.meshes.length || !renderer.visible || document.hidden || renderer.resizing) {
