@@ -410,6 +410,7 @@ test("1.6.5 smoothly interpolates artwork colors and allows hiding/restoring the
 });
 
 test("1.6.6 uses consistent SVG rating icons and a floating multi-heart like animation", () => {
+  const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
   assert.match(html, /id="overviewLikeButton"[^>]*>\s*<svg[^>]*viewBox="0 0 24 24"/s);
   assert.match(html, /id="overviewDislikeButton"[^>]*>\s*<svg[^>]*viewBox="0 0 24 24"/s);
   assert.match(html, /id="trackLikeButton"[^>]*>\s*<svg/s);
