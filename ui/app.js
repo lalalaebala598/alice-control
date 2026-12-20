@@ -695,15 +695,32 @@ function renderLibraryTab() {
   const items = musicLibrary[activeLibraryTab] || []; grid.replaceChildren();
   if (!items.length) { const empty = document.createElement("div"); empty.className = "empty-state"; empty.textContent = "В этом разделе пока ничего нет."; grid.append(empty); return; }
   for (const item of items) {
-    const card = document.createElement("article"); card.className = "library-card";
+    const card = document.createElement("button"); card.type = "button"; card.className = "library-card"; card.setAttribute("aria-label", "Воспроизвести " + (item.title || (item.kind === "album" ? "альбом" : "трек")));
     const image = document.createElement("div"); image.className = "library-cover";
     if (libraryItemCover(item)) { const img = document.createElement("img"); img.loading = "lazy"; img.alt = ""; img.src = libraryItemCover(item); img.onerror = () => { img.remove(); image.classList.add("no-cover"); }; image.append(img); } else image.classList.add("no-cover");
     const copy = document.createElement("div"); copy.className = "library-card-copy";
     const title = document.createElement("strong"); title.textContent = item.title || "Без названия";
     const subtitle = document.createElement("small"); subtitle.textContent = item.artist || (item.trackCount ? `${item.trackCount} треков` : item.kind === "playlist" ? "Плейлист" : item.kind === "album" ? "Альбом" : "");
-    copy.append(title, subtitle); card.append(image, copy); grid.append(card);
+    copy.append(title, subtitle); card.append(image, copy);
+    card.addEventListener("click", () => {
+      if (!backend || !selected || card.disabled) return;
+      card.disabled = true; card.classList.add("is-playing-request");
+      backend.playLibraryItem(selected, item.kind, String(item.id || ""), String(item.title || ""), String(item.artist || ""));
+    });
+    grid.append(card);
   }
 }
+function renderLibraryPlaybackResult(raw) {
+  let result; try { result = JSON.parse(raw); } catch { result = { ok: false, error: "Не удалось прочитать ответ станции." }; }
+  document.querySelectorAll(".library-card.is-playing-request").forEach((card) => {
+    card.disabled = false;
+    card.classList.remove("is-playing-request");
+  });
+  if (!result.ok) { toast(result.error || "Станция не подтвердила запуск."); return; }
+  toast(result.kind === "album" ? "Запущен альбом «" + result.title + "»." : "Запущен трек «" + result.title + "».");
+  window.setTimeout(refresh, 900);
+}
+
 function renderTrackFeedback() {
   const like = el("trackLikeButton"), dislike = el("trackDislikeButton"); if (!like || !dislike) return;
   const state = currentState || {}, trackId = String(state.track_id || "");
@@ -1668,6 +1685,7 @@ function initializeBackend() {
     backend.updateDownloadFinished.connect(renderUpdateDownload);
     backend.musicLibraryUpdated.connect(renderMusicLibrary);
     backend.musicActionFinished.connect(renderTrackFeedbackResult);
+    backend.libraryPlaybackFinished.connect(renderLibraryPlaybackResult);
     backend.profileSaved.connect((raw) => {
       let profile;
       try { profile = JSON.parse(raw); } catch { profile = null; }
