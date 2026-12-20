@@ -49,6 +49,9 @@ let discoveryTimer = 0;
 let scanTimer = 0;
 let recognition = null;
 let renderer = null;
+let ambientRendererTarget = null;
+let ambientRendererReadAt = 0;
+
 let renderLoopActive = false;
 let modelLoadSequence = 0;
 let timerQuestionPending = false;
@@ -288,7 +291,7 @@ function renderUpdateCheck(raw) {
   try { result = JSON.parse(raw); } catch { result = { available: false, error: "Не удалось прочитать ответ GitHub." }; }
   el("updateCheckButton").disabled = false;
   el("updateCheckButton").querySelector("span").textContent = "Проверить обновления";
-  const currentVersion = result.currentVersion || "1.6.1";
+  const currentVersion = result.currentVersion || "1.6.2";
   if (!result.available) {
     availableUpdate = null;
     downloadedInstaller = "";
@@ -1797,7 +1800,7 @@ function initializeBackend() {
     backend.controlError.connect(handleError);
     backend.deviceError.connect(handleDeviceError);
     backend.getCatalog(fillCatalog);
-    backend.appVersion((version) => { const label = String(version || "1.6.1").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
+    backend.appVersion((version) => { const label = String(version || "1.6.2").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
     backend.authState();
     loadPreferences();
     backend.checkForUpdates(false);
@@ -1869,8 +1872,15 @@ function createRenderer(canvas) {
     uniform sampler2D uMap; uniform float uHasMap; uniform float uAlphaMode; uniform float uTintStrength;
     varying vec3 vNormal; varying vec2 vUv; varying vec3 vView;
     void main(){
-      vec3 n=normalize(vNormal); vec3 light=normalize(vec3(-0.45,0.82,0.65));
-      float diffuse=max(dot(n,light),0.0); float rim=pow(1.0-max(dot(n,normalize(vec3(0.0,0.0,1.7)-vView)),0.0),2.1);
+      vec3 n=normalize(vNormal);
+      vec3 viewDir=normalize(vec3(0.0,0.42,3.65)-vView);
+      vec3 keyLight=normalize(vec3(-0.48,0.82,0.62));
+      vec3 fillLight=normalize(vec3(0.72,0.24,0.58));
+      vec3 edgeLight=normalize(vec3(0.18,0.22,-0.96));
+      float diffuse=max(dot(n,keyLight),0.0);
+      float fill=max(dot(n,fillLight),0.0);
+      float edge=max(dot(n,edgeLight),0.0);
+      float rim=pow(1.0-max(dot(n,viewDir),0.0),2.6);
       vec3 base=uColor.rgb;
       vec4 texel=mix(vec4(1.0),texture2D(uMap,vUv),uHasMap);
       base*=texel.rgb;
@@ -1883,9 +1893,12 @@ function createRenderer(canvas) {
         // a checker pattern on small displays instead of reading as fabric.
         base*=0.985+0.012*warp*weft+0.004*grain;
       }
-      float spec=pow(max(dot(reflect(-light,n),normalize(vec3(0.0,0.0,1.5)-vView)),0.0),uSurface<1.5?10.0:34.0);
-      float fill=max(dot(n,normalize(vec3(0.58,0.28,0.76))),0.0);
-      vec3 color=base*(0.48+0.48*diffuse+0.08*fill)+vec3(0.12,0.10,0.16)*rim*0.16+vec3(spec*0.10);
+      float spec=pow(max(dot(reflect(-keyLight,n),viewDir),0.0),uSurface<1.5?13.0:42.0);
+      float broadSpec=pow(max(dot(reflect(-fillLight,n),viewDir),0.0),7.0);
+      vec3 color=base*(0.36+0.58*diffuse+0.13*fill+0.035*edge)
+        +vec3(0.72,0.66,0.82)*spec*(uSurface<1.5?0.035:0.11)
+        +vec3(0.36,0.28,0.48)*broadSpec*0.035
+        +uAmbientTint*rim*0.075;
       float ambientBounce=(0.10+0.22*diffuse+0.18*rim)*uAmbientStrength;
       color+=uAmbientTint*base*ambientBounce;
       if(uSurface>3.5 && uSurface<5.5){
@@ -1939,7 +1952,7 @@ function createRenderer(canvas) {
     result.resizing = true;
     resizeTimer = window.setTimeout(() => {
       if (!canvas.isConnected || !result.gl || result.gl.isContextLost()) return;
-      const pixelRatioLimit = appPreferences.graphics === "economy" ? 0.75 : appPreferences.graphics === "high" ? 1.4 : 1.0;
+      const pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65 : appPreferences.graphics === "high" ? 1.15 : 0.85;
       const ratio = Math.min(window.devicePixelRatio || 1, pixelRatioLimit);
       const width = Math.max(1, Math.floor(canvas.clientWidth * ratio));
       const height = Math.max(1, Math.floor(canvas.clientHeight * ratio));
@@ -2257,83 +2270,7 @@ function setupModelInput(canvas, scene) {
   canvas.addEventListener("wheel", (event) => { event.preventDefault(); scene.zoom = Math.max(2.5, Math.min(5.5, scene.zoom + event.deltaY * 0.003)); }, { passive: false });
 }
 
-function initStageFx() {
-  const canvas = el("stageFxCanvas");
-  const stage = el("speakerStage");
-  if (!canvas || !stage || typeof canvas.getContext !== "function") return;
-  const context = canvas.getContext("2d", { alpha: true });
-  if (!context) return;
-  const ribbons = Array.from({ length: 5 }, (_, i) => ({ phase: i * 1.19, speed: 0.13 + i * 0.019, width: 15 + i * 5, amplitude: 0.055 + i * 0.009, offset: (i - 2) * 0.095 }));
-  const motes = Array.from({ length: 34 }, (_, i) => ({ phase: i * 2.399, orbit: 0.19 + ((i * 29) % 62) / 100, size: 0.7 + (i % 4) * 0.42, speed: 0.11 + (i % 7) * 0.018 }));
-  let width = 1, height = 1, frame = 0, lastPaint = 0, energy = 0.12, visible = true;
-  let accent = [155, 105, 205];
-  const resize = () => {
-    const rect = stage.getBoundingClientRect();
-    const ratio = Math.min(window.devicePixelRatio || 1, appPreferences.graphics === "high" ? 1.5 : 1.15);
-    width = Math.max(1, Math.round(rect.width)); height = Math.max(1, Math.round(rect.height));
-    canvas.width = Math.max(1, Math.round(width * ratio)); canvas.height = Math.max(1, Math.round(height * ratio));
-    canvas.style.width = width + "px"; canvas.style.height = height + "px"; context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  };
-  const observer = typeof ResizeObserver === "function" ? new ResizeObserver(resize) : null;
-  observer?.observe(stage); window.addEventListener("resize", resize, { passive: true }); resize();
-  const readAccent = () => {
-    const value = getComputedStyle(document.documentElement).getPropertyValue("--cover-accent").trim();
-    const match = value.match(/rgba?\(\s*(\d+)\s*[, ]\s*(\d+)\s*[, ]\s*(\d+)/i);
-    if (match) return [Number(match[1]), Number(match[2]), Number(match[3])];
-    const hex = value.match(/^#([\da-f]{6})$/i);
-    if (hex) return [parseInt(hex[1].slice(0,2),16),parseInt(hex[1].slice(2,4),16),parseInt(hex[1].slice(4,6),16)];
-    return [155,105,205];
-  };
-  const paint = (now) => {
-    if (document.hidden || !visible || !canvas.isConnected) { frame = 0; return; }
-    const interval = appPreferences.graphics === "economy" ? 50 : 33;
-    if (now - lastPaint < interval) { frame = requestAnimationFrame(paint); return; }
-    const delta = lastPaint ? Math.min(0.08,(now-lastPaint)/1000) : 0.033; lastPaint = now;
-    const reduced = appPreferences.animations !== true || matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const target = stage.classList.contains("is-playing") && !reduced ? 1 : 0.12;
-    energy += (target-energy) * (1-Math.exp(-delta/(target>energy ? 0.72 : 1.35)));
-    const next = readAccent(); accent = accent.map((v,i)=>v+(next[i]-v)*Math.min(1,delta*1.7));
-    const red=Math.round(accent[0]), green=Math.round(accent[1]), blue=Math.round(accent[2]);
-    const time = reduced ? 0 : now/1000, cx=width*0.5, cy=height*0.54, scale=Math.min(width,height), active=energy;
-    context.clearRect(0,0,width,height); context.save(); context.globalCompositeOperation="screen";
-    for(let b=0;b<3;b++){
-      const drift=time*(0.12+b*0.035)+b*2.1, x=cx+Math.sin(drift)*width*(0.12+b*0.025), y=cy+Math.cos(drift*0.73)*height*0.12;
-      const radius=scale*(0.28+b*0.085+active*0.08), glow=context.createRadialGradient(x,y,0,x,y,radius);
-      glow.addColorStop(0,"rgba("+red+","+green+","+blue+","+(0.045+active*0.105)+")");
-      glow.addColorStop(0.48,"rgba("+red+","+green+","+blue+","+(0.022+active*0.045)+")"); glow.addColorStop(1,"rgba(0,0,0,0)");
-      context.fillStyle=glow; context.fillRect(0,0,width,height);
-    }
-    for(const ribbon of ribbons){
-      const phase=time*ribbon.speed+ribbon.phase, centerY=cy+Math.sin(phase*0.8)*height*0.055+ribbon.offset*height;
-      const amplitude=height*ribbon.amplitude*(0.7+active*0.9), points=[], steps=42;
-      for(let i=0;i<=steps;i++){ const u=i/steps, x=width*(u*1.22-0.11), envelope=Math.pow(Math.sin(Math.PI*u),0.72);
-        const wave=Math.sin(u*Math.PI*2.25+phase)*0.62+Math.sin(u*Math.PI*4.1-phase*0.68)*0.25+Math.cos(u*Math.PI*1.15+phase*0.42)*0.13;
-        points.push([x,centerY+wave*amplitude*envelope]);
-      }
-      const thickness=ribbon.width*(0.58+active*0.52), gradient=context.createLinearGradient(0,centerY-amplitude,width,centerY+amplitude);
-      gradient.addColorStop(0,"rgba("+red+","+green+","+blue+",0)");
-      gradient.addColorStop(0.34,"rgba("+red+","+green+","+blue+","+(0.018+active*0.055)+")");
-      gradient.addColorStop(0.68,"rgba("+Math.min(255,red+55)+","+Math.min(255,green+35)+","+Math.min(255,blue+65)+","+(0.025+active*0.085)+")");
-      gradient.addColorStop(1,"rgba("+red+","+green+","+blue+",0)");
-      context.beginPath(); points.forEach(([x,y],i)=>i?context.lineTo(x,y):context.moveTo(x,y));
-      for(let i=points.length-1;i>=0;i--){const [x,y]=points[i];context.lineTo(x,y+thickness*(0.7+0.3*Math.sin(i/steps*Math.PI)));}
-      context.closePath(); context.fillStyle=gradient; context.shadowBlur=22+active*22; context.shadowColor="rgba("+red+","+green+","+blue+",.28)"; context.fill();
-    }
-    context.shadowBlur=0;
-    for(const mote of motes){
-      const orbit=time*mote.speed+mote.phase, x=cx+Math.cos(orbit)*scale*mote.orbit*0.74, y=cy+Math.sin(orbit*0.73+mote.phase)*scale*0.19;
-      const alpha=(0.035+active*0.16)*(0.45+0.55*Math.sin(orbit*1.4)**2); context.beginPath();
-      context.arc(x,y,mote.size*(0.65+active*0.5),0,Math.PI*2);
-      context.fillStyle="rgba("+Math.min(255,red+45)+","+Math.min(255,green+40)+","+Math.min(255,blue+55)+","+alpha+")";context.fill();
-    }
-    context.restore(); frame=requestAnimationFrame(paint);
-  };
-  const start=()=>{if(!frame&&!document.hidden&&visible)frame=requestAnimationFrame(paint);};
-  const stop=()=>{if(frame)cancelAnimationFrame(frame);frame=0;context.clearRect(0,0,width,height);};
-  const visibility=new IntersectionObserver((entries)=>{visible=entries.some(entry=>entry.isIntersecting);if(visible)start();else stop();},{threshold:0.05});
-  visibility.observe(stage); document.addEventListener("visibilitychange",()=>document.hidden?stop():start()); start();
-}
-initStageFx();
+function initStageFx() { /* Replaced by a lightweight CSS stage glow in 1.6.2. */ }
 
 function renderFrame(now) {
   if (!renderer || !renderer.meshes.length || !renderer.visible || document.hidden || renderer.resizing) {
@@ -2341,7 +2278,7 @@ function renderFrame(now) {
     return;
   }
   {
-    const frameInterval = appPreferences.graphics === "economy" ? 1000 / 24 : appPreferences.graphics === "high" ? 1000 / 45 : 1000 / 30;
+    const frameInterval = appPreferences.graphics === "economy" ? 1000 / 18 : appPreferences.graphics === "high" ? 1000 / 30 : 1000 / 24;
     if (now - renderer.lastFrameAt < frameInterval) { window.requestAnimationFrame(renderFrame); return; }
     renderer.lastFrameAt = now;
     const { gl, program, locations } = renderer;
@@ -2352,9 +2289,9 @@ function renderFrame(now) {
     const elapsed=(now-renderer.start)/1000;
     const motionReduced = appPreferences.animations !== true || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Slowly turn the station at rest; dragging always takes over immediately.
-    const idleSway = motionReduced ? 0 : Math.sin(elapsed * 0.42) * 0.035;
-    const idleTurn = motionReduced ? 0 : elapsed * 0.18;
-    const bob = motionReduced ? 0 : renderer.mode===2 ? Math.sin(elapsed*3.1)*0.035 : renderer.mode===3 ? Math.sin(elapsed*2.2)*0.026 : 0;
+    const idleSway = motionReduced ? 0 : Math.sin(elapsed * 0.32) * 0.018;
+    const idleTurn = motionReduced ? 0 : elapsed * 0.12;
+    const bob = motionReduced ? 0 : renderer.mode===2 ? Math.sin(elapsed*2.4)*0.018 : renderer.mode===3 ? Math.sin(elapsed*1.8)*0.014 : 0;
     const rotation=matMultiply(matRotationY(renderer.angle + idleTurn + idleSway),matRotationX(renderer.tilt));
     const center = renderer.modelCenter || [0,0,0];
     const model=matMultiply(matMultiply(rotation,matScale(renderer.modelScale || 0.91)),matTranslate(-center[0],bob-center[1],-center[2]));
@@ -2363,13 +2300,17 @@ function renderFrame(now) {
     const mvp=matMultiply(projection,matMultiply(view,model));
     gl.uniformMatrix4fv(locations.mvp,false,mvp); gl.uniformMatrix4fv(locations.model,false,model);
     gl.uniform3fv(locations.tint,renderer.tint);
-    const ambientHex=getComputedStyle(document.documentElement).getPropertyValue("--ambient-a").trim();
-    const ambientTarget=hexRgb(/^#[\da-f]{6}$/i.test(ambientHex)?ambientHex:"#806b98");
+    if (!ambientRendererTarget || now-ambientRendererReadAt>500) {
+      const ambientHex=getComputedStyle(document.documentElement).getPropertyValue("--ambient-a").trim();
+      ambientRendererTarget=hexRgb(/^#[\da-f]{6}$/i.test(ambientHex)?ambientHex:"#806b98");
+      ambientRendererReadAt=now;
+    }
+    const ambientTarget=ambientRendererTarget;
     const ambientBlend=1-Math.exp(-Math.min(0.08,Math.max(0,now-renderer.ambientUpdatedAt))/650);
     renderer.ambientTint=renderer.ambientTint.map((value,index)=>value+(ambientTarget[index]-value)*ambientBlend);
     renderer.ambientUpdatedAt=now;
     gl.uniform3fv(locations.ambientTint,renderer.ambientTint);
-    gl.uniform1f(locations.ambientStrength,renderer.mode===0?0.72:0.9);
+    gl.uniform1f(locations.ambientStrength,renderer.mode===0?0.55:0.68);
     gl.uniform1f(locations.time,motionReduced?0:elapsed); gl.uniform1f(locations.mode,renderer.mode);
     const materialSurface={fabric:1,plastic:2,panel:3,display:4,light:5,pixel:5,lens:6,imported:7};
     const digits = [
