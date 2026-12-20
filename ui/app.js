@@ -80,7 +80,7 @@ function el(id) { return document.getElementById(id); }
 function stationKey(device) { return device.device_id || device.ip; }
 function selectedDevice() { return stations.find((device) => stationKey(device) === selected) || null; }
 function stateHasTrack(state) {
-  return !!(state && (String(state.title || "").trim() || String(state.artist || "").trim() || String(state.album || "").trim()));
+  return !!(state && (String(state.title || "").trim() || String(state.artist || "").trim() || String(state.album || "").trim() || String(state.track_id || "").trim()));
 }
 function trackSignature(state) {
   if (!stateHasTrack(state)) return "";
@@ -724,7 +724,7 @@ function renderLibraryPlaybackResult(raw) {
 function renderTrackFeedback() {
   const like = el("trackLikeButton"), dislike = el("trackDislikeButton"); if (!like || !dislike) return;
   const state = currentState || {}, trackId = String(state.track_id || "");
-  const hasTrack = !!(state.title || state.artist) && (!!trackId || !!state.title);
+  const hasTrack = !!(state.title || state.artist || trackId);
   const normalize = (value) => String(value || "").trim().toLocaleLowerCase().replace(/\s+/g, " ");
   const matches = (item) => item.id === trackId || item.id === trackId.split(":")[0] ||
     (normalize(item.title) === normalize(state.title) && normalize(item.artist) === normalize(state.artist));
