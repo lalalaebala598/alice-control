@@ -2027,106 +2027,76 @@ function initStageFx() {
   if (!canvas || !stage || typeof canvas.getContext !== "function") return;
   const context = canvas.getContext("2d", { alpha: true });
   if (!context) return;
-  const particles = Array.from({ length: 46 }, (_, index) => ({
-    angle: (index / 46) * Math.PI * 2,
-    radius: 0.22 + ((index * 37) % 61) / 100,
-    speed: 0.12 + ((index * 17) % 23) / 100,
-    size: 0.7 + ((index * 11) % 17) / 10,
-    phase: index * 1.71,
-  }));
-  let width = 1, height = 1, frame = 0, lastPaint = 0;
-  let visible = true;
+  const ribbons = Array.from({ length: 5 }, (_, i) => ({ phase: i * 1.19, speed: 0.13 + i * 0.019, width: 15 + i * 5, amplitude: 0.055 + i * 0.009, offset: (i - 2) * 0.095 }));
+  const motes = Array.from({ length: 34 }, (_, i) => ({ phase: i * 2.399, orbit: 0.19 + ((i * 29) % 62) / 100, size: 0.7 + (i % 4) * 0.42, speed: 0.11 + (i % 7) * 0.018 }));
+  let width = 1, height = 1, frame = 0, lastPaint = 0, energy = 0.12, visible = true;
+  let accent = [155, 105, 205];
   const resize = () => {
     const rect = stage.getBoundingClientRect();
     const ratio = Math.min(window.devicePixelRatio || 1, appPreferences.graphics === "high" ? 1.5 : 1.15);
-    width = Math.max(1, Math.round(rect.width));
-    height = Math.max(1, Math.round(rect.height));
-    canvas.width = Math.max(1, Math.round(width * ratio));
-    canvas.height = Math.max(1, Math.round(height * ratio));
-    canvas.style.width = `${width}px`;
-    canvas.style.height = `${height}px`;
-    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    width = Math.max(1, Math.round(rect.width)); height = Math.max(1, Math.round(rect.height));
+    canvas.width = Math.max(1, Math.round(width * ratio)); canvas.height = Math.max(1, Math.round(height * ratio));
+    canvas.style.width = width + "px"; canvas.style.height = height + "px"; context.setTransform(ratio, 0, 0, ratio, 0, 0);
   };
   const observer = typeof ResizeObserver === "function" ? new ResizeObserver(resize) : null;
-  observer?.observe(stage);
-  window.addEventListener("resize", resize, { passive: true });
-  resize();
-  const color = () => {
+  observer?.observe(stage); window.addEventListener("resize", resize, { passive: true }); resize();
+  const readAccent = () => {
     const value = getComputedStyle(document.documentElement).getPropertyValue("--cover-accent").trim();
-    const match = value.match(/rgba?\(\s*(\d+)\s+[, ]\s*(\d+)\s+[, ]\s*(\d+)/i)
-      || value.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
-    return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : [155, 105, 205];
+    const match = value.match(/rgba?\(\s*(\d+)\s*[, ]\s*(\d+)\s*[, ]\s*(\d+)/i);
+    if (match) return [Number(match[1]), Number(match[2]), Number(match[3])];
+    const hex = value.match(/^#([\da-f]{6})$/i);
+    if (hex) return [parseInt(hex[1].slice(0,2),16),parseInt(hex[1].slice(2,4),16),parseInt(hex[1].slice(4,6),16)];
+    return [155,105,205];
   };
   const paint = (now) => {
     if (document.hidden || !visible || !canvas.isConnected) { frame = 0; return; }
     const interval = appPreferences.graphics === "economy" ? 50 : 33;
     if (now - lastPaint < interval) { frame = requestAnimationFrame(paint); return; }
-    lastPaint = now;
+    const delta = lastPaint ? Math.min(0.08,(now-lastPaint)/1000) : 0.033; lastPaint = now;
     const reduced = appPreferences.animations !== true || matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const playing = stage.classList.contains("is-playing") && !reduced;
-    const [red, green, blue] = color();
-    const time = now / 1000;
-    const cx = width * 0.5, cy = height * 0.51;
-    const base = Math.min(width, height) * 0.31;
-    const energy = playing ? 1 : 0.18;
-    context.clearRect(0, 0, width, height);
-    context.save();
-    context.globalCompositeOperation = "lighter";
-    const halo = context.createRadialGradient(cx, cy, base * 0.18, cx, cy, base * 1.7);
-    halo.addColorStop(0, `rgba(${red},${green},${blue},${playing ? 0.10 : 0.025})`);
-    halo.addColorStop(0.55, `rgba(${red},${green},${blue},${playing ? 0.045 : 0.012})`);
-    halo.addColorStop(1, "rgba(0,0,0,0)");
-    context.fillStyle = halo;
-    context.fillRect(0, 0, width, height);
-    for (let ring = 0; ring < 3; ring++) {
-      const phase = (time * (0.16 + ring * 0.035) + ring / 3) % 1;
-      const radius = base * (0.72 + phase * 0.95);
-      const alpha = (1 - phase) * (playing ? 0.24 : 0.07);
-      context.beginPath();
-      context.ellipse(cx, cy + height * 0.035, radius * (1.25 + ring * 0.08), radius * 0.34, -0.12 + ring * 0.14, 0, Math.PI * 2);
-      context.strokeStyle = `rgba(${red},${green},${blue},${alpha})`;
-      context.lineWidth = 1 + (1 - phase) * 1.2;
-      context.shadowBlur = playing ? 17 : 7;
-      context.shadowColor = `rgba(${red},${green},${blue},.55)`;
-      context.stroke();
+    const target = stage.classList.contains("is-playing") && !reduced ? 1 : 0.12;
+    energy += (target-energy) * (1-Math.exp(-delta/(target>energy ? 0.72 : 1.35)));
+    const next = readAccent(); accent = accent.map((v,i)=>v+(next[i]-v)*Math.min(1,delta*1.7));
+    const red=Math.round(accent[0]), green=Math.round(accent[1]), blue=Math.round(accent[2]);
+    const time = reduced ? 0 : now/1000, cx=width*0.5, cy=height*0.54, scale=Math.min(width,height), active=energy;
+    context.clearRect(0,0,width,height); context.save(); context.globalCompositeOperation="screen";
+    for(let b=0;b<3;b++){
+      const drift=time*(0.12+b*0.035)+b*2.1, x=cx+Math.sin(drift)*width*(0.12+b*0.025), y=cy+Math.cos(drift*0.73)*height*0.12;
+      const radius=scale*(0.28+b*0.085+active*0.08), glow=context.createRadialGradient(x,y,0,x,y,radius);
+      glow.addColorStop(0,"rgba("+red+","+green+","+blue+","+(0.045+active*0.105)+")");
+      glow.addColorStop(0.48,"rgba("+red+","+green+","+blue+","+(0.022+active*0.045)+")"); glow.addColorStop(1,"rgba(0,0,0,0)");
+      context.fillStyle=glow; context.fillRect(0,0,width,height);
     }
-    context.shadowBlur = 0;
-    for (const particle of particles) {
-      const drift = time * particle.speed * energy + particle.phase;
-      const radius = base * (particle.radius + (playing ? 0.045 * Math.sin(drift * 1.7) : 0));
-      const x = cx + Math.cos(particle.angle + drift * 0.22) * radius * 1.42;
-      const y = cy + Math.sin(particle.angle * 1.13 + drift * 0.34) * radius * 0.63;
-      const twinkle = 0.45 + 0.55 * Math.sin(drift * 2.2);
-      const alpha = (playing ? 0.12 : 0.035) + twinkle * (playing ? 0.34 : 0.08);
-      context.beginPath();
-      context.arc(x, y, particle.size * (playing ? 1 : 0.75), 0, Math.PI * 2);
-      context.fillStyle = `rgba(${red},${green},${blue},${alpha})`;
-      context.fill();
+    for(const ribbon of ribbons){
+      const phase=time*ribbon.speed+ribbon.phase, centerY=cy+Math.sin(phase*0.8)*height*0.055+ribbon.offset*height;
+      const amplitude=height*ribbon.amplitude*(0.7+active*0.9), points=[], steps=42;
+      for(let i=0;i<=steps;i++){ const u=i/steps, x=width*(u*1.22-0.11), envelope=Math.pow(Math.sin(Math.PI*u),0.72);
+        const wave=Math.sin(u*Math.PI*2.25+phase)*0.62+Math.sin(u*Math.PI*4.1-phase*0.68)*0.25+Math.cos(u*Math.PI*1.15+phase*0.42)*0.13;
+        points.push([x,centerY+wave*amplitude*envelope]);
+      }
+      const thickness=ribbon.width*(0.58+active*0.52), gradient=context.createLinearGradient(0,centerY-amplitude,width,centerY+amplitude);
+      gradient.addColorStop(0,"rgba("+red+","+green+","+blue+",0)");
+      gradient.addColorStop(0.34,"rgba("+red+","+green+","+blue+","+(0.018+active*0.055)+")");
+      gradient.addColorStop(0.68,"rgba("+Math.min(255,red+55)+","+Math.min(255,green+35)+","+Math.min(255,blue+65)+","+(0.025+active*0.085)+")");
+      gradient.addColorStop(1,"rgba("+red+","+green+","+blue+",0)");
+      context.beginPath(); points.forEach(([x,y],i)=>i?context.lineTo(x,y):context.moveTo(x,y));
+      for(let i=points.length-1;i>=0;i--){const [x,y]=points[i];context.lineTo(x,y+thickness*(0.7+0.3*Math.sin(i/steps*Math.PI)));}
+      context.closePath(); context.fillStyle=gradient; context.shadowBlur=22+active*22; context.shadowColor="rgba("+red+","+green+","+blue+",.28)"; context.fill();
     }
-    if (playing) {
-      const sweep = (time * 0.21) % (Math.PI * 2);
-      context.beginPath();
-      context.ellipse(cx, cy + height * 0.04, base * 1.48, base * 0.47, -0.12, sweep, sweep + 0.72);
-      context.strokeStyle = `rgba(${red},${green},${blue},.27)`;
-      context.lineWidth = 2;
-      context.shadowBlur = 20;
-      context.shadowColor = `rgba(${red},${green},${blue},.75)`;
-      context.stroke();
+    context.shadowBlur=0;
+    for(const mote of motes){
+      const orbit=time*mote.speed+mote.phase, x=cx+Math.cos(orbit)*scale*mote.orbit*0.74, y=cy+Math.sin(orbit*0.73+mote.phase)*scale*0.19;
+      const alpha=(0.035+active*0.16)*(0.45+0.55*Math.sin(orbit*1.4)**2); context.beginPath();
+      context.arc(x,y,mote.size*(0.65+active*0.5),0,Math.PI*2);
+      context.fillStyle="rgba("+Math.min(255,red+45)+","+Math.min(255,green+40)+","+Math.min(255,blue+55)+","+alpha+")";context.fill();
     }
-    context.restore();
-    frame = requestAnimationFrame(paint);
+    context.restore(); frame=requestAnimationFrame(paint);
   };
-  const start = () => { if (!frame && !document.hidden && visible) frame = requestAnimationFrame(paint); };
-  const stop = () => { if (frame) cancelAnimationFrame(frame); frame = 0; context.clearRect(0, 0, width, height); };
-  const visibility = new IntersectionObserver((entries) => {
-    visible = entries.some((entry) => entry.isIntersecting);
-    if (visible) start(); else stop();
-  }, { threshold: 0.05 });
-  visibility.observe(stage);
-  document.addEventListener("visibilitychange", () => document.hidden ? stop() : start());
-  start();
+  const start=()=>{if(!frame&&!document.hidden&&visible)frame=requestAnimationFrame(paint);};
+  const stop=()=>{if(frame)cancelAnimationFrame(frame);frame=0;context.clearRect(0,0,width,height);};
+  const visibility=new IntersectionObserver((entries)=>{visible=entries.some(entry=>entry.isIntersecting);if(visible)start();else stop();},{threshold:0.05});
+  visibility.observe(stage); document.addEventListener("visibilitychange",()=>document.hidden?stop():start()); start();
 }
-
 initStageFx();
 
 function renderFrame(now) {
