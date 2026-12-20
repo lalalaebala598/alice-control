@@ -361,18 +361,23 @@ test("ambient palette drives smooth background and real WebGL material light", (
 });
 
 
-test("Alice Control 1.6.3 restores square artwork and uses the new lightweight stage", () => {
+test("Alice Control 1.6.4 restores vivid artwork ambience and keeps the mini-player docked", () => {
   const ambientCss = fs.readFileSync(path.join(root, "ui", "ambient.css"), "utf8");
+  const ambientJs = fs.readFileSync(path.join(root, "ui", "ambient.js"), "utf8");
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
   const updater = fs.readFileSync(path.join(root, "alice_control", "updater.py"), "utf8");
   const installer = fs.readFileSync(path.join(root, "installer", "Setup.cs"), "utf8");
+  assert.doesNotThrow(() => new Function(ambientJs));
   assert.ok(styles.includes("aspect-ratio:1/1"));
   assert.ok(styles.includes("object-fit:contain"));
-  assert.ok(ambientCss.includes("stage-fx-canvas"));
-  assert.ok(ambientCss.includes("content:none!important"));
-  assert.ok(!ambientCss.includes("blur("));
-  assert.ok(updater.includes('APP_VERSION = "1.6.3"'));
-  assert.ok(installer.includes("Alice Control · 1.6.3"));
+  assert.ok(ambientCss.includes("position:fixed!important"));
+  assert.ok(ambientCss.includes(".music-cover{"));
+  assert.ok(ambientCss.includes(".mini-player-cover.is-loaded"));
+  assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
+  assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
+  assert.ok(!ambientCss.includes("body::before{content:none"));
+  assert.ok(updater.includes('APP_VERSION = "1.6.4"'));
+  assert.ok(installer.includes("Alice Control · 1.6.4"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
