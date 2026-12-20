@@ -57,7 +57,8 @@ function apply(colors,key){
  root.style.setProperty("--ambient-d",palette[3]||palette[1]||palette[0]);
  root.style.setProperty("--cover-accent",palette[0]);
  root.style.setProperty("--ambient-key",key||"neutral");
- root.dataset.ambientPalette=key?"artwork":"neutral";\n root.classList.toggle("has-ambient-artwork",!!key);
+ root.dataset.ambientPalette=key?"artwork":"neutral";
+ root.classList.toggle("has-ambient-artwork",!!key);
  document.querySelectorAll(".cover-art").forEach(frame=>frame.classList.toggle("has-image",!!frame.querySelector("img")?.naturalWidth));
 }
 function analyze(img){
