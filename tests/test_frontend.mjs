@@ -364,32 +364,24 @@ test("ambient palette drives smooth background and real WebGL material light", (
 });
 
 
-test("Alice Control 1.6.2 fixes a multi-color artwork palette and premium mini-player states", () => {
-  const ambient = fs.readFileSync(path.join(root, "ui", "ambient.js"), "utf8");
+test("Alice Control 1.6.2 restores square artwork and uses the new lightweight stage", () => {
   const ambientCss = fs.readFileSync(path.join(root, "ui", "ambient.css"), "utf8");
+  const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
   const updater = fs.readFileSync(path.join(root, "alice_control", "updater.py"), "utf8");
   const installer = fs.readFileSync(path.join(root, "installer", "Setup.cs"), "utf8");
-  assert.match(ambient, /const cache=new Map\(\)/);
-  assert.match(ambient, /function extract\(image\)/);
-  assert.match(ambient, /--ambient-d/);
-  assert.match(ambient, /cache\.size>120/);
-  assert.match(ambientCss, /stage-fx-canvas\\{display:none!important/);
-  assert.match(ambientCss, /\.global-mini-player/);
-  assert.match(ambientCss, /\.mini-player-play/);
-  assert.match(ambientCss, /prefers-reduced-motion/);
-  assert.match(updater, /APP_VERSION = "1\.6\.1"/);
-  assert.match(installer, /Alice Control · 1\.6\.1/);
-  assert.match(app, /button\.id === "miniPlayPause"/);
-});
-
-test("Alice Control 1.6.2 restores square overview artwork without cropping", () => {
-  const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
-  assert.match(styles, /#page-overview \.now-playing>\.cover-art[^}]*aspect-ratio:4\/5/);
-  assert.match(styles, /\.mini-player-button\.mini-player-play:hover:not\(:disabled\)/);
-  assert.match(app, /el\("miniVolume"\)\.addEventListener\("input", previewAnyVolume\)/);
-  assert.match(app, /el\("miniVolume"\)\.style\.setProperty\("--volume-progress"/);
-  assert.match(app, /renderer\.modelScale = 1\.68/);
-  assert.match(app, /color\+=uAmbientTint\*base\*ambientBounce/);
+  assert.match(styles, /aspect-ratio:1\\/1/);
+  assert.match(styles, /object-fit:contain/);
+  assert.match(ambientCss, /stage-fx-canvas/);
+  assert.match(ambientCss, /content:none!important/);
+  assert.doesNotMatch(ambientCss, /filter:blur\\(/);
+  assert.match(updater, /APP_VERSION = "1\\.6\\.2"/);
+  assert.match(installer, /Alice Control · 1\\.6\\.2/);
+  assert.match(app, /function initStageFx\\(\\) \\{ \/\\* Replaced by a lightweight CSS stage glow/);
+  assert.match(app, /1000 \/ 24/);
+  assert.match(app, /pixelRatioLimit = appPreferences\\.graphics === "economy" \\? 0\\.65/);
+  assert.match(app, /ambientRendererReadAt>500/);
+  assert.match(app, /vec3 keyLight=/);
+  assert.match(app, /float broadSpec=/);
 });
 test("feedback updates optimistically and reloads authoritative library state on failure", () => {
   const start = app.indexOf("function sendTrackFeedback(kind)");
