@@ -97,6 +97,10 @@ def extract_state(data: Any, device: dict[str, Any]) -> dict[str, Any] | None:
     if isinstance(album, dict):
         album = _first(album.get("title"), album.get("name"))
     track_id = _first(player.get("id"), track.get("trackId"), track.get("track_id"), track.get("id"), track.get("requestID"))
+    version = _first(
+        player.get("version"), player.get("trackVersion"), player.get("track_version"),
+        track.get("version"), track.get("trackVersion"), track.get("track_version"),
+    )
 
     def find_cover(value: Any, depth: int = 0) -> str | None:
         """Find artwork across firmware variants, including arrays and nested image objects."""
@@ -209,6 +213,7 @@ def extract_state(data: Any, device: dict[str, Any]) -> dict[str, Any] | None:
         "track_id": str(track_id) if track_id is not None else None,
         "artist": str(artist) if artist is not None else None,
         "album": str(album) if album is not None else None,
+        "version": str(version) if version is not None else None,
         "cover": cover,
         "volume": normalize_volume(raw_volume),
         "position": position,
