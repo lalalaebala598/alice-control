@@ -2,9 +2,8 @@ name: Build and publish Alice Control 1.3
 
 on:
   push:
-    tags:
-      - "v1.0.[1-9]*"
-      - "v1.[1-9]*"
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -68,9 +67,9 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event_name == 'workflow_dispatch' && 'v1.3.0' || github.ref_name }}
+          tag_name: v1.3.0
           target_commitish: main
-          name: Alice Control ${{ github.event_name == 'workflow_dispatch' && '1.3.0' || github.ref_name }}
+          name: Alice Control 1.3.0
           generate_release_notes: true
           prerelease: false
           files: |
