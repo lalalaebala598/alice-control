@@ -552,8 +552,10 @@ html.animations-off .stage-fx-canvas { opacity:.35; }
 .track-feedback>div:first-child,.library-heading>div{display:grid;gap:5px}
 .track-feedback strong{font-size:13px}.track-feedback small,.library-heading small{color:var(--muted);font-size:11px}
 .feedback-actions{display:flex;gap:9px;flex-wrap:wrap}
-.feedback-button{min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.035);color:#d8ccdf;cursor:pointer;transition:.18s}
-.feedback-button:hover:not(:disabled){border-color:var(--line-bright);transform:translateY(-1px)}
+.feedback-button{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 14px;overflow:visible;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.025));color:#d8ccdf;font-size:10px;font-weight:650;cursor:pointer;transition:color .22s ease,border-color .22s ease,background .22s ease,box-shadow .24s ease,transform .22s cubic-bezier(.2,.8,.2,1)}
+.feedback-button svg{display:block;width:17px;height:17px;flex:0 0 17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .24s ease,fill .24s ease}
+.feedback-button:hover:not(:disabled){border-color:rgba(205,174,238,.3);background:rgba(255,255,255,.07);transform:translateY(-1px)}
+.feedback-button:active:not(:disabled){transform:translateY(0) scale(.94)}
 .feedback-button.selected{color:#f1d8ff;border-color:#c18bea66;background:linear-gradient(120deg,#9b63dc35,#7b4b9d1c);box-shadow:0 0 18px #9b63dc18}
 .feedback-button:disabled{opacity:.42;cursor:not-allowed}
 .library-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
@@ -571,19 +573,26 @@ html.animations-off .stage-fx-canvas { opacity:.35; }
 @media(max-width:900px){.track-feedback{align-items:flex-start;flex-direction:column}.library-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}}
 
 
-/* Alice Control 1.1: compact rating pill and tactile heart feedback. */
-.overview-feedback-pill{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;margin:16px auto 4px;padding:7px 10px 7px 13px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.035);box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
-.overview-feedback-label{margin-right:4px;color:var(--muted);font-size:8px;font-weight:700;letter-spacing:.13em}
-.overview-feedback-pill .feedback-button{display:grid;place-items:center;width:34px;min-height:32px;padding:0;border-radius:50%;font-size:19px;line-height:1}
-.overview-feedback-pill .like-feedback.selected,.feedback-button.like-feedback.selected{color:#ff718f;border-color:#ff718f66;background:rgba(255,76,118,.12);box-shadow:0 0 20px rgba(255,76,118,.12)}
-.feedback-button.like-feedback{position:relative;transform-origin:center}
-.feedback-button.like-feedback.selected{color:#ff718f}
-.feedback-button.heart-burst{animation:heart-pop .72s cubic-bezier(.16,.85,.25,1)}
-.feedback-button.heart-burst::after{content:"";position:absolute;inset:-5px;border:1px solid rgba(255,91,130,.65);border-radius:50%;animation:heart-ring .72s ease-out both;pointer-events:none}
-@keyframes heart-pop{0%{transform:scale(1)}28%{transform:scale(1.34)}48%{transform:scale(.9)}68%{transform:scale(1.12)}100%{transform:scale(1)}}
-@keyframes heart-ring{0%{opacity:.8;transform:scale(.65)}100%{opacity:0;transform:scale(1.65)}}
-@media(max-width:600px){.overview-feedback-pill{margin-top:12px}.overview-feedback-label{font-size:7px}}
-@media(prefers-reduced-motion:reduce){.feedback-button.heart-burst,.feedback-button.heart-burst::after{animation:none!important}}
+/* Alice Control 1.6.6: refined rating controls and a floating heart burst. */
+.overview-feedback-pill{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;margin:16px auto 4px;padding:7px 9px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.035);box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+.overview-feedback-pill .feedback-button{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%}
+.overview-feedback-pill .feedback-button svg{width:18px;height:18px;flex-basis:18px}
+.feedback-button.like-feedback{transform-origin:center}
+.feedback-button.like-feedback.selected{color:#ff7897;border-color:rgba(255,105,143,.55);background:radial-gradient(circle at 50% 35%,rgba(255,103,145,.2),rgba(255,76,118,.08));box-shadow:0 0 22px rgba(255,76,118,.16),inset 0 0 12px rgba(255,76,118,.07)}
+.feedback-button.like-feedback.selected svg path{fill:currentColor;stroke:currentColor}
+.feedback-button.dislike-feedback.selected{color:#c6a9ed;border-color:rgba(184,139,226,.48);background:linear-gradient(135deg,rgba(154,105,202,.18),rgba(115,85,155,.08));box-shadow:0 0 18px rgba(151,103,201,.12)}
+.track-feedback{background:linear-gradient(125deg,rgba(169,119,205,.065),rgba(255,255,255,.018));box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+.track-feedback .feedback-actions{align-items:center;gap:8px}
+.track-feedback .feedback-button{width:42px;height:42px;min-width:42px;min-height:42px;padding:0;border-radius:50%}
+.feedback-button.heart-burst{animation:heart-pop .78s cubic-bezier(.16,.85,.25,1)}
+.feedback-button.heart-burst:disabled{opacity:1;cursor:default}
+.feedback-button.heart-burst::after{content:"";position:absolute;inset:-7px;border:1px solid rgba(255,112,151,.72);border-radius:inherit;animation:heart-ring .82s cubic-bezier(.2,.7,.25,1) both;pointer-events:none}
+.heart-particle{position:absolute;z-index:3;top:50%;left:50%;display:block;color:var(--heart-color,#ff7897);font-size:var(--heart-size,11px);line-height:1;text-shadow:0 0 10px rgba(255,92,139,.55);pointer-events:none;will-change:transform,opacity;animation:heart-particle-flight 880ms cubic-bezier(.16,.72,.24,1) var(--heart-delay,0ms) both}
+@keyframes heart-pop{0%{transform:scale(1)}24%{transform:scale(1.3)}42%{transform:scale(.91)}62%{transform:scale(1.13)}78%{transform:scale(.98)}100%{transform:scale(1)}}
+@keyframes heart-ring{0%{opacity:.85;transform:scale(.55)}100%{opacity:0;transform:scale(1.75)}}
+@keyframes heart-particle-flight{0%{opacity:0;transform:translate(-50%,-50%) scale(.12) rotate(0)}14%{opacity:1}72%{opacity:.92}100%{opacity:0;transform:translate(calc(-50% + var(--heart-x)),calc(-50% + var(--heart-y))) rotate(var(--heart-rotate)) scale(.72)}}
+@media(max-width:600px){.overview-feedback-pill{margin-top:12px}.track-feedback .feedback-button{width:42px;min-width:42px;padding:0}}
+@media(prefers-reduced-motion:reduce){.feedback-button.heart-burst,.feedback-button.heart-burst::after,.heart-particle{animation:none!important;display:none!important}}
 
 
 /* Global mini player: docked to the window, outside the page layout. */
@@ -695,7 +704,7 @@ html.music-playing .equalizer-bars i:nth-child(4n){animation-delay:-1.05s}
 .music-details p{margin:0;color:#c1b4ca;font-size:15px}
 .music-details .track-album{display:block;margin-top:8px;color:#8f8299;font-size:11px}
 .music-station{display:inline-flex;margin-top:22px;padding:9px 12px;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:rgba(0,0,0,.15);font-size:10px}
-.track-feedback{margin-top:14px;padding:13px 16px;border:1px solid rgba(255,255,255,.065);border-radius:17px;background:rgba(255,255,255,.025)}
+.track-feedback{margin-top:14px;padding:15px 17px;border:1px solid rgba(255,255,255,.075);border-radius:17px;background:linear-gradient(125deg,rgba(169,119,205,.065),rgba(255,255,255,.018));box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
 .music-timeline{margin:24px 4px 0}
 .music-timeline .progress-times{font-variant-numeric:tabular-nums;color:#9f92aa}
 .music-controls{gap:9px;margin:17px 0 0}

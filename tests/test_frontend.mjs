@@ -361,7 +361,7 @@ test("ambient palette drives smooth background and real WebGL material light", (
 });
 
 
-test("Alice Control 1.6.5 restores vivid artwork ambience and keeps the mini-player docked", () => {
+test("Alice Control 1.6.6 restores vivid artwork ambience and keeps the mini-player docked", () => {
   const ambientCss = fs.readFileSync(path.join(root, "ui", "ambient.css"), "utf8");
   const ambientJs = fs.readFileSync(path.join(root, "ui", "ambient.js"), "utf8");
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
@@ -376,8 +376,8 @@ test("Alice Control 1.6.5 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "1.6.5"'));
-  assert.ok(installer.includes("Alice Control · 1.6.5"));
+  assert.ok(updater.includes('APP_VERSION = "1.6.6"'));
+  assert.ok(installer.includes("Alice Control · 1.6.6"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -386,7 +386,7 @@ test("Alice Control 1.6.5 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(app.includes("float broadSpec="));
 });
 test("feedback updates optimistically and reloads authoritative library state on failure", () => {
-  const start = app.indexOf("function sendTrackFeedback(kind)");
+  const start = app.indexOf("function sendTrackFeedback(kind, sourceButton = null)");
   const end = app.indexOf("function renderTrackFeedbackResult", start);
   const fn = app.slice(start, end);
   assert.match(fn, /musicLibrary\[target\]\.unshift\(entry\)/);
@@ -407,4 +407,17 @@ test("1.6.5 smoothly interpolates artwork colors and allows hiding/restoring the
   assert.match(app, /appPreferences\.show3DStage = appPreferences\.show3DStage === false/);
   assert.match(styles, /\.overview-grid\.stage-hidden/);
   assert.match(styles, /\.overview-grid\.stage-hidden \.player-surface/);
+});
+
+test("1.6.6 uses consistent SVG rating icons and a floating multi-heart like animation", () => {
+  const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
+  assert.match(html, /id="overviewLikeButton"[^>]*>\s*<svg[^>]*viewBox="0 0 24 24"/s);
+  assert.match(html, /id="overviewDislikeButton"[^>]*>\s*<svg[^>]*viewBox="0 0 24 24"/s);
+  assert.match(html, /id="trackLikeButton"[^>]*>\s*<svg/s);
+  assert.match(html, /id="trackDislikeButton"[^>]*>\s*<svg/s);
+  assert.match(app, /function playHeartBurst\(button\)/);
+  assert.match(app, /className = "heart-particle"/);
+  assert.match(app, /playHeartBurst\(sourceButton \|\| el\("trackLikeButton"\)\)/);
+  assert.match(styles, /@keyframes heart-particle-flight/);
+  assert.match(styles, /prefers-reduced-motion:reduce/);
 });

@@ -307,7 +307,7 @@ function renderUpdateCheck(raw) {
   try { result = JSON.parse(raw); } catch { result = { available: false, error: "Не удалось прочитать ответ GitHub." }; }
   el("updateCheckButton").disabled = false;
   el("updateCheckButton").querySelector("span").textContent = "Проверить обновления";
-  const currentVersion = result.currentVersion || "1.6.4";
+  const currentVersion = result.currentVersion || "1.6.6";
   if (!result.available) {
     availableUpdate = null;
     downloadedInstaller = "";
@@ -791,7 +791,40 @@ function renderTrackFeedback() {
   like.setAttribute("aria-pressed", String(liked)); dislike.setAttribute("aria-pressed", String(disliked));
   el("trackFeedbackHint").textContent = !authConnected ? "Подключи аккаунт Яндекса." : !hasTrack ? "Включи трек, чтобы поставить отметку." : liked ? "Трек уже в твоих любимых." : disliked ? "Трек отмечен как нежелательный." : "Отметка сразу сохранится в Яндекс Музыке.";
 }
-function sendTrackFeedback(kind) {
+function playHeartBurst(button) {
+  if (!button || appPreferences.animations === false || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  button.querySelectorAll(".heart-particle").forEach((particle) => particle.remove());
+  button.classList.remove("heart-burst");
+  void button.offsetWidth;
+  button.classList.add("heart-burst");
+  const trajectories = [
+    [-30, -34, -28, 10], [-18, -48, -16, 12], [-5, -57, 8, 11],
+    [13, -51, 22, 10], [30, -35, 38, 12], [-35, -10, -44, 9],
+    [35, -9, 45, 10], [-14, -25, -12, 8], [17, -27, 16, 9],
+    [1, -66, 2, 10],
+  ];
+  const fragment = document.createDocumentFragment();
+  trajectories.forEach(([x, y, rotation, size], index) => {
+    const particle = document.createElement("span");
+    particle.className = "heart-particle";
+    particle.setAttribute("aria-hidden", "true");
+    particle.textContent = index % 3 === 0 ? "♥" : "♡";
+    particle.style.setProperty("--heart-x", `${x}px`);
+    particle.style.setProperty("--heart-y", `${y}px`);
+    particle.style.setProperty("--heart-rotate", `${rotation}deg`);
+    particle.style.setProperty("--heart-size", `${size}px`);
+    particle.style.setProperty("--heart-delay", `${(index % 3) * 24}ms`);
+    fragment.append(particle);
+  });
+  button.append(fragment);
+  window.clearTimeout(button._heartBurstTimer);
+  button._heartBurstTimer = window.setTimeout(() => {
+    button.classList.remove("heart-burst");
+    button.querySelectorAll(".heart-particle").forEach((particle) => particle.remove());
+  }, 1120);
+}
+
+function sendTrackFeedback(kind, sourceButton = null) {
   if (!backend || !currentState || feedbackBusy) return;
   const state = currentState, trackId = String(state.track_id || "");
   if (!trackId && !state.title) { toast("Не удалось определить текущий трек."); return; }
@@ -810,11 +843,7 @@ function sendTrackFeedback(kind) {
   feedbackBusy = true;
   renderTrackFeedback();
   el("trackFeedbackHint").textContent = enabled ? "Отметка обновлена. Синхронизируем с Яндекс Музыкой…" : "Снимаем отметку…";
-  const buttons = [el("trackLikeButton"), el("trackDislikeButton"), el("overviewLikeButton"), el("overviewDislikeButton")].filter(Boolean);
-  buttons.forEach(button => {
-    button.classList.remove("heart-burst");
-    if (enabled && kind === "like" && button.id.toLowerCase().includes("like")) { void button.offsetWidth; button.classList.add("heart-burst"); }
-  });
+  if (enabled && kind === "like") playHeartBurst(sourceButton || el("trackLikeButton"));
   backend.setTrackFeedback(trackId, String(state.title || ""), String(state.artist || ""), kind, enabled);
 }
 function renderTrackFeedbackResult(raw) {
@@ -822,21 +851,15 @@ function renderTrackFeedbackResult(raw) {
   feedbackBusy = false;
   if (!result.ok) { backend.loadMusicLibrary(); el("trackFeedbackHint").textContent = result.error || "Не удалось изменить отметку."; renderTrackFeedback(); toast(result.error || "Яндекс Музыка не подтвердила изменение."); return; }
   toast(result.feedback === "none" ? "Отметка снята." : result.feedback === "like" ? "Добавлено в «Мне нравится»." : "Добавлено в дизлайки.");
-  if (result.feedback === "like") {
-    for (const button of [el("trackLikeButton"), el("overviewLikeButton")].filter(Boolean)) {
-      button.classList.remove("heart-burst"); void button.offsetWidth; button.classList.add("heart-burst");
-      window.setTimeout(() => button.classList.remove("heart-burst"), 760);
-    }
-  }
   backend.loadMusicLibrary();
 }
 document.querySelectorAll("[data-library-tab]").forEach((button) => button.addEventListener("click", () => { activeLibraryTab = button.dataset.libraryTab; renderLibraryTab(); }));
 el("musicLibraryRefresh").addEventListener("click", () => { if (backend) { el("libraryStatus").textContent = "Синхронизируем библиотеку…"; backend.loadMusicLibrary(); } });
 el("musicLibrarySearch")?.addEventListener("input", renderLibraryTab);
-el("trackLikeButton").addEventListener("click", () => sendTrackFeedback("like"));
-el("trackDislikeButton").addEventListener("click", () => sendTrackFeedback("dislike"));
-el("overviewLikeButton")?.addEventListener("click", () => sendTrackFeedback("like"));
-el("overviewDislikeButton")?.addEventListener("click", () => sendTrackFeedback("dislike"));
+el("trackLikeButton").addEventListener("click", (event) => sendTrackFeedback("like", event.currentTarget));
+el("trackDislikeButton").addEventListener("click", (event) => sendTrackFeedback("dislike", event.currentTarget));
+el("overviewLikeButton")?.addEventListener("click", (event) => sendTrackFeedback("like", event.currentTarget));
+el("overviewDislikeButton")?.addEventListener("click", (event) => sendTrackFeedback("dislike", event.currentTarget));
 
 function updateSeekJumps(seekable) {
   const canSeek = !!(seekable && authConnected && selectedDevice()?.online && !seekPending && !playbackPending);
@@ -1816,7 +1839,7 @@ function initializeBackend() {
     backend.controlError.connect(handleError);
     backend.deviceError.connect(handleDeviceError);
     backend.getCatalog(fillCatalog);
-    backend.appVersion((version) => { const label = String(version || "1.6.4").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
+    backend.appVersion((version) => { const label = String(version || "1.6.6").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
     backend.authState();
     loadPreferences();
     backend.checkForUpdates(false);
