@@ -350,7 +350,7 @@ class CoverMatchPrecisionTests(unittest.TestCase):
         ]}}}
         self.assertEqual(
             extract_search_cover(payload, "В Горах", "OG Buda", "ОПГ Сити", 198),
-            "https://avatars.mds.yandex.net/get-music-content/original/600x600",
+            "https://avatars.mds.yandex.net/original/600x600",
         )
 
     def test_yandex_rejects_duration_mismatch(self):
