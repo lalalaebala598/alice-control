@@ -727,7 +727,7 @@ function renderMusicLibrary(raw) {
 }
 function createLibraryCover(item,className="library-cover") {
   const box=document.createElement("div");box.className=className+(item.cover?"":" no-cover");
-  if(item.cover){const img=document.createElement("img");img.loading="lazy";img.decoding="async";img.alt="";img.onerror=()=>{img.remove();box.classList.add("no-cover");};box.append(img);if(backend)requestLibraryCover(img,item);}
+  if(item.cover || item.kind==="track"){const img=document.createElement("img");img.loading="lazy";img.decoding="async";img.alt="";img.onerror=()=>{img.remove();box.classList.add("no-cover");};box.append(img);if(backend)requestLibraryCover(img,item);}
   else{const fallback=document.createElement("span");fallback.textContent=(item.name||item.title||"♪").trim().slice(0,1).toUpperCase();box.append(fallback);}
   return box;
 }
@@ -864,6 +864,7 @@ function renderTrackFeedbackResult(raw) {
   let result; try { result = JSON.parse(raw); } catch { result = { ok: false, error: "Не удалось прочитать ответ Яндекс Музыки." }; }
   feedbackBusy = false;
   if (!result.ok) { backend.loadMusicLibrary(); el("trackFeedbackHint").textContent = result.error || "Не удалось изменить отметку."; renderTrackFeedback(); toast(result.error || "Яндекс Музыка не подтвердила изменение."); return; }
+  renderTrackFeedback();
   renderLikedPage();
   toast(result.feedback === "none" ? "Отметка снята." : result.feedback === "like" ? "Добавлено в «Мне нравится»." : "Добавлено в дизлайки.");
 }
