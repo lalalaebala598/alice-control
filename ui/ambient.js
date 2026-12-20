@@ -51,6 +51,7 @@ function apply(colors,key){
  const palette=colors?.length>=3?colors:neutral;
  if(key&&key===activeKey)return;
  activeKey=key||"";
+ // Registered color properties interpolate natively, avoiding JS animation loops.
  root.style.setProperty("--ambient-a",palette[0]);
  root.style.setProperty("--ambient-b",palette[1]||palette[0]);
  root.style.setProperty("--ambient-c",palette[2]||palette[0]);
