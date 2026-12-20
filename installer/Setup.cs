@@ -113,15 +113,15 @@ namespace AliceControlSetup
             brand.MouseDown += DragWindow;
             header.Controls.Add(brand);
 
-            Label beta = new Label();
-            beta.Text = "1.1";
-            beta.AutoSize = true;
-            beta.Font = new Font("Segoe UI Semibold", 7.5F, FontStyle.Bold);
-            beta.ForeColor = Lavender;
-            beta.BackColor = Color.FromArgb(53, 38, 67);
-            beta.Padding = new Padding(7, 4, 7, 4);
-            beta.SetBounds(250, 24, 46, 22);
-            header.Controls.Add(beta);
+            Label versionBadge = new Label();
+            versionBadge.Text = "1.1";
+            versionBadge.AutoSize = true;
+            versionBadge.Font = new Font("Segoe UI Semibold", 7.5F, FontStyle.Bold);
+            versionBadge.ForeColor = Lavender;
+            versionBadge.BackColor = Color.FromArgb(53, 38, 67);
+            versionBadge.Padding = new Padding(7, 4, 7, 4);
+            versionBadge.SetBounds(250, 24, 46, 22);
+            header.Controls.Add(versionBadge);
 
             Label close = new Label();
             close.Text = "×";
