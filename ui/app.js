@@ -217,18 +217,18 @@ el("updateCheckButton").addEventListener("click", () => {
   backend.checkForUpdates(true);
 });
 
-// Keep refresh icons moving for the full request, then stop on response or timeout.
+// A refresh animation is a short click acknowledgement, never a request spinner.
 const refreshButtons = ["refreshButton", "musicRefresh", "updateCheckButton"].map(el).filter(Boolean);
-function setRefreshBusy(busy) {
-  refreshButtons.forEach((button) => button.classList.toggle("is-refreshing", busy));
+function animateRefresh(button) {
+  if (!button) return;
+  button.classList.remove("is-refreshing");
+  void button.offsetWidth;
+  button.classList.add("is-refreshing");
+  window.clearTimeout(button._refreshAnimationTimer);
+  button._refreshAnimationTimer = window.setTimeout(() => button.classList.remove("is-refreshing"), 620);
 }
 refreshButtons.forEach((button) => {
-  button.classList.add("refresh-animated");
-  button.addEventListener("click", () => {
-    setRefreshBusy(true);
-    window.clearTimeout(refreshAnimationTimer);
-    refreshAnimationTimer = window.setTimeout(() => setRefreshBusy(false), 6500);
-  });
+  button.addEventListener("click", () => animateRefresh(button));
 });
 
 
@@ -697,14 +697,14 @@ function formatTime(seconds) {
 function updatePlayButtons(playing) {
   const hasTrack = stateHasTrack(currentState);
   const label = playing === true ? "Пауза" : hasTrack ? "Продолжить" : "Включить музыку";
-  const icon = playing === true && !playbackPending ? "#i-pause" : "#i-play";
+  const icon = playing === true ? "#i-pause" : "#i-play";
   const device = selectedDevice();
   for (const button of [el("playPause"), ...document.querySelectorAll("[data-music-toggle]")]) {
     button.innerHTML = `<svg><use href="${icon}"/></svg><span>${label}</span>`;
-    button.disabled = !device || !device.online || !authConnected || playbackPending;
+    button.disabled = !device || !device.online || !authConnected;
   }
   document.querySelectorAll("[data-playback]").forEach((button) => {
-    button.disabled = !device || !device.online || !authConnected || playbackPending;
+    button.disabled = !device || !device.online || !authConnected;
   });
 }
 
@@ -1009,7 +1009,7 @@ function performPlayback(action) {
   if (currentState && (action === "pause" || action === "play")) {
     optimisticPlaybackValue = action === "play";
     optimisticPlaybackTrackKey = trackSignature(currentState);
-    optimisticPlaybackUntil = performance.now() + 12000;
+    optimisticPlaybackUntil = performance.now() + 3500;
     currentState = { ...currentState, playing: optimisticPlaybackValue, updated: Date.now() / 1000 };
     stateReceivedAt = performance.now();
     renderStateObject(currentState);
@@ -1046,19 +1046,10 @@ function renderTransportFinished(raw) {
   seekDragging = false;
   const completedAction = result.action;
   updatePlayButtons(currentState && currentState.playing);
-  // A command acknowledgement is not necessarily a fresh player snapshot.
-  // Always request a follow-up state so next/previous/pause never wait for polling.
-  setAliceState("Синхронизируем состояние…", true);
-  window.setTimeout(refresh, completedAction === "seek" ? 350 : 300);
-  window.setTimeout(refresh, 1000);
-  window.setTimeout(refresh, 2200);
-  window.setTimeout(() => {
-    if (playbackPending && pendingPlaybackAction === completedAction) {
-      playbackPending = false;
-      pendingPlaybackAction = "";
-      updatePlayButtons(currentState && currentState.playing);
-    }
-  }, 5200);
+  // The transport command has been sent. Keep controls responsive and refresh state in the background.
+  setAliceState(result.error ? "Команда не подтверждена" : "Готово", !result.error);
+  if (!result.error) window.setTimeout(refresh, completedAction === "seek" ? 250 : 450);
+  window.setTimeout(() => { if (!playbackPending) updatePlayButtons(currentState && currentState.playing); }, 0);
 }
 
 function previewSeek(range) {
