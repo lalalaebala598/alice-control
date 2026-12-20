@@ -860,6 +860,7 @@ class Backend(QObject):
             return
         self._pc_station_key = str(result.get("device_key") or "")
         self._pc_track = {key: result.get(key, "") for key in ("title", "artist", "album", "trackId")}
+        self._pc_duration_ms = 0
         self._pc_player.setSource(QUrl(result["url"]))
         self._pc_player.play()
         self.pcPlaybackChanged.emit(json.dumps({"mode": "starting", **self._pc_track}, ensure_ascii=False))
