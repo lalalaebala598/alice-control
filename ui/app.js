@@ -51,8 +51,7 @@ let recognition = null;
 let renderer = null;
 let ambientRendererTarget = null;
 let ambientRendererReadAt = 0;
-let ambientRendererTarget = null;
-let ambientRendererReadAt = 0;
+
 let renderLoopActive = false;
 let modelLoadSequence = 0;
 let timerQuestionPending = false;
