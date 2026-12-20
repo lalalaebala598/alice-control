@@ -291,7 +291,7 @@ function renderUpdateCheck(raw) {
   try { result = JSON.parse(raw); } catch { result = { available: false, error: "Не удалось прочитать ответ GitHub." }; }
   el("updateCheckButton").disabled = false;
   el("updateCheckButton").querySelector("span").textContent = "Проверить обновления";
-  const currentVersion = result.currentVersion || "1.6.2";
+  const currentVersion = result.currentVersion || "1.6.3";
   if (!result.available) {
     availableUpdate = null;
     downloadedInstaller = "";
@@ -1800,7 +1800,7 @@ function initializeBackend() {
     backend.controlError.connect(handleError);
     backend.deviceError.connect(handleDeviceError);
     backend.getCatalog(fillCatalog);
-    backend.appVersion((version) => { const label = String(version || "1.6.2").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
+    backend.appVersion((version) => { const label = String(version || "1.6.3").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
     backend.authState();
     loadPreferences();
     backend.checkForUpdates(false);
@@ -2270,7 +2270,7 @@ function setupModelInput(canvas, scene) {
   canvas.addEventListener("wheel", (event) => { event.preventDefault(); scene.zoom = Math.max(2.5, Math.min(5.5, scene.zoom + event.deltaY * 0.003)); }, { passive: false });
 }
 
-function initStageFx() { /* Replaced by a lightweight CSS stage glow in 1.6.2. */ }
+function initStageFx() { /* Replaced by a lightweight CSS stage glow in 1.6.3. */ }
 
 function renderFrame(now) {
   if (!renderer || !renderer.meshes.length || !renderer.visible || document.hidden || renderer.resizing) {
@@ -2301,8 +2301,14 @@ function renderFrame(now) {
     gl.uniformMatrix4fv(locations.mvp,false,mvp); gl.uniformMatrix4fv(locations.model,false,model);
     gl.uniform3fv(locations.tint,renderer.tint);
     if (!ambientRendererTarget || now-ambientRendererReadAt>500) {
-      const ambientHex=getComputedStyle(document.documentElement).getPropertyValue("--ambient-a").trim();
-      ambientRendererTarget=hexRgb(/^#[\da-f]{6}$/i.test(ambientHex)?ambientHex:"#806b98");
+      const rootStyle=getComputedStyle(document.documentElement);
+      const colorA=rootStyle.getPropertyValue("--ambient-a").trim();
+      const colorB=rootStyle.getPropertyValue("--ambient-b").trim();
+      const colorC=rootStyle.getPropertyValue("--ambient-c").trim();
+      const rgbA=hexRgb(/^#[\da-f]{6}$/i.test(colorA)?colorA:"#806b98");
+      const rgbB=hexRgb(/^#[\da-f]{6}$/i.test(colorB)?colorB:"#51465f");
+      const rgbC=hexRgb(/^#[\da-f]{6}$/i.test(colorC)?colorC:"#9a86aa");
+      ambientRendererTarget=rgbA.map((value,index)=>Math.min(1,value*.58+rgbB[index]*.24+rgbC[index]*.18));
       ambientRendererReadAt=now;
     }
     const ambientTarget=ambientRendererTarget;
@@ -2310,7 +2316,7 @@ function renderFrame(now) {
     renderer.ambientTint=renderer.ambientTint.map((value,index)=>value+(ambientTarget[index]-value)*ambientBlend);
     renderer.ambientUpdatedAt=now;
     gl.uniform3fv(locations.ambientTint,renderer.ambientTint);
-    gl.uniform1f(locations.ambientStrength,renderer.mode===0?0.55:0.68);
+    gl.uniform1f(locations.ambientStrength,renderer.mode===0?0.76:0.84);
     gl.uniform1f(locations.time,motionReduced?0:elapsed); gl.uniform1f(locations.mode,renderer.mode);
     const materialSurface={fabric:1,plastic:2,panel:3,display:4,light:5,pixel:5,lens:6,imported:7};
     const digits = [

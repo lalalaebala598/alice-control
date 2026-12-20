@@ -11,34 +11,41 @@ function extract(image){
  const canvas=document.createElement("canvas");canvas.width=72;canvas.height=72;
  const ctx=canvas.getContext("2d",{willReadFrequently:true});if(!ctx)return neutral;
  ctx.drawImage(image,0,0,72,72);
- const pixels=ctx.getImageData(0,0,72,72).data,groups=new Map();
+ const pixels=ctx.getImageData(0,0,72,72).data,buckets=new Map();
  for(let i=0;i<pixels.length;i+=16){
-  const alpha=pixels[i+3];if(alpha<150)continue;
-  const r=pixels[i],g=pixels[i+1],b=pixels[i+2],hi=Math.max(r,g,b),lo=Math.min(r,g,b),sat=hi?(hi-lo)/hi:0;
-  if(hi<15||(hi>250&&sat<.06))continue;
+  const alpha=pixels[i+3];if(alpha<145)continue;
+  const r=pixels[i],g=pixels[i+1],b=pixels[i+2],hi=Math.max(r,g,b),lo=Math.min(r,g,b);
+  const sat=hi?(hi-lo)/hi:0,lum=(r*.2126+g*.7152+b*.0722)/255;
   const key=[r>>4,g>>4,b>>4].join(":");
-  const item=groups.get(key)||{r:0,g:0,b:0,n:0,sat:0};
-  item.r+=r;item.g+=g;item.b+=b;item.n++;item.sat+=sat;groups.set(key,item);
+  const v=buckets.get(key)||{r:0,g:0,b:0,n:0,sat:0,lum:0};
+  v.r+=r;v.g+=g;v.b+=b;v.n++;v.sat+=sat;v.lum+=lum;buckets.set(key,v);
  }
- const candidates=[...groups.values()].map(v=>({rgb:[v.r/v.n,v.g/v.n,v.b/v.n],n:v.n,sat:v.sat/v.n}))
-  .sort((a,b)=>(b.n*(.55+b.sat))-(a.n*(.55+a.sat)));
- if(!candidates.length)return neutral;
+ const all=[...buckets.values()].map(v=>({rgb:[v.r/v.n,v.g/v.n,v.b/v.n],n:v.n,sat:v.sat/v.n,lum:v.lum/v.n}));
+ if(!all.length)return neutral;
+ const chromatic=all.filter(v=>v.sat>.12&&v.lum>.045&&v.lum<.97);
+ const candidates=(chromatic.length>=2?chromatic:all).sort((a,b)=>{
+  const score=v=>v.n*(.58+v.sat*1.8)*(.48+Math.sin(Math.PI*clamp(v.lum,.04,.96))*.52);
+  return score(b)-score(a);
+ });
  const chosen=[candidates[0]];
  while(chosen.length<4){
   let best=null,score=-1;
   for(const candidate of candidates){
    if(chosen.includes(candidate))continue;
    const separation=Math.min(...chosen.map(c=>distance(c.rgb,candidate.rgb)));
-   const value=separation*Math.sqrt(candidate.n+1)*(.5+candidate.sat);
+   const value=separation*Math.sqrt(candidate.n+1)*(.5+candidate.sat*1.4);
    if(value>score){best=candidate;score=value;}
   }
   if(!best)break;chosen.push(best);
  }
- return chosen.map((v,index)=>{
+ const palette=chosen.map((v,index)=>{
   let [r,g,b]=v.rgb;
-  const lift=index===0?1.02:.94;
-  return hex(clamp(r*lift+index*2,0,255),clamp(g*lift+index*2,0,255),clamp(b*lift+index*2,0,255));
+  const lift=index===0?1.06:.98;
+  if(v.sat<.1){r=r*.98+index*2;g=g*.99+index*1.5;b=b*1.02+index*2.5;}
+  return hex(clamp(r*lift,0,255),clamp(g*lift,0,255),clamp(b*lift,0,255));
  });
+ while(palette.length<4)palette.push(palette[palette.length-1]||neutral[0]);
+ return palette;
 }
 function apply(colors,key){
  const palette=colors?.length>=3?colors:neutral;
@@ -50,7 +57,7 @@ function apply(colors,key){
  root.style.setProperty("--ambient-d",palette[3]||palette[1]||palette[0]);
  root.style.setProperty("--cover-accent",palette[0]);
  root.style.setProperty("--ambient-key",key||"neutral");
- root.dataset.ambientPalette=key?"artwork":"neutral";
+ root.dataset.ambientPalette=key?"artwork":"neutral";\n root.classList.toggle("has-ambient-artwork",!!key);
  document.querySelectorAll(".cover-art").forEach(frame=>frame.classList.toggle("has-image",!!frame.querySelector("img")?.naturalWidth));
 }
 function analyze(img){

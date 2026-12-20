@@ -1,4 +1,4 @@
-# Alice Control 1.6.2 — UI polish and playback fixes
+# Alice Control 1.6.3 — UI polish and playback fixes
 
 Windows-приложение для обнаружения и локального управления Яндекс Станциями.
 
@@ -49,7 +49,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 1. В локальном проекте повысь `APP_VERSION` в `alice_control/updater.py` и номер версии в `installer/Setup.cs`.
 2. Собери установщик командой `.\build_windows.ps1`.
-3. Создай GitHub Release с новым тегом `v1.6.2`.
+3. Создай GitHub Release с новым тегом `v1.6.3`.
 4. Прикрепи `artifacts\AliceControlSetup.exe` под точным именем `AliceControlSetup.exe` и опубликуй Release.
 
 Публичный репозиторий используется для раздачи установщиков. После публикации более новой версии приложение покажет плашку и скачает файл с этого Release; перед запуском мастер установки проверит SHA-256. Если GitHub API временно ограничен, приложение читает публичную Atom-ленту релизов и ищет рядом с установщиком `AliceControlSetup.exe.sha256`, `AliceControlSetup.exe.sha256.txt` или `SHA256SUMS.txt`. Без установщика и корректной SHA-256-суммы обновление не запускается. Исходный проект хранится отдельно в ZIP.
