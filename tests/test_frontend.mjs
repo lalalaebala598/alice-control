@@ -37,8 +37,7 @@ test('music UI uses the custom picker and exposes conditional station seeking', 
 });
 
 test('choosing a station updates selection in place and keeps the Ask Alice panel mounted', () => {
-  const selection = app.match(/function selectDevice\([\s\S]*?
-\}/)?.[0] || '';
+  const selection = app.match(/function selectDevice\([\s\S]*?\n\}/)?.[0] || '';
   assert.ok(selection);
   assert.doesNotMatch(selection, /renderStationLists\(/);
   assert.match(app, /button\.dataset\.stationKey = key/);
@@ -118,8 +117,7 @@ test("WebGL canvas backing store resizes after window layout settles", () => {
 
 
 test("artwork lookup identity ignores transient station request IDs", () => {
-  const source = app.match(/function trackSignature\(state\) \{[\s\S]*?
-\}/)?.[0];
+  const source = app.match(/function trackSignature\(state\) \{[\s\S]*?\n\}/)?.[0];
   assert.ok(source, "trackSignature must exist");
   const trackSignature = new Function("stateHasTrack", source + "; return trackSignature;")(
     (state) => !!(state && (String(state.title || "").trim() || String(state.artist || "").trim() || String(state.album || "").trim()))
@@ -137,8 +135,7 @@ test("track artwork lookup runs both when station omits a cover URL and when ima
   assert.match(app, /else if \(hasTrack\)[\s\S]*?startCoverFallback\(state\)/);
   assert.match(app, /if \(requestKind === "direct" && sourceUrl\) \{\s*failedCoverUrl = sourceUrl;/);
   assert.match(app, /displayedCoverTrackKey = trackKey/);
-  const ready = app.match(/function renderCoverReady\(raw\) \{[\s\S]*?
-\}/)?.[0] || '';
+  const ready = app.match(/function renderCoverReady\(raw\) \{[\s\S]*?\n\}/)?.[0] || '';
   assert.doesNotMatch(ready, /displayedCoverTrackKey = requestTrackKey/);
   assert.match(app, /backend\.resolveCover\(fallbackId, title, artist, album, String\(state\.duration \|\| ""\), String\(state\.version \|\| ""\), ""\)/);
   assert.match(app, /backend\.cancelCover\(activeCoverId\)/);
@@ -147,12 +144,9 @@ test("track artwork lookup runs both when station omits a cover URL and when ima
 
 
 test('cover artwork is marked visible only after the image loads and retries after a failed image', () => {
-  const showCover = app.match(/function showCover\(dataUrl, options = \{\}\) \{[\s\S]*?
-\}/)?.[0] || '';
-  const present = app.match(/function presentCoverData\([\s\S]*?
-\}/)?.[0] || '';
-  const ready = app.match(/function renderCoverReady\(raw\) \{[\s\S]*?
-\}/)?.[0] || '';
+  const showCover = app.match(/function showCover\(dataUrl, options = \{\}\) \{[\s\S]*?\n\}/)?.[0] || '';
+  const present = app.match(/function presentCoverData\([\s\S]*?\n\}/)?.[0] || '';
+  const ready = app.match(/function renderCoverReady\(raw\) \{[\s\S]*?\n\}/)?.[0] || '';
   assert.ok(showCover);
   assert.match(showCover, /image\.onload\s*=\s*\(\)\s*=>/);
   assert.match(showCover, /image\.onerror\s*=\s*\(\)\s*=>/);
@@ -166,8 +160,7 @@ test('cover artwork is marked visible only after the image loads and retries aft
 
 test('station polling does not start a second artwork lookup beside the frontend request', () => {
   const backend = fs.readFileSync(path.join(root, 'main.py'), 'utf8');
-  const worker = backend.match(/def _state_worker\(self, key, device\):[\s\S]*?
-    @Slot/)?.[0] || '';
+  const worker = backend.match(/def _state_worker\(self, key, device\):[\s\S]*?\n    @Slot/)?.[0] || '';
   assert.match(worker, /self\.glagol\.read_state\(device\)/);
   assert.doesNotMatch(worker, /resolve_track_cover/);
   const artwork = fs.readFileSync(path.join(root, 'alice_control', 'artwork.py'), 'utf8');
@@ -191,8 +184,7 @@ test("navigation uses requested section labels and hides noisy network/protocol 
 });
 
 test("3D model only rotates after a deliberate pointer drag", () => {
-  const input = app.match(/function setupModelInput\(canvas, scene\) \{[\s\S]*?
-\}/)?.[0] || "";
+  const input = app.match(/function setupModelInput\(canvas, scene\) \{[\s\S]*?\n\}/)?.[0] || "";
   assert.match(input, /Math\.hypot\(event\.clientX - pointer\.x, event\.clientY - pointer\.y\) < 4/);
   assert.match(input, /pointer\.moved = true/);
   assert.match(input, /lostpointercapture/);
@@ -256,7 +248,7 @@ test("1.6.5 stage lighting avoids a second animated canvas loop", () => {
 });
 
 
-test("Alice Control 1.6.8 moves liked tracks into a dedicated collection and removes album tabs", () => {
+test("Alice Control 1.6.9 moves liked tracks into a dedicated collection and removes album tabs", () => {
   assert.match(html, /id="likedTracksGrid"/);
   assert.match(html, /id="likedArtistsGrid"/);
   assert.doesNotMatch(html, /data-library-tab="albums"/);
@@ -296,7 +288,7 @@ test("saved library cards call the backend and require playback confirmation", (
   assert.match(backend, /Ничего случайного не считаем успешным запуском/);
 });
 
-test("Alice Control 1.6.8 Music page keeps the live player and the liked page provides collection search", () => {
+test("Alice Control 1.6.9 Music page keeps the live player and the liked page provides collection search", () => {
   assert.match(html, /id="page-music"/);
   assert.match(html, /id="likedSearch"/);
   assert.match(app, /function renderLikedPage\(\)/);
@@ -337,8 +329,7 @@ test("validated Station artwork is remembered by normalized track identity", () 
 
 
 test("mini-player receives the same verified cover and ignores stale image events", () => {
-  const show = app.match(/function showCover\(dataUrl, options = \{\}\) \{[\s\S]*?
-\}/)?.[0] || "";
+  const show = app.match(/function showCover\(dataUrl, options = \{\}\) \{[\s\S]*?\n\}/)?.[0] || "";
   assert.match(show, /const miniCover = el\("miniPlayerCover"\)/);
   assert.match(show, /miniCover\.src = dataUrl/);
   assert.match(show, /renderId !== coverRenderSequence \|\| trackKey !== trackSignature\(currentState\)/);
@@ -373,7 +364,7 @@ test("ambient palette drives smooth background and real WebGL material light", (
 });
 
 
-test("Alice Control 1.6.8 restores vivid artwork ambience and keeps the mini-player docked", () => {
+test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-player docked", () => {
   const ambientCss = fs.readFileSync(path.join(root, "ui", "ambient.css"), "utf8");
   const ambientJs = fs.readFileSync(path.join(root, "ui", "ambient.js"), "utf8");
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
@@ -388,8 +379,8 @@ test("Alice Control 1.6.8 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "1.6.8"'));
-  assert.ok(installer.includes("Alice Control · 1.6.8"));
+  assert.ok(updater.includes('APP_VERSION = "1.6.9"'));
+  assert.ok(installer.includes("Alice Control · 1.6.9"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -421,7 +412,7 @@ test("1.6.5 smoothly interpolates artwork colors and allows hiding/restoring the
   assert.match(styles, /\.overview-grid\.stage-hidden \.player-surface/);
 });
 
-test("1.6.8 uses consistent SVG rating icons and a floating multi-heart like animation", () => {
+test("1.6.9 uses consistent SVG rating icons and a floating multi-heart like animation", () => {
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
   assert.match(html, /id="overviewLikeButton"[^>]*>\s*<svg[^>]*viewBox="0 0 24 24"/s);
   assert.match(html, /id="overviewDislikeButton"[^>]*>\s*<svg[^>]*viewBox="0 0 24 24"/s);
@@ -434,7 +425,7 @@ test("1.6.8 uses consistent SVG rating icons and a floating multi-heart like ani
   assert.match(styles, /prefers-reduced-motion:reduce/);
 });
 
-test("1.6.8 has dedicated liked tracks, artist details and sequential play-all", () => {
+test("1.6.9 has dedicated liked tracks, artist details and sequential play-all", () => {
   assert.ok(html.indexOf('data-page="music"') < html.indexOf('data-page="stations"'));
   assert.ok(html.indexOf('data-page="liked"') < html.indexOf('data-page="settings"'));
   assert.match(html, /id="likedPlayAll"/);
@@ -448,8 +439,6 @@ test("1.6.8 has dedicated liked tracks, artist details and sequential play-all",
   assert.match(app, /function playNextLikedQueueTrack\(\)/);
   assert.doesNotMatch(html, /data-library-tab="albums"/);
 });
-
-
 
 test("1.6.9 provides three persistent themes and applies the selected theme to the document", () => {
   for (const theme of ["main", "dark", "light"]) {
