@@ -37,7 +37,7 @@ class StateExtractionTests(unittest.TestCase):
         }, self.device)
         self.assertEqual(state["title"], "Композиция")
         self.assertEqual(state["artist"], "Группа, Гость")
-        self.assertEqual(state["cover"], "https://avatars.yandex.net/get-music-content/abc/400x400")
+        self.assertEqual(state["cover"], "https://avatars.yandex.net/get-music-content/abc/600x600")
         self.assertEqual(state["volume"], 45)
         self.assertTrue(state["playing"])
         self.assertEqual(state["duration"], 201)
@@ -49,12 +49,12 @@ class StateExtractionTests(unittest.TestCase):
             "title": "Композиция",
             "metadata": {"artwork": [{"variants": [{"url": "//avatars.yandex.net/get-music-content/id/%%"}]}]},
         }}}, self.device)
-        self.assertEqual(state["cover"], "https://avatars.yandex.net/get-music-content/id/400x400")
+        self.assertEqual(state["cover"], "https://avatars.yandex.net/get-music-content/id/600x600")
 
     def test_cover_urls_accept_yandex_image_subdomains_only(self):
         self.assertEqual(
             _cover_url("//avatars.mds.yandex.net/get-music-content/id/%%"),
-            "https://avatars.mds.yandex.net/get-music-content/id/400x400",
+            "https://avatars.mds.yandex.net/get-music-content/id/600x600",
         )
         self.assertEqual(_cover_url("http://music.yandex.ru/album/1/cover"), "https://music.yandex.ru/album/1/cover")
         self.assertIsNone(_cover_url("https://example.com/cover.jpg"))
@@ -132,7 +132,7 @@ class SearchArtworkTests(unittest.TestCase):
         ]}}}
         self.assertEqual(
             extract_search_cover(payload, "Dreaming of You", "Cigarettes After Sex"),
-            "https://avatars.yandex.net/get-music-content/abc/400x400",
+            "https://avatars.yandex.net/get-music-content/abc/600x600",
         )
 
     def test_does_not_use_cover_from_wrong_artist(self):
@@ -149,7 +149,7 @@ class SearchArtworkTests(unittest.TestCase):
         ]}}}
         self.assertEqual(
             extract_search_cover(payload, "Dreaming of You", "Cigarettes After Sex"),
-            "https://avatars.mds.yandex.net/get-music-content/abc/400x400",
+            "https://avatars.mds.yandex.net/get-music-content/abc/600x600",
         )
 
 
@@ -162,7 +162,7 @@ class YandexWebHandlerArtworkTests(unittest.TestCase):
         ]}}
         self.assertEqual(
             extract_handler_cover(payload, "Непара", "OG Buda"),
-            "https://avatars.mds.yandex.net/get-music-content/test/400x400",
+            "https://avatars.mds.yandex.net/get-music-content/test/600x600",
         )
 
     def test_handler_rejects_wrong_artist(self):
@@ -294,7 +294,7 @@ class ArtworkMatchingRegressionTests(unittest.TestCase):
         ]}}}
         self.assertEqual(
             extract_search_cover(payload, "Стать Звездой", "4n Way"),
-            "https://avatars.mds.yandex.net/get-music-content/star/400x400",
+            "https://avatars.mds.yandex.net/get-music-content/star/600x600",
         )
 
     def test_yandex_match_accepts_featured_artist_string(self):
@@ -350,7 +350,7 @@ class CoverMatchPrecisionTests(unittest.TestCase):
         ]}}}
         self.assertEqual(
             extract_search_cover(payload, "В Горах", "OG Buda", "ОПГ Сити", 198),
-            "https://avatars.mds.yandex.net/get-music-content/original/400x400",
+            "https://avatars.mds.yandex.net/get-music-content/original/600x600",
         )
 
     def test_yandex_rejects_duration_mismatch(self):
