@@ -226,3 +226,15 @@ test("3D station models resume gentle idle rotation and sway", () => {
   assert.match(app, /const idleTurn = motionReduced \? 0 : elapsed \* 0\.18/);
   assert.match(app, /const idleSway = motionReduced \? 0 : Math\.sin\(elapsed \* 0\.42\) \* 0\.035/);
 });
+
+test("Beta 30 stage visualisation uses a dedicated canvas, respects reduced motion and pauses off-screen", () => {
+  assert.match(html, /id="stageFxCanvas" class="stage-fx-canvas"/);
+  assert.match(app, /function initStageFx\(\)/);
+  assert.match(app, /matchMedia\("\(prefers-reduced-motion: reduce\)"\)/);
+  assert.match(app, /new IntersectionObserver\(/);
+  assert.match(app, /cancelAnimationFrame\(frame\)/);
+  assert.match(app, /globalCompositeOperation = "lighter"/);
+  const styles = fs.readFileSync(path.join(root, 'ui', 'styles.css'), 'utf8');
+  assert.match(styles, /\.stage-fx-canvas\s*\{/);
+  assert.match(styles, /stage-orbit-drift/);
+});
