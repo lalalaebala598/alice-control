@@ -386,7 +386,7 @@ test("Alice Control 1.6.6 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(app.includes("float broadSpec="));
 });
 test("feedback updates optimistically and reloads authoritative library state on failure", () => {
-  const start = app.indexOf("function sendTrackFeedback(kind)");
+  const start = app.indexOf("function sendTrackFeedback(kind, sourceButton = null)");
   const end = app.indexOf("function renderTrackFeedbackResult", start);
   const fn = app.slice(start, end);
   assert.match(fn, /musicLibrary\[target\]\.unshift\(entry\)/);
