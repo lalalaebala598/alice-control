@@ -49,6 +49,8 @@ let discoveryTimer = 0;
 let scanTimer = 0;
 let recognition = null;
 let renderer = null;
+let ambientRendererTarget = null;
+let ambientRendererReadAt = 0;
 let renderLoopActive = false;
 let modelLoadSequence = 0;
 let timerQuestionPending = false;
@@ -1869,8 +1871,15 @@ function createRenderer(canvas) {
     uniform sampler2D uMap; uniform float uHasMap; uniform float uAlphaMode; uniform float uTintStrength;
     varying vec3 vNormal; varying vec2 vUv; varying vec3 vView;
     void main(){
-      vec3 n=normalize(vNormal); vec3 light=normalize(vec3(-0.45,0.82,0.65));
-      float diffuse=max(dot(n,light),0.0); float rim=pow(1.0-max(dot(n,normalize(vec3(0.0,0.0,1.7)-vView)),0.0),2.1);
+      vec3 n=normalize(vNormal);
+      vec3 viewDir=normalize(vec3(0.0,0.42,3.65)-vView);
+      vec3 keyLight=normalize(vec3(-0.48,0.82,0.62));
+      vec3 fillLight=normalize(vec3(0.72,0.24,0.58));
+      vec3 edgeLight=normalize(vec3(0.18,0.22,-0.96));
+      float diffuse=max(dot(n,keyLight),0.0);
+      float fill=max(dot(n,fillLight),0.0);
+      float edge=max(dot(n,edgeLight),0.0);
+      float rim=pow(1.0-max(dot(n,viewDir),0.0),2.6);
       vec3 base=uColor.rgb;
       vec4 texel=mix(vec4(1.0),texture2D(uMap,vUv),uHasMap);
       base*=texel.rgb;
@@ -1883,9 +1892,12 @@ function createRenderer(canvas) {
         // a checker pattern on small displays instead of reading as fabric.
         base*=0.985+0.012*warp*weft+0.004*grain;
       }
-      float spec=pow(max(dot(reflect(-light,n),normalize(vec3(0.0,0.0,1.5)-vView)),0.0),uSurface<1.5?10.0:34.0);
-      float fill=max(dot(n,normalize(vec3(0.58,0.28,0.76))),0.0);
-      vec3 color=base*(0.48+0.48*diffuse+0.08*fill)+vec3(0.12,0.10,0.16)*rim*0.16+vec3(spec*0.10);
+      float spec=pow(max(dot(reflect(-keyLight,n),viewDir),0.0),uSurface<1.5?13.0:42.0);
+      float broadSpec=pow(max(dot(reflect(-fillLight,n),viewDir),0.0),7.0);
+      vec3 color=base*(0.36+0.58*diffuse+0.13*fill+0.035*edge)
+        +vec3(0.72,0.66,0.82)*spec*(uSurface<1.5?0.035:0.11)
+        +vec3(0.36,0.28,0.48)*broadSpec*0.035
+        +uAmbientTint*rim*0.075;
       float ambientBounce=(0.10+0.22*diffuse+0.18*rim)*uAmbientStrength;
       color+=uAmbientTint*base*ambientBounce;
       if(uSurface>3.5 && uSurface<5.5){
@@ -2293,7 +2305,7 @@ function renderFrame(now) {
     renderer.ambientTint=renderer.ambientTint.map((value,index)=>value+(ambientTarget[index]-value)*ambientBlend);
     renderer.ambientUpdatedAt=now;
     gl.uniform3fv(locations.ambientTint,renderer.ambientTint);
-    gl.uniform1f(locations.ambientStrength,renderer.mode===0?0.72:0.9);
+    gl.uniform1f(locations.ambientStrength,renderer.mode===0?0.55:0.68);
     gl.uniform1f(locations.time,motionReduced?0:elapsed); gl.uniform1f(locations.mode,renderer.mode);
     const materialSurface={fabric:1,plastic:2,panel:3,display:4,light:5,pixel:5,lens:6,imported:7};
     const digits = [
