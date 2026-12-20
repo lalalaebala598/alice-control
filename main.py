@@ -433,15 +433,22 @@ class Backend(QObject):
                     status = await response.json()
                 if status.get("state") == "otp_auth_finished":
                     track_id = status.get("trackId") or status.get("track_id")
+                    if not track_id:
+                        raise RuntimeError("Яндекс не вернул идентификатор подтверждённой сессии")
                     async with session.post(
                         "https://passport.yandex.ru/pwl-yandex/api/passport/sessions/get_session",
                         data={"track_id": track_id}, headers=headers,
                     ) as response:
                         response.raise_for_status()
+                        session_data = await response.json(content_type=None)
+                    if not isinstance(session_data, dict) or session_data.get("status") not in {"ok", "success"}:
+                        raise RuntimeError("Яндекс не подтвердил создание сессии")
                     cookies = "; ".join(
                         f"{cookie.key}={cookie.value}" for cookie in jar
-                        if cookie["domain"].endswith("yandex.ru")
+                        if cookie.value and str(cookie["domain"]).lstrip(".").endswith("yandex.ru")
                     )
+                    if not cookies:
+                        raise RuntimeError("После подтверждения QR-кода не получены cookies сессии")
                     async with session.post(
                         "https://mobileproxy.passport.yandex.net/1/bundle/oauth/token_by_sessionid",
                         data={
@@ -451,16 +458,19 @@ class Backend(QObject):
                         headers={"Ya-Client-Host": "passport.yandex.ru", "Ya-Client-Cookie": cookies},
                     ) as response:
                         response.raise_for_status()
-                        token_data = await response.json()
-                    x_token = token_data.get("access_token")
+                        token_data = await response.json(content_type=None)
+                    x_token = token_data.get("access_token") if isinstance(token_data, dict) else None
                     if not x_token:
-                        raise RuntimeError("OAuth-токен не получен")
+                        detail = token_data.get("error_description") or token_data.get("error") if isinstance(token_data, dict) else ""
+                        raise RuntimeError(f"OAuth-токен не получен: {detail or 'пустой ответ'}")
+                    from alice_control.music_library import validate_x_token
+                    await asyncio.to_thread(validate_x_token, str(x_token))
                     break
             if not x_token:
                 raise TimeoutError("QR-код истёк")
             self._save_token(x_token)
-            self.authDone.emit("Аккаунт Яндекса подключён. Токен хранится в защищённом хранилище Windows.")
-            self.authStatus.emit("Авторизация успешна.")
+            self.authDone.emit("Аккаунт Яндекса подключён. Токен проверен и сохранён в защищённом хранилище Windows.")
+            self.authStatus.emit("Аккаунт Яндекса подключён.")
 
     @Slot()
     def loadMusicLibrary(self):
@@ -582,7 +592,20 @@ class Backend(QObject):
 
     @Slot()
     def authState(self):
-        self.authStatus.emit("Аккаунт Яндекса подключён." if self.x_token else "Аккаунт Яндекса не подключён.")
+        if not self.x_token:
+            self.authStatus.emit("Аккаунт Яндекса не подключён.")
+            return
+        self.authStatus.emit("Проверяем сессию Яндекс ID…")
+        threading.Thread(target=self._validate_saved_token_worker, daemon=True).start()
+
+    def _validate_saved_token_worker(self):
+        try:
+            from alice_control.music_library import validate_x_token
+            validate_x_token(self.x_token)
+            self.authStatus.emit("Аккаунт Яндекса подключён.")
+        except Exception as error:
+            logger.info("Сохранённая сессия Яндекс ID недействительна: %s", type(error).__name__)
+            self.authStatus.emit("Сессия Яндекса истекла или недействительна. Подключи аккаунт заново.")
 
     @Slot()
     def logout(self):
