@@ -782,3 +782,24 @@ html.music-playing .equalizer-bars i:nth-child(4n){animation-delay:-1.05s}
 .speaker-stage{isolation:isolate;contain:layout paint;}
 #speakerCanvas{will-change:transform;}
 .stage-orbit,.stage-glow{pointer-events:none}
+
+
+/* 1.6.5: hideable 3D stage with a full-width overview player layout. */
+.device-heading-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.stage-visibility-toggle{min-height:34px;padding:7px 10px;gap:7px;font-size:11px;white-space:nowrap}
+.stage-visibility-toggle svg{width:15px;height:15px}
+.overview-grid.stage-hidden{grid-template-columns:minmax(0,1fr);align-items:start}
+.overview-grid.stage-hidden .device-surface{padding-bottom:13px}
+.overview-grid.stage-hidden .speaker-stage,
+.overview-grid.stage-hidden .appearance-row,
+.overview-grid.stage-hidden .swatches,
+.overview-grid.stage-hidden .appearance-save-row,
+.overview-grid.stage-hidden .model-note{display:none!important}
+.overview-grid.stage-hidden .player-surface{grid-column:1;min-width:0}
+.overview-grid.stage-hidden .now-playing{grid-template-columns:minmax(112px,180px) minmax(0,1fr)}
+.overview-grid.stage-hidden .now-playing>.cover-art{max-width:180px}
+@media(max-width:720px){
+ .device-heading-actions{gap:6px}
+ .stage-visibility-toggle{padding:6px 8px;font-size:10px}
+ .overview-grid.stage-hidden .now-playing{grid-template-columns:minmax(96px,132px) minmax(0,1fr)}
+}
