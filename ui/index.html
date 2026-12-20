@@ -14,6 +14,7 @@
   <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="i-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></symbol>
     <symbol id="i-speaker" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="6"/><path d="M8.5 7h7M9 17.5h6"/><circle cx="12" cy="12" r="1.7"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c5.2 0 8.7 4.7 9.5 6-.4.7-1.6 2.4-3.8 3.8M6.2 6.2C3.9 7.7 2.8 9.7 2.5 11c.8 1.3 4.3 8 9.5 8 1.1 0 2.1-.3 3-.7"/></symbol>
     <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
     <symbol id="i-alice" viewBox="0 0 24 24"><path d="M12 3.8 20 17.9a1.45 1.45 0 0 1-1.36 2.17H5.26A1.45 1.45 0 0 1 4 17.9L12 3.8Z"/><path d="m12 9.3-4.1 7.3h8.2L12 9.3Z"/></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="M19.4 13.6a7.7 7.7 0 0 0 0-3.2l1.45-1.13-1.45-2.52-1.76.53a7.9 7.9 0 0 0-2.77-1.6L14.5 3.9h-5l-.37 1.78a7.9 7.9 0 0 0-2.77 1.6l-1.76-.53-1.45 2.52L4.6 10.4a7.7 7.7 0 0 0 0 3.2l-1.45 1.13 1.45 2.52 1.76-.53a7.9 7.9 0 0 0 2.77 1.6l.37 1.78h5l.37-1.78a7.9 7.9 0 0 0 2.77-1.6l1.76.53 1.45-2.52L19.4 13.6Z"/></symbol>
@@ -41,7 +42,7 @@
     <aside class="sidebar">
       <a class="brand" href="#overview" aria-label="Alice Control — обзор">
         <span class="brand-mark"><img src="../assets/alice-control-icon.png" alt=""></span>
-        <span class="brand-name">ALICE<br><b>CONTROL</b></span><span class="version-pill">1.6.4</span>
+        <span class="brand-name">ALICE<br><b>CONTROL</b></span><span class="version-pill">1.6.5</span>
       </a>
       <div class="rail-label">ПРОСТРАНСТВО</div>
       <nav class="main-nav" aria-label="Основная навигация">
@@ -54,7 +55,7 @@
         <div class="network-indicator" hidden aria-hidden="true"></div>
         <div class="rail-label">ПРИЛОЖЕНИЕ</div>
         <button class="nav-item" data-page="settings"><svg><use href="#i-settings"/></svg><span>Настройки</span></button>
-        <p>Локальное управление колонками в домашней сети.</p><div class="app-version" id="appVersionLabel">1.6.4</div>
+        <p>Локальное управление колонками в домашней сети.</p><div class="app-version" id="appVersionLabel">1.6.5</div>
       </div>
     </aside>
 
@@ -85,7 +86,10 @@
           <section class="surface device-surface">
             <div class="device-heading">
               <div><div class="eyebrow">АКТИВНОЕ УСТРОЙСТВО</div><h2 id="overviewDeviceTitle">Выбери станцию</h2></div>
-              <span class="connection-badge unknown" id="connectionBadge"><span></span><b>Не выбрана</b></span>
+              <div class="device-heading-actions">
+                <button class="button quiet stage-visibility-toggle" id="stageVisibilityToggle" type="button" aria-pressed="true" aria-label="Скрыть 3D-модель колонки"><svg><use href="#i-eye-off"/></svg><span>Скрыть 3D</span></button>
+                <span class="connection-badge unknown" id="connectionBadge"><span></span><b>Не выбрана</b></span>
+              </div>
             </div>
             <div class="station-strip" id="stationStrip"><span class="subtle">Станции появятся после поиска.</span></div>
 
@@ -252,7 +256,7 @@
           <div class="settings-row"><div><strong>Анимации</strong><p>Можно отключить движение и свечение для спокойного режима.</p></div><button class="switch-button" id="animationsToggle" type="button" role="switch" aria-checked="true" aria-label="Анимации интерфейса и станции"><span></span></button></div>
           <div class="settings-row"><div><strong>Качество 3D</strong><p>Более высокое качество использует больше ресурсов видеокарты.</p></div><div class="quality-options" role="group" aria-label="Качество трёхмерной графики"><button class="quality-option" type="button" data-graphics-quality="economy">Эконом</button><button class="quality-option" type="button" data-graphics-quality="balanced">Баланс</button><button class="quality-option" type="button" data-graphics-quality="high">Высокое</button></div></div>
           <p class="settings-feedback" id="preferencesStatus" role="status" aria-live="polite"></p>
-          <div class="settings-row update-settings-row"><div><strong>Обновления <span class="version-tag">1.6.4</span></strong><p id="updateStatus">Версия приложения: проверяем…</p></div><div class="update-settings-actions"><small id="updateCheckStatus">Проверка при запуске включена</small><button class="button quiet" id="updateCheckButton" class="refresh-animated"><svg><use href="#i-refresh"/></svg><span>Проверить обновления</span></button></div></div>
+          <div class="settings-row update-settings-row"><div><strong>Обновления <span class="version-tag">1.6.5</span></strong><p id="updateStatus">Версия приложения: проверяем…</p></div><div class="update-settings-actions"><small id="updateCheckStatus">Проверка при запуске включена</small><button class="button quiet" id="updateCheckButton" class="refresh-animated"><svg><use href="#i-refresh"/></svg><span>Проверить обновления</span></button></div></div>
           <div class="settings-row qr-row" id="qrRow" hidden><div><strong>QR-код авторизации</strong><p>Отсканируй код приложением Яндекса и подтверди вход.</p></div><img id="qr" alt="QR-код авторизации Яндекса"></div>
           
           <div class="settings-row"><div><strong>Данные приложения</strong><p>Токен хранится в защищённом хранилище Windows. Профили и кэш обложек находятся в локальных данных пользователя.</p></div></div>
