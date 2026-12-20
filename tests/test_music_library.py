@@ -1,4 +1,5 @@
 import unittest
+import urllib.error
 from unittest.mock import patch
 
 from alice_control import music_library
@@ -15,6 +16,30 @@ class FakeClient:
         self.calls.append(("dislike_add", track_id)); return True
     def users_dislikes_tracks_remove(self, track_id):
         self.calls.append(("dislike_remove", track_id)); return True
+
+
+class MusicLibraryAuthTests(unittest.TestCase):
+    def test_expired_token_is_classified_as_auth_error(self):
+        error = urllib.error.HTTPError("https://oauth.mobile.yandex.net/1/token", 401, "Unauthorized", {}, None)
+        with patch.object(music_library.urllib.request, "urlopen", side_effect=error):
+            with self.assertRaises(music_library.MusicAuthError):
+                music_library._music_oauth_token("expired-token")
+
+    def test_temporary_http_error_is_not_classified_as_auth_error(self):
+        error = urllib.error.HTTPError("https://oauth.mobile.yandex.net/1/token", 503, "Unavailable", {}, None)
+        with patch.object(music_library.urllib.request, "urlopen", side_effect=error):
+            with self.assertRaises(music_library.MusicLibraryError) as caught:
+                music_library._music_oauth_token("saved-token")
+            self.assertNotIsInstance(caught.exception, music_library.MusicAuthError)
+
+    def test_validate_x_token_uses_real_client_initialization(self):
+        with patch.object(music_library, "_client", return_value=object()) as client:
+            self.assertTrue(music_library.validate_x_token("valid-x-token"))
+            client.assert_called_once_with("valid-x-token")
+
+    def test_validate_x_token_rejects_empty_token(self):
+        with self.assertRaises(music_library.MusicLibraryError):
+            music_library.validate_x_token("")
 
 
 class MusicLibrarySerializationTests(unittest.TestCase):

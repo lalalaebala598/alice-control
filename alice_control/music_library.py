@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any
@@ -20,6 +21,10 @@ OAUTH_CLIENT_SECRET = "53bc75238f0c4d08a118e51fe9203300"
 
 class MusicLibraryError(RuntimeError):
     """A safe, user-displayable library error."""
+
+
+class MusicAuthError(MusicLibraryError):
+    """Yandex explicitly rejected the supplied authentication token."""
 
 
 def _music_oauth_token(x_token: str) -> str:
@@ -37,11 +42,19 @@ def _music_oauth_token(x_token: str) -> str:
     try:
         with urllib.request.urlopen(request, timeout=12) as response:
             data = json.loads(response.read(1024 * 1024).decode("utf-8"))
+    except urllib.error.HTTPError as error:
+        logger.info("Yandex Music token exchange returned HTTP %s", error.code)
+        if error.code in {400, 401, 403}:
+            raise MusicAuthError("Яндекс отклонил токен авторизации.") from error
+        raise MusicLibraryError("Не удалось подключиться к Яндекс Музыке. Попробуй позже.") from error
     except Exception as error:
         logger.info("Yandex Music token exchange failed: %s", type(error).__name__)
-        raise MusicLibraryError("Не удалось подключиться к Яндекс Музыке. Проверь авторизацию.") from error
+        raise MusicLibraryError("Не удалось подключиться к Яндекс Музыке. Проверь интернет.") from error
     token = data.get("access_token") if isinstance(data, dict) else None
     if not token:
+        oauth_error = str(data.get("error", "")).casefold() if isinstance(data, dict) else ""
+        if oauth_error in {"invalid_grant", "invalid_token", "unauthorized", "invalid_request"}:
+            raise MusicAuthError("Яндекс отклонил токен авторизации.")
         raise MusicLibraryError("Яндекс не выдал временный токен музыкальной библиотеки.")
     return str(token)
 
@@ -161,7 +174,17 @@ def _client(x_token: str):
         return Client(token, report_unknown_fields=False).init()
     except Exception as error:
         logger.info("Yandex Music client initialization failed: %s", type(error).__name__)
-        raise MusicLibraryError("Яндекс Музыка не приняла авторизацию. Переподключи аккаунт Яндекса.") from error
+        if type(error).__name__ in {"UnauthorizedError", "InvalidTokenError", "TokenExpiredError"}:
+            raise MusicAuthError("Яндекс Музыка отклонила токен авторизации.") from error
+        raise MusicLibraryError("Не удалось проверить сессию Яндекс Музыки. Проверь интернет и попробуй позже.") from error
+
+
+def validate_x_token(x_token: str) -> bool:
+    """Exchange and initialize the authenticated Music client to verify a saved Yandex session."""
+    if not isinstance(x_token, str) or not x_token.strip():
+        raise MusicLibraryError("Токен Яндекс ID отсутствует.")
+    _client(x_token.strip())
+    return True
 
 
 def load_library(x_token: str) -> dict[str, Any]:

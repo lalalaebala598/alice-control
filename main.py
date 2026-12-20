@@ -32,7 +32,7 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 
 from alice_control.devices import guess_station_model
 from alice_control.glagol import GlagolClient
-from alice_control.music_library import MusicLibraryError, load_library, prepare_library_playback, set_track_feedback
+from alice_control.music_library import MusicAuthError, MusicLibraryError, load_library, prepare_library_playback, set_track_feedback
 from alice_control.storage import COVER_DIR, load_preferences, load_profiles, save_preferences, save_profiles
 from alice_control.state import is_allowed_cover_host
 from alice_control.updater import APP_VERSION, UpdateError, check_for_update, download_verified_update
@@ -97,9 +97,12 @@ class Backend(QObject):
         self.glagol = GlagolClient(lambda: self.x_token)
         self._scan_busy = False
         self._auth_busy = False
+        self._auth_validation_generation = 0
+        self._library_busy = False
         self._command_locks: dict[str, threading.Lock] = {}
         self._state_busy: set[str] = set()
         self._volume_locks: dict[str, threading.Lock] = {}
+        self._volume_pending: dict[str, int] = {}
         self._cover_inflight: set[str] = set()
         self._update_busy = False
         self._download_busy = False
@@ -261,7 +264,9 @@ class Backend(QObject):
 
     def _save_token(self, token: str):
         keyring.set_password(KEYRING_SERVICE, KEYRING_USER, token)
-        self.x_token = token
+        with self._lock:
+            self._auth_validation_generation += 1
+            self.x_token = token
         with self.glagol._cache_lock:
             self.glagol._token_cache.clear()
 
@@ -433,15 +438,22 @@ class Backend(QObject):
                     status = await response.json()
                 if status.get("state") == "otp_auth_finished":
                     track_id = status.get("trackId") or status.get("track_id")
+                    if not track_id:
+                        raise RuntimeError("Яндекс не вернул идентификатор подтверждённой сессии")
                     async with session.post(
                         "https://passport.yandex.ru/pwl-yandex/api/passport/sessions/get_session",
                         data={"track_id": track_id}, headers=headers,
                     ) as response:
+                        # Passport completes this step by setting session cookies.
+                        # Its response body is not a stable JSON contract and may be empty.
                         response.raise_for_status()
+                        await response.read()
                     cookies = "; ".join(
                         f"{cookie.key}={cookie.value}" for cookie in jar
-                        if cookie["domain"].endswith("yandex.ru")
+                        if cookie.value and str(cookie["domain"]).lstrip(".").endswith("yandex.ru")
                     )
+                    if not cookies:
+                        raise RuntimeError("После подтверждения QR-кода не получены cookies сессии")
                     async with session.post(
                         "https://mobileproxy.passport.yandex.net/1/bundle/oauth/token_by_sessionid",
                         data={
@@ -451,32 +463,50 @@ class Backend(QObject):
                         headers={"Ya-Client-Host": "passport.yandex.ru", "Ya-Client-Cookie": cookies},
                     ) as response:
                         response.raise_for_status()
-                        token_data = await response.json()
-                    x_token = token_data.get("access_token")
+                        token_data = await response.json(content_type=None)
+                    x_token = token_data.get("access_token") if isinstance(token_data, dict) else None
                     if not x_token:
-                        raise RuntimeError("OAuth-токен не получен")
+                        detail = token_data.get("error_description") or token_data.get("error") if isinstance(token_data, dict) else ""
+                        raise RuntimeError(f"OAuth-токен не получен: {detail or 'пустой ответ'}")
+                    from alice_control.music_library import validate_x_token
+                    await asyncio.to_thread(validate_x_token, str(x_token))
                     break
             if not x_token:
                 raise TimeoutError("QR-код истёк")
             self._save_token(x_token)
-            self.authDone.emit("Аккаунт Яндекса подключён. Токен хранится в защищённом хранилище Windows.")
-            self.authStatus.emit("Авторизация успешна.")
+            self.authDone.emit("Аккаунт Яндекса подключён. Токен проверен и сохранён в защищённом хранилище Windows.")
+            self.authStatus.emit("Аккаунт Яндекса подключён.")
 
     @Slot()
     def loadMusicLibrary(self):
-        if not self.x_token:
-            self.musicLibraryUpdated.emit(json.dumps({"ok": False, "error": "Подключи аккаунт Яндекса в настройках."}, ensure_ascii=False))
-            return
-        threading.Thread(target=self._music_library_worker, daemon=True).start()
+        with self._lock:
+            if self._library_busy:
+                return
+            token = self.x_token
+            if not token:
+                self.musicLibraryUpdated.emit(json.dumps({"ok": False, "error": "Подключи аккаунт Яндекса в настройках."}, ensure_ascii=False))
+                return
+            self._library_busy = True
+        threading.Thread(target=self._music_library_worker, args=(token,), daemon=True).start()
 
-    def _music_library_worker(self):
+    def _music_library_worker(self, token: str):
         try:
-            result = load_library(self.x_token)
+            result = load_library(token)
+            # Never display a result from a session that was replaced while loading.
+            with self._lock:
+                if token != self.x_token:
+                    result = {"ok": False, "error": "Аккаунт изменился во время синхронизации. Обнови библиотеку."}
+        except MusicAuthError as error:
+            logger.info("Яндекс отклонил сессию библиотеки: %s", type(error).__name__)
+            result = {"ok": False, "error": "Сессия Яндекса истекла. Подключи аккаунт заново."}
         except MusicLibraryError as error:
             result = {"ok": False, "error": str(error)}
         except Exception as error:
             logger.info("Не удалось загрузить музыкальную библиотеку: %s", type(error).__name__)
             result = {"ok": False, "error": "Не удалось загрузить музыкальную библиотеку."}
+        finally:
+            with self._lock:
+                self._library_busy = False
         self.musicLibraryUpdated.emit(json.dumps(result, ensure_ascii=False))
 
     @Slot(str, str, str, str, str)
@@ -582,7 +612,32 @@ class Backend(QObject):
 
     @Slot()
     def authState(self):
-        self.authStatus.emit("Аккаунт Яндекса подключён." if self.x_token else "Аккаунт Яндекса не подключён.")
+        with self._lock:
+            token = self.x_token
+            self._auth_validation_generation += 1
+            generation = self._auth_validation_generation
+        if not token:
+            self.authStatus.emit("Аккаунт Яндекса не подключён.")
+            return
+        self.authStatus.emit("Проверяем сессию Яндекс ID…")
+        threading.Thread(target=self._validate_saved_token_worker, args=(token, generation), daemon=True).start()
+
+    def _validate_saved_token_worker(self, token: str, generation: int):
+        try:
+            from alice_control.music_library import validate_x_token
+            validate_x_token(token)
+            message = "Аккаунт Яндекса подключён."
+        except MusicAuthError as error:
+            logger.info("Сохранённая сессия Яндекс ID отклонена сервером: %s", type(error).__name__)
+            message = "Сессия Яндекса истекла или недействительна. Подключи аккаунт заново."
+        except Exception as error:
+            logger.info("Не удалось проверить сохранённую сессию Яндекс ID: %s", type(error).__name__)
+            # A network outage must not be presented as a logged-out account.
+            message = "Аккаунт Яндекса подключён. Не удалось проверить сессию, проверь интернет."
+        with self._lock:
+            if generation != self._auth_validation_generation or token != self.x_token:
+                return
+        self.authStatus.emit(message)
 
     @Slot()
     def logout(self):
@@ -594,7 +649,9 @@ class Backend(QObject):
             logger.warning("Не удалось удалить токен из хранилища Windows: %s", type(error).__name__)
             self.authStatus.emit("Не удалось отключить аккаунт. Токен остался в защищённом хранилище Windows.")
             return
-        self.x_token = None
+        with self._lock:
+            self._auth_validation_generation += 1
+            self.x_token = None
         with self.glagol._cache_lock:
             self.glagol._token_cache.clear()
         self.authStatus.emit("Аккаунт отключён.")
@@ -683,29 +740,41 @@ class Backend(QObject):
         with self._lock:
             lock = self._volume_locks.setdefault(device_key, threading.Lock())
             if not lock.acquire(blocking=False):
-                self.deviceError.emit(device_key, "Громкость этой станции уже меняется. Подожди подтверждения.")
+                # Coalesce rapid slider changes: the worker finishes the current
+                # request, then applies only the latest requested value.
+                self._volume_pending[device_key] = requested
                 return
         threading.Thread(target=self._volume_worker, args=(device_key, device, requested, lock), daemon=True).start()
 
     def _volume_worker(self, key, device, requested, lock):
         try:
-            state = asyncio.run(self.glagol.set_volume(device, requested))
-            actual = state.get("volume") if state else None
-            confirmed = actual is not None and abs(actual - requested) <= 1
-            if state:
-                self.stateUpdated.emit(json.dumps(state, ensure_ascii=False))
-            self.volumeResult.emit(json.dumps({
-                "device_key": key, "requested": requested, "actual": actual,
-                "confirmed": confirmed,
-            }, ensure_ascii=False))
+            while True:
+                state = asyncio.run(self.glagol.set_volume(device, requested))
+                actual = state.get("volume") if state else None
+                confirmed = actual is not None and abs(actual - requested) <= 1
+                if state:
+                    self.stateUpdated.emit(json.dumps(state, ensure_ascii=False))
+                self.volumeResult.emit(json.dumps({
+                    "device_key": key, "requested": requested, "actual": actual,
+                    "confirmed": confirmed,
+                }, ensure_ascii=False))
+                with self._lock:
+                    next_requested = self._volume_pending.pop(key, None)
+                    if next_requested is None:
+                        lock.release()
+                        return
+                requested = next_requested
         except Exception as error:
             logger.info("Не удалось изменить громкость станции %s: %s", device.get("ip"), type(error).__name__)
+            with self._lock:
+                self._volume_pending.pop(key, None)
             self.volumeResult.emit(json.dumps({
                 "device_key": key, "requested": requested, "actual": None, "confirmed": False,
             }, ensure_ascii=False))
             self.deviceError.emit(key, "Не удалось изменить громкость. Проверь сеть и повтори попытку.")
         finally:
-            lock.release()
+            if lock.locked():
+                lock.release()
 
     @Slot(str, str)
     def playback(self, device_key, action):
@@ -860,7 +929,7 @@ class Backend(QObject):
                 async def fetch():
                     timeout = aiohttp.ClientTimeout(total=8)
                     headers = {
-                        "User-Agent": "AliceControl/1.1.0",
+                        "User-Agent": "AliceControl/1.2.0",
                         "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
                         "Referer": "https://music.yandex.ru/",
                     }

@@ -282,3 +282,28 @@ test("saved library cards call the backend and require playback confirmation", (
   assert.match(backend, /_library_target_matches/);
   assert.match(backend, /Ничего случайного не считаем успешным запуском/);
 });
+
+test("Alice Control 1.2 Music page exposes search, live player and collection counts", () => {
+  assert.match(html, /ALICE CONTROL 1\.2/);
+  assert.match(html, /id="musicLibrarySearch"/);
+  assert.match(app, /function renderLibraryTab\(\)/);
+  assert.match(app, /toLocaleLowerCase\(\)\.includes\(query\)/);
+  assert.match(app, /dataset\.count/);
+  const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
+  assert.match(styles, /\.music-page-heading/);
+  assert.match(styles, /\.library-search/);
+  assert.match(styles, /\.library-card-play/);
+});
+
+test("Music library refresh does not leave an endless loading animation", () => {
+  assert.match(app, /A refresh animation is a short click acknowledgement, never a request spinner/);
+  assert.doesNotMatch(app, /musicLibraryRefresh.*classList\.add\("is-loading"\)/);
+  assert.match(app, /backend\.loadMusicLibrary\(\)/);
+});
+
+test("1.2 keeps saved-library results scoped to the current Yandex account", () => {
+  const backend = fs.readFileSync(path.join(root, "main.py"), "utf8");
+  assert.match(backend, /self\._library_busy = False/);
+  assert.match(backend, /if token != self\.x_token/);
+  assert.match(backend, /self\._library_busy = True/);
+});
