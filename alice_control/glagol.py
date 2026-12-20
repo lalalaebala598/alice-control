@@ -434,7 +434,18 @@ class GlagolClient:
                     raise
             if command_sent:
                 try:
-                    return await self.read_state(device)
+                    state = await self.read_state(device)
+                    # Some Station firmware accepts the transport websocket command
+                    # but does not apply it consistently. Confirm the resulting state
+                    # and use the native voice-command channel as a fallback only
+                    # when the requested play/pause state was not reached.
+                    expected_playing = True if action == "play" else False if action == "pause" else None
+                    if expected_playing is not None and state is not None and state.get("playing") is not expected_playing:
+                        phrase = "Продолжи воспроизведение" if expected_playing else "Поставь музыку на паузу"
+                        await self.send_text(device, phrase)
+                        await asyncio.sleep(0.35)
+                        state = await self.read_state(device)
+                    return state
                 except (aiohttp.ClientError, asyncio.TimeoutError, RuntimeError):
                     return None
         return None
