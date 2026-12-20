@@ -272,3 +272,13 @@ test("volume sliders retain range input while rendering animated equalizer bars"
   assert.match(html, /id="musicVolume" class="range volume-range equalizer-input"/);
   assert.match(app, /function syncEqualizerBars\(\)/);
 });
+
+test("saved library cards call the backend and require playback confirmation", () => {
+  assert.match(app, /backend\.playLibraryItem\(selected, item\.kind/);
+  assert.match(app, /function renderLibraryPlaybackResult\(raw\)/);
+  assert.match(app, /libraryPlaybackFinished\.connect\(renderLibraryPlaybackResult\)/);
+  const backend = fs.readFileSync(path.join(root, "main.py"), "utf8");
+  assert.match(backend, /def _send_and_verify_library_playback/);
+  assert.match(backend, /_library_target_matches/);
+  assert.match(backend, /Ничего случайного не считаем успешным запуском/);
+});
