@@ -216,6 +216,19 @@ el("updateCheckButton").addEventListener("click", () => {
   backend.checkForUpdates(true);
 });
 
+// Give every refresh action the same short, clean rotation feedback.
+for (const id of ["refreshButton", "musicRefresh", "updateCheckButton"]) {
+  const button = el(id);
+  button.classList.add("refresh-animated");
+  button.addEventListener("click", () => {
+    button.classList.remove("is-refreshing");
+    void button.offsetWidth;
+    button.classList.add("is-refreshing");
+    window.setTimeout(() => button.classList.remove("is-refreshing"), 900);
+  });
+}
+
+
 el("updateAction").addEventListener("click", () => {
   if (!backend) return;
   if (downloadedInstaller) {
