@@ -90,3 +90,39 @@ body::after{content:none!important}
 @media(prefers-reduced-motion:reduce){
  body::before,.speaker-stage.is-playing::before,.speaker-stage.is-playing::after,.speaker-stage.is-playing .stage-glow,.speaker-stage.is-playing .stage-orbit{animation:none!important}
 }
+
+
+/* 1.6.5: native, compositor-friendly palette interpolation. */
+:root{
+ transition:
+  --ambient-a 1150ms cubic-bezier(.22,.72,.22,1),
+  --ambient-b 1350ms cubic-bezier(.22,.72,.22,1),
+  --ambient-c 1250ms cubic-bezier(.22,.72,.22,1),
+  --ambient-d 1450ms cubic-bezier(.22,.72,.22,1),
+  --cover-accent 1150ms cubic-bezier(.22,.72,.22,1);
+}
+.global-mini-player{
+ transition:
+  background 1150ms cubic-bezier(.22,.72,.22,1),
+  border-color 1150ms ease,
+  box-shadow 1250ms ease,
+  color 650ms ease,
+  transform 280ms ease!important;
+}
+.mini-player-button,.mini-player-button.mini-player-play{
+ transition:
+  background 950ms cubic-bezier(.22,.72,.22,1),
+  border-color 950ms ease,
+  box-shadow 1050ms ease,
+  color 850ms ease,
+  transform 220ms ease!important;
+}
+.mini-player-cover,.mini-player-cover.is-loaded{
+ transition:box-shadow 1050ms ease,transform 280ms ease!important;
+}
+#page-overview .play-button,.transport-row .icon-button,.feedback-button{
+ transition:background 900ms ease,border-color 900ms ease,color 900ms ease,box-shadow 1050ms ease,transform 220ms ease!important;
+}
+@media(prefers-reduced-motion:reduce){
+ :root,.global-mini-player,.mini-player-button,.mini-player-cover,#page-overview .play-button,.transport-row .icon-button,.feedback-button{transition:none!important}
+}
