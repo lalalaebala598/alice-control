@@ -544,7 +544,7 @@ class Backend(QObject):
         current_album = norm(state.get("album"))
         if current_album and current_album == album_name:
             return True
-        return norm(state.get("title")) in {norm(value) for value in target.get("trackTitles", []) if value}
+        return norm(state.get("title")) in {norm(value) for value in target.get("trackTitles", []) if value} and (not target.get("artist") or norm(state.get("artist")) == norm(target.get("artist")))
 
     @Slot(str, str, str, str, bool)
     def setTrackFeedback(self, track_id, title, artist, feedback, enabled):
