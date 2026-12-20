@@ -1,20 +1,7 @@
-name: Build and publish Alice Control Beta 31 (liquid silk stage visualisation)
+name: Archived legacy Beta 31 build (manual only)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/release-beta23.yml"
-      - "tools/prepare_beta30.py"
-      - "alice_control/**"
-      - "ui/**"
-      - "installer/**"
-      - "main.py"
-      - "requirements.txt"
-      - "build_windows.ps1"
-      - "models/**"
-      - "tests/**"
 
 permissions:
   contents: write
