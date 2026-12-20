@@ -17,6 +17,17 @@ class FakeClient:
         self.calls.append(("dislike_remove", track_id)); return True
 
 
+class MusicLibraryAuthTests(unittest.TestCase):
+    def test_validate_x_token_uses_real_client_initialization(self):
+        with patch.object(music_library, "_client", return_value=object()) as client:
+            self.assertTrue(music_library.validate_x_token("valid-x-token"))
+            client.assert_called_once_with("valid-x-token")
+
+    def test_validate_x_token_rejects_empty_token(self):
+        with self.assertRaises(music_library.MusicLibraryError):
+            music_library.validate_x_token("")
+
+
 class MusicLibrarySerializationTests(unittest.TestCase):
     def test_track_serialization_keeps_identity_and_artwork(self):
         track = {
