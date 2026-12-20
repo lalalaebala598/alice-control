@@ -284,7 +284,7 @@ test("saved library cards call the backend and require playback confirmation", (
   assert.match(backend, /Ничего случайного не считаем успешным запуском/);
 });
 
-test("Alice Control 1.2 Music page exposes search, live player and collection counts", () => {
+test("Alice Control 1.3 Music page exposes search, live player and collection counts", () => {
   assert.match(html, /ALICE CONTROL 1\.2/);
   assert.match(html, /id="musicLibrarySearch"/);
   assert.match(app, /function renderLibraryTab\(\)/);
@@ -302,7 +302,7 @@ test("Music library refresh does not leave an endless loading animation", () => 
   assert.match(app, /backend\.loadMusicLibrary\(\)/);
 });
 
-test("1.2 keeps saved-library results scoped to the current Yandex account", () => {
+test("1.3 keeps saved-library results scoped to the current Yandex account", () => {
   const backend = fs.readFileSync(path.join(root, "main.py"), "utf8");
   assert.match(backend, /self\._library_busy = False/);
   assert.match(backend, /if token != self\.x_token/);
