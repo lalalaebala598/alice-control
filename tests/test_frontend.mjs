@@ -5,7 +5,7 @@ import test from 'node:test';
 
 const root = path.resolve(import.meta.dirname, '..');
 const html = fs.readFileSync(path.join(root, 'ui', 'index.html'), 'utf8');
-const app = fs.readFileSync(path.join(root, 'ui', 'app.js'), 'utf8');
+const app = fs.readFileSync(path.join(root, 'ui', 'app.js'), 'utf8');\nconst styles = fs.readFileSync(path.join(root, 'ui', 'styles.css'), 'utf8');\nconst updater = fs.readFileSync(path.join(root, 'alice_control', 'updater.py'), 'utf8');
 
 test('all literal DOM ids referenced by the app exist in the page', () => {
   const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]));
