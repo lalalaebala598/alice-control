@@ -32,7 +32,7 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 
 from alice_control.devices import guess_station_model
 from alice_control.glagol import GlagolClient
-from alice_control.music_library import MusicLibraryError, load_library, set_track_feedback
+from alice_control.music_library import MusicLibraryError, load_library, prepare_library_playback, set_track_feedback
 from alice_control.storage import COVER_DIR, load_preferences, load_profiles, save_preferences, save_profiles
 from alice_control.state import is_allowed_cover_host
 from alice_control.updater import APP_VERSION, UpdateError, check_for_update, download_verified_update
@@ -86,6 +86,7 @@ class Backend(QObject):
     notificationRequested = Signal(str, str)
     musicLibraryUpdated = Signal(str)
     musicActionFinished = Signal(str)
+    libraryPlaybackFinished = Signal(str)
 
     def __init__(self):
         super().__init__()
@@ -478,6 +479,84 @@ class Backend(QObject):
             result = {"ok": False, "error": "Не удалось загрузить музыкальную библиотеку."}
         self.musicLibraryUpdated.emit(json.dumps(result, ensure_ascii=False))
 
+    @Slot(str, str, str, str, str)
+    def playLibraryItem(self, device_key, kind, item_id, title, artist):
+        if not self.x_token:
+            self.libraryPlaybackFinished.emit(json.dumps({"ok": False, "error": "Подключи аккаунт Яндекса."}, ensure_ascii=False))
+            return
+        device = self._device(device_key)
+        if not device or not device.get("online", True):
+            self.libraryPlaybackFinished.emit(json.dumps({"ok": False, "error": "Выбранная станция недоступна."}, ensure_ascii=False))
+            return
+        with self._lock:
+            command_lock = self._command_locks.setdefault(device_key, threading.Lock())
+        if not command_lock.acquire(blocking=False):
+            self.libraryPlaybackFinished.emit(json.dumps({"ok": False, "error": "Для этой станции уже выполняется команда."}, ensure_ascii=False))
+            return
+        threading.Thread(
+            target=self._library_playback_worker,
+            args=(device_key, device, str(kind), str(item_id), str(title), str(artist), command_lock),
+            daemon=True,
+        ).start()
+
+    def _library_playback_worker(self, device_key, device, kind, item_id, title, artist, command_lock):
+        try:
+            target = prepare_library_playback(self.x_token, kind, item_id, title, artist)
+            result = asyncio.run(self._send_and_verify_library_playback(device, target))
+            result["device_key"] = device_key
+        except MusicLibraryError as error:
+            result = {"ok": False, "error": str(error), "device_key": device_key}
+        except Exception as error:
+            logger.info("Не удалось запустить элемент библиотеки: %s", type(error).__name__)
+            result = {"ok": False, "error": "Не удалось запустить выбранный элемент. Проверь связь со станцией.", "device_key": device_key}
+        finally:
+            command_lock.release()
+        self.libraryPlaybackFinished.emit(json.dumps(result, ensure_ascii=False))
+
+    async def _send_and_verify_library_playback(self, device, target):
+        before = await self.glagol.read_state(device)
+        before_key = self._playback_identity(before)
+        await self.glagol.send_text(device, target["command"], wait_for_response=False)
+        last_state = None
+        for _ in range(6):
+            await asyncio.sleep(1.0)
+            last_state = await self.glagol.read_state(device)
+            if self._library_target_matches(target, last_state):
+                self.stateUpdated.emit(json.dumps(last_state, ensure_ascii=False))
+                return {"ok": True, "title": target["title"], "kind": target["kind"]}
+        after_key = self._playback_identity(last_state)
+        if last_state and last_state.get("playing") is True and after_key and after_key != before_key:
+            try:
+                await self.glagol.send_text(device, "Поставь музыку на паузу", wait_for_response=False)
+            except Exception:
+                logger.info("Could not pause unexpected library selection")
+        return {"ok": False, "error": "Станция не подтвердила запуск именно выбранного трека или альбома. Ничего случайного не считаем успешным запуском."}
+
+    @staticmethod
+    def _playback_identity(state):
+        if not state:
+            return ""
+        metadata = [str(state.get(key) or "").strip().casefold() for key in ("title", "artist", "album")]
+        return "|".join(metadata) if any(metadata) else str(state.get("track_id") or "").strip()
+
+    @staticmethod
+    def _library_target_matches(target, state):
+        if not state:
+            return False
+        norm = lambda value: " ".join(str(value or "").strip().casefold().split())
+        if target["kind"] == "track":
+            station_track_id = str(state.get("track_id") or "").split(":", 1)[0].strip()
+            if station_track_id and station_track_id == str(target.get("trackId") or "").strip():
+                return True
+            return norm(state.get("title")) == norm(target.get("title")) and (
+                not target.get("artist") or norm(state.get("artist")) == norm(target.get("artist"))
+            )
+        album_name = norm(target.get("title"))
+        current_album = norm(state.get("album"))
+        if current_album and current_album == album_name and (not target.get("artist") or norm(state.get("artist")) == norm(target.get("artist"))):
+            return True
+        return norm(state.get("title")) in {norm(value) for value in target.get("trackTitles", []) if value} and (not target.get("artist") or norm(state.get("artist")) == norm(target.get("artist")))
+
     @Slot(str, str, str, str, bool)
     def setTrackFeedback(self, track_id, title, artist, feedback, enabled):
         if not self.x_token:
@@ -781,7 +860,7 @@ class Backend(QObject):
                 async def fetch():
                     timeout = aiohttp.ClientTimeout(total=8)
                     headers = {
-                        "User-Agent": "AliceControl/1.0.0",
+                        "User-Agent": "AliceControl/1.1.0",
                         "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
                         "Referer": "https://music.yandex.ru/",
                     }

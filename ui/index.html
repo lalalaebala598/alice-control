@@ -40,7 +40,7 @@
     <aside class="sidebar">
       <a class="brand" href="#overview" aria-label="Alice Control — обзор">
         <span class="brand-mark"><img src="../assets/alice-control-icon.png" alt=""></span>
-        <span class="brand-name">ALICE<br><b>CONTROL</b></span><span class="beta-pill">1.0</span>
+        <span class="brand-name">ALICE<br><b>CONTROL</b></span><span class="version-pill">1.1</span>
       </a>
       <div class="rail-label">ПРОСТРАНСТВО</div>
       <nav class="main-nav" aria-label="Основная навигация">
@@ -53,7 +53,7 @@
         <div class="network-indicator" hidden aria-hidden="true"></div>
         <div class="rail-label">ПРИЛОЖЕНИЕ</div>
         <button class="nav-item" data-page="settings"><svg><use href="#i-settings"/></svg><span>Настройки</span></button>
-        <p>Локальное управление колонками в домашней сети.</p><div class="app-version" id="appVersionLabel">1.0</div>
+        <p>Локальное управление колонками в домашней сети.</p><div class="app-version" id="appVersionLabel">1.1</div>
       </div>
     </aside>
 
@@ -128,6 +128,11 @@
               <div class="progress-track"><div class="progress-fill" id="progressFill"></div><input id="overviewSeek" class="seek-range" type="range" min="0" max="100" value="0" step="1" aria-label="Позиция воспроизведения" hidden></div>
             </div>
 
+            <div class="overview-feedback-pill" aria-label="Оценка текущего трека">
+              <span class="overview-feedback-label">ТВОЯ ОЦЕНКА</span>
+              <button class="feedback-button like-feedback" id="overviewLikeButton" type="button" aria-label="Нравится" aria-pressed="false" disabled>♡</button>
+              <button class="feedback-button dislike-feedback" id="overviewDislikeButton" type="button" aria-label="Не нравится" aria-pressed="false" disabled>👎</button>
+            </div>
             <div class="transport-row">
               <button class="icon-button transport" data-playback="previous" aria-label="Предыдущий трек"><svg><use href="#i-prev"/></svg></button>
               <button class="button primary play-button" id="playPause"><svg><use href="#i-play"/></svg><span>Включить музыку</span></button>
@@ -136,7 +141,10 @@
 
             <div class="volume-block">
               <div class="volume-heading"><div><svg><use href="#i-volume"/></svg><b>Громкость</b></div><strong id="volumeValue">—</strong></div>
-              <input id="volume" class="range volume-range" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled>
+              <div class="equalizer-volume" data-equalizer-for="volume">
+                <div class="equalizer-bars" aria-hidden="true"><i style="--bar:22%"></i><i style="--bar:34%"></i><i style="--bar:48%"></i><i style="--bar:30%"></i><i style="--bar:58%"></i><i style="--bar:76%"></i><i style="--bar:42%"></i><i style="--bar:66%"></i><i style="--bar:88%"></i><i style="--bar:52%"></i><i style="--bar:72%"></i><i style="--bar:38%"></i><i style="--bar:61%"></i><i style="--bar:82%"></i><i style="--bar:45%"></i><i style="--bar:68%"></i><i style="--bar:29%"></i><i style="--bar:54%"></i></div>
+                <input id="volume" class="range volume-range equalizer-input" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled>
+              </div>
               <div class="range-marks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
               <small class="inline-note" id="volumeHint">Текущее значение появится после ответа станции.</small>
             </div>
@@ -168,8 +176,8 @@
           <div class="track-feedback" id="trackFeedback">
             <div><strong>Твоя оценка</strong><small id="trackFeedbackHint">Отметки синхронизируются с Яндекс Музыкой.</small></div>
             <div class="feedback-actions">
-              <button class="feedback-button" id="trackLikeButton" type="button" aria-pressed="false" title="Мне нравится">♡ <span>Нравится</span></button>
-              <button class="feedback-button" id="trackDislikeButton" type="button" aria-pressed="false" title="Не рекомендовать">👎 <span>Не нравится</span></button>
+              <button class="feedback-button like-feedback" id="trackLikeButton" type="button" aria-pressed="false" title="Мне нравится">♡ <span>Нравится</span></button>
+              <button class="feedback-button dislike-feedback" id="trackDislikeButton" type="button" aria-pressed="false" title="Не рекомендовать">👎 <span>Не нравится</span></button>
             </div>
           </div>
           <div class="music-timeline"><div class="progress-times"><span id="musicPosition">—:—</span><span id="musicDuration">—:—</span></div><div class="progress-track"><div class="progress-fill" id="musicProgressFill"></div><input id="musicSeek" class="seek-range" type="range" min="0" max="100" value="0" step="1" aria-label="Позиция воспроизведения" hidden></div><p class="inline-note seek-hint" id="musicSeekHint" hidden>Перемотка появится, когда станция передаст позицию и длительность.</p></div>
@@ -185,18 +193,17 @@
           </div>
           <div class="music-volume-block">
             <div class="volume-heading"><div><svg><use href="#i-volume"/></svg><b>Громкость станции</b></div><strong id="musicVolumeValue">—</strong></div>
-            <input id="musicVolume" class="range volume-range" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled>
+            <div class="equalizer-volume" data-equalizer-for="musicVolume">
+                <div class="equalizer-bars" aria-hidden="true"><i style="--bar:22%"></i><i style="--bar:34%"></i><i style="--bar:48%"></i><i style="--bar:30%"></i><i style="--bar:58%"></i><i style="--bar:76%"></i><i style="--bar:42%"></i><i style="--bar:66%"></i><i style="--bar:88%"></i><i style="--bar:52%"></i><i style="--bar:72%"></i><i style="--bar:38%"></i><i style="--bar:61%"></i><i style="--bar:82%"></i><i style="--bar:45%"></i><i style="--bar:68%"></i><i style="--bar:29%"></i><i style="--bar:54%"></i></div>
+                <input id="musicVolume" class="range volume-range equalizer-input" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled>
+              </div>
             <div class="range-marks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
           </div>
           <section class="music-library" aria-label="Моя библиотека Яндекс Музыки">
             <div class="library-heading"><div><div class="eyebrow">ТВОЙ АККАУНТ ЯНДЕКСА</div><h2>Моя библиотека</h2><small id="libraryStatus">Подключаем музыкальную библиотеку…</small></div><button class="icon-button" id="musicLibraryRefresh" type="button" aria-label="Обновить библиотеку"><svg><use href="#i-refresh"/></svg></button></div>
             <div class="library-tabs" role="tablist" aria-label="Разделы библиотеки">
-              <button class="library-tab active" data-library-tab="likedTracks" type="button">❤️ Треки</button>
-              <button class="library-tab" data-library-tab="dislikedTracks" type="button">👎 Дизлайки</button>
+              <button class="library-tab active" data-library-tab="likedTracks" type="button">♡ Нравится</button>
               <button class="library-tab" data-library-tab="albums" type="button">Альбомы</button>
-              <button class="library-tab" data-library-tab="likedPlaylists" type="button">Плейлисты</button>
-              <button class="library-tab" data-library-tab="playlists" type="button">Мои плейлисты</button>
-              <button class="library-tab" data-library-tab="artists" type="button">Исполнители</button>
             </div>
             <div class="library-grid" id="musicLibraryGrid"><div class="empty-state">Загружаем твою библиотеку…</div></div>
           </section>
@@ -244,13 +251,23 @@
           <div class="settings-row"><div><strong>Анимации</strong><p>Можно отключить движение и свечение для спокойного режима.</p></div><button class="switch-button" id="animationsToggle" type="button" role="switch" aria-checked="true" aria-label="Анимации интерфейса и станции"><span></span></button></div>
           <div class="settings-row"><div><strong>Качество 3D</strong><p>Более высокое качество использует больше ресурсов видеокарты.</p></div><div class="quality-options" role="group" aria-label="Качество трёхмерной графики"><button class="quality-option" type="button" data-graphics-quality="economy">Эконом</button><button class="quality-option" type="button" data-graphics-quality="balanced">Баланс</button><button class="quality-option" type="button" data-graphics-quality="high">Высокое</button></div></div>
           <p class="settings-feedback" id="preferencesStatus" role="status" aria-live="polite"></p>
-          <div class="settings-row update-settings-row"><div><strong>Обновления <span class="inline-beta">1.0</span></strong><p id="updateStatus">Версия приложения: проверяем…</p></div><div class="update-settings-actions"><small id="updateCheckStatus">Проверка при запуске включена</small><button class="button quiet" id="updateCheckButton" class="refresh-animated"><svg><use href="#i-refresh"/></svg><span>Проверить обновления</span></button></div></div>
+          <div class="settings-row update-settings-row"><div><strong>Обновления <span class="version-tag">1.1</span></strong><p id="updateStatus">Версия приложения: проверяем…</p></div><div class="update-settings-actions"><small id="updateCheckStatus">Проверка при запуске включена</small><button class="button quiet" id="updateCheckButton" class="refresh-animated"><svg><use href="#i-refresh"/></svg><span>Проверить обновления</span></button></div></div>
           <div class="settings-row qr-row" id="qrRow" hidden><div><strong>QR-код авторизации</strong><p>Отсканируй код приложением Яндекса и подтверди вход.</p></div><img id="qr" alt="QR-код авторизации Яндекса"></div>
           
           <div class="settings-row"><div><strong>Данные приложения</strong><p>Токен хранится в защищённом хранилище Windows. Профили и кэш обложек находятся в локальных данных пользователя.</p></div></div>
           <div class="settings-row"><div><strong>Удалить приложение</strong><p>Удалит Alice Control, ярлыки, локальные настройки и кэш приложения. Действие потребует подтверждения.</p></div><button class="button danger" id="uninstallButton" type="button">Удалить приложение</button></div>
         </section>
       </section>
+      <aside class="global-mini-player" id="globalMiniPlayer" aria-label="Мини-плеер" hidden>
+        <img class="mini-player-cover" id="miniPlayerCover" alt="">
+        <div class="mini-player-meta"><strong id="miniPlayerTitle">Сейчас играет</strong><small id="miniPlayerArtist">Исполнитель</small></div>
+        <div class="mini-player-controls">
+          <button class="mini-player-button" type="button" data-playback="previous" aria-label="Предыдущий трек">‹</button>
+          <button class="mini-player-button mini-player-play" type="button" id="miniPlayPause" aria-label="Пауза"><svg><use href="#i-play"/></svg></button>
+          <button class="mini-player-button" type="button" data-playback="next" aria-label="Следующий трек">›</button>
+        </div>
+        <label class="mini-volume-control" title="Громкость"><svg><use href="#i-volume"/></svg><input id="miniVolume" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled></label>
+      </aside>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
     </main>
   </div>

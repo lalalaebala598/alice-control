@@ -69,5 +69,41 @@ class MusicLibrarySerializationTests(unittest.TestCase):
                 music_library.set_track_feedback("x", "123", "Track", "Artist", "like", True)
 
 
+    def test_library_track_playback_resolves_catalog_title_and_artist(self):
+        class CatalogClient(FakeClient):
+            def tracks(self, ids):
+                self.requested = ids
+                return [{"id": 123, "title": "Track", "artists": [{"name": "Artist"}]}]
+        client = CatalogClient()
+        with patch.object(music_library, "_client", return_value=client):
+            result = music_library.prepare_library_playback("x", "track", "123:456", "No title", "")
+        self.assertEqual(result["title"], "Track")
+        self.assertEqual(result["artist"], "Artist")
+        self.assertEqual(result["trackId"], "123")
+        self.assertIn("Включи песню Track исполнителя Artist", result["command"])
+        self.assertEqual(client.requested, ["123:456"])
+
+    def test_library_album_playback_requires_resolved_tracklist(self):
+        class CatalogClient(FakeClient):
+            def albums_with_tracks(self, album_id):
+                self.requested = album_id
+                return {"id": album_id, "title": "Album", "artists": [{"name": "Artist"}],
+                        "volumes": [[{"id": 123, "title": "Track"}]]}
+        client = CatalogClient()
+        with patch.object(music_library, "_client", return_value=client):
+            result = music_library.prepare_library_playback("x", "album", "456", "Album", "")
+        self.assertEqual(result["title"], "Album")
+        self.assertEqual(result["trackTitles"], ["Track"])
+        self.assertEqual(client.requested, 456)
+
+    def test_library_album_without_tracks_is_not_playable(self):
+        class CatalogClient(FakeClient):
+            def albums_with_tracks(self, album_id):
+                return {"id": album_id, "title": "Empty album", "volumes": []}
+        with patch.object(music_library, "_client", return_value=CatalogClient()):
+            with self.assertRaises(music_library.MusicLibraryError):
+                music_library.prepare_library_playback("x", "album", "456", "Empty album", "")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -242,3 +242,43 @@ test("Beta 31 fluid stage field eases playback changes and drives a full-app alb
   assert.match(styles, /transition:background 2s cubic-bezier/);
   assert.match(styles, /mix-blend-mode:screen/);
 });
+
+
+test("Alice Control 1.1 exposes only liked tracks and saved albums in the library", () => {
+  assert.match(html, /data-library-tab="likedTracks"/);
+  assert.match(html, /data-library-tab="albums"/);
+  assert.doesNotMatch(html, /data-library-tab="(?:dislikedTracks|likedPlaylists|playlists|artists)"/);
+});
+
+test("global mini player uses the existing station transport and shared volume state", () => {
+  assert.match(html, /id="globalMiniPlayer"/);
+  assert.match(html, /id="miniPlayPause"/);
+  assert.match(html, /id="miniVolume"/);
+  assert.match(app, /function updateMiniPlayerVisibility\(page\)/);
+  assert.match(app, /performPlayback\("toggle"\)/);
+  assert.match(app, /\[el\("volume"\), el\("musicVolume"\), el\("miniVolume"\)\]/);
+});
+
+test("overview and music feedback controls share synchronized rating state", () => {
+  assert.match(html, /id="overviewLikeButton"/);
+  assert.match(html, /id="overviewDislikeButton"/);
+  assert.match(app, /overviewLikeButton/);
+  assert.match(app, /heart-burst/);
+});
+
+test("volume sliders retain range input while rendering animated equalizer bars", () => {
+  assert.match(html, /class="equalizer-bars"/);
+  assert.match(html, /id="volume" class="range volume-range equalizer-input"/);
+  assert.match(html, /id="musicVolume" class="range volume-range equalizer-input"/);
+  assert.match(app, /function syncEqualizerBars\(\)/);
+});
+
+test("saved library cards call the backend and require playback confirmation", () => {
+  assert.match(app, /backend\.playLibraryItem\(selected, item\.kind/);
+  assert.match(app, /function renderLibraryPlaybackResult\(raw\)/);
+  assert.match(app, /libraryPlaybackFinished\.connect\(renderLibraryPlaybackResult\)/);
+  const backend = fs.readFileSync(path.join(root, "main.py"), "utf8");
+  assert.match(backend, /def _send_and_verify_library_playback/);
+  assert.match(backend, /_library_target_matches/);
+  assert.match(backend, /Ничего случайного не считаем успешным запуском/);
+});

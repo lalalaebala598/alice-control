@@ -57,9 +57,9 @@ button { -webkit-tap-highlight-color: transparent; }
 .brand-mark img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .brand-name { font-size: 13px; font-weight: 850; letter-spacing: 2px; line-height: 1.15; }
 .brand-name b { color: var(--lavender); font-size: 11px; letter-spacing: 2.4px; }
-.beta-pill, .inline-beta { display: inline-flex; align-items: center; justify-content: center; color: #e0c3ff; border: 1px solid #c797ef3b; border-radius: 99px; background: linear-gradient(135deg,#9a5dce2b,#7451a522); font-size: 8px; font-weight: 750; letter-spacing: 1px; }
-.beta-pill { align-self: flex-start; margin: 2px 0 0 -7px; padding: 4px 6px; }
-.inline-beta { margin-left: 6px; padding: 3px 6px; vertical-align: 1px; }
+.version-pill, .version-tag { display: inline-flex; align-items: center; justify-content: center; color: #e0c3ff; border: 1px solid #c797ef3b; border-radius: 99px; background: linear-gradient(135deg,#9a5dce2b,#7451a522); font-size: 8px; font-weight: 750; letter-spacing: 1px; }
+.version-pill { align-self: flex-start; margin: 2px 0 0 -7px; padding: 4px 6px; }
+.version-tag { margin-left: 6px; padding: 3px 6px; vertical-align: 1px; }
 .rail-label { padding: 0 13px 10px; color: #81748e; font-size: 9px; font-weight: 700; letter-spacing: 1.7px; }
 .main-nav { display: grid; gap: 5px; }
 .nav-item { width: 100%; display: flex; align-items: center; gap: 13px; padding: 12px 13px; color: #b7adbf; text-align: left; border: 1px solid transparent; border-radius: 13px; background: transparent; cursor: pointer; transition: background .2s, color .2s, border-color .2s, transform .2s; }
@@ -569,3 +569,63 @@ html.animations-off .stage-fx-canvas { opacity:.35; }
 .library-card-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
 .library-card-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:10px}
 @media(max-width:900px){.track-feedback{align-items:flex-start;flex-direction:column}.library-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}}
+
+
+/* Alice Control 1.1: compact rating pill and tactile heart feedback. */
+.overview-feedback-pill{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;margin:16px auto 4px;padding:7px 10px 7px 13px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.035);box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+.overview-feedback-label{margin-right:4px;color:var(--muted);font-size:8px;font-weight:700;letter-spacing:.13em}
+.overview-feedback-pill .feedback-button{display:grid;place-items:center;width:34px;min-height:32px;padding:0;border-radius:50%;font-size:19px;line-height:1}
+.overview-feedback-pill .like-feedback.selected,.feedback-button.like-feedback.selected{color:#ff718f;border-color:#ff718f66;background:rgba(255,76,118,.12);box-shadow:0 0 20px rgba(255,76,118,.12)}
+.feedback-button.like-feedback{position:relative;transform-origin:center}
+.feedback-button.like-feedback.selected{color:#ff718f}
+.feedback-button.heart-burst{animation:heart-pop .72s cubic-bezier(.16,.85,.25,1)}
+.feedback-button.heart-burst::after{content:"";position:absolute;inset:-5px;border:1px solid rgba(255,91,130,.65);border-radius:50%;animation:heart-ring .72s ease-out both;pointer-events:none}
+@keyframes heart-pop{0%{transform:scale(1)}28%{transform:scale(1.34)}48%{transform:scale(.9)}68%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes heart-ring{0%{opacity:.8;transform:scale(.65)}100%{opacity:0;transform:scale(1.65)}}
+@media(max-width:600px){.overview-feedback-pill{margin-top:12px}.overview-feedback-label{font-size:7px}}
+@media(prefers-reduced-motion:reduce){.feedback-button.heart-burst,.feedback-button.heart-burst::after{animation:none!important}}
+
+
+/* Global mini player: docked to the window, outside the page layout. */
+.global-mini-player{position:fixed;z-index:80;right:26px;bottom:22px;display:grid;grid-template-columns:48px minmax(100px,1fr) auto auto;align-items:center;gap:12px;width:min(510px,calc(100vw - 40px));padding:11px 13px;border:1px solid rgba(205,174,238,.22);border-radius:18px;background:rgba(22,17,30,.88);box-shadow:0 18px 58px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.07);backdrop-filter:blur(24px) saturate(1.25);opacity:0;transform:translateY(12px) scale(.985);pointer-events:none;transition:opacity .22s ease,transform .28s cubic-bezier(.2,.8,.2,1)}
+.global-mini-player[hidden]{display:none}
+.global-mini-player.is-visible{opacity:1;transform:translateY(0) scale(1);pointer-events:auto}
+.mini-player-cover{width:48px;height:48px;border-radius:11px;object-fit:cover;background:linear-gradient(145deg,#76518c,#21172c)}
+.mini-player-meta{display:grid;gap:5px;min-width:0}
+.mini-player-meta strong,.mini-player-meta small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini-player-meta strong{font-size:11px;color:var(--text)}
+.mini-player-meta small{font-size:10px;color:var(--muted)}
+.mini-player-controls{display:flex;align-items:center;gap:5px}
+.mini-player-button{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:21px;cursor:pointer;transition:background .16s ease,color .16s ease,transform .16s ease}
+.mini-player-button:hover:not(:disabled){background:rgba(255,255,255,.09);color:var(--text);transform:scale(1.07)}
+.mini-player-button:active:not(:disabled){transform:scale(.92)}
+.mini-player-button:disabled{opacity:.35;cursor:not-allowed}
+.mini-player-button svg{width:14px;height:14px;fill:currentColor;stroke:none}
+.mini-player-play{width:34px;height:34px;background:linear-gradient(135deg,#d8b8fa,#a778d1);color:#24152f}
+.mini-volume-control{position:relative;display:flex;align-items:center;gap:7px;color:var(--muted)}
+.mini-volume-control svg{width:16px;height:16px;flex:0 0 auto}
+.mini-volume-control input{width:0;opacity:0;accent-color:#c49ae8;cursor:pointer;transition:width .22s ease,opacity .18s ease}.mini-volume-control:hover input,.mini-volume-control:focus-within input{width:78px;opacity:1}
+.mini-volume-control input:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:620px){.global-mini-player{right:12px;bottom:12px;grid-template-columns:40px minmax(70px,1fr) auto;width:calc(100vw - 24px);gap:8px;padding:9px}.mini-player-cover{width:40px;height:40px}.mini-volume-control{grid-column:1/-1;justify-self:end;width:100%;justify-content:flex-end}.mini-volume-control input{width:110px;opacity:1}}
+@media(prefers-reduced-motion:reduce){.global-mini-player,.mini-player-button{transition:none!important}}
+
+
+/* Vertical equalizer volume faders with a fully interactive native range input. */
+.equalizer-volume{position:relative;display:flex;align-items:center;height:42px;margin:7px 0 2px;padding:0 2px;touch-action:pan-y}
+.equalizer-bars{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;height:100%;pointer-events:none}
+.equalizer-bars i{display:block;width:4px;height:var(--bar);min-height:4px;border-radius:99px;background:rgba(193,170,213,.2);transform-origin:center;transition:background .22s ease,filter .22s ease,transform .22s ease}
+.equalizer-bars i.filled{background:linear-gradient(180deg,#e4caff,#a875d3 65%,#8d5ab7);filter:drop-shadow(0 0 4px rgba(181,128,222,.28))}
+.equalizer-volume:focus-within .equalizer-bars i{transform:scaleX(1.35)}
+.equalizer-input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:.001;cursor:pointer;z-index:2}
+.equalizer-input:disabled{cursor:not-allowed}
+.volume-block .equalizer-volume{margin-top:5px}
+.music-volume-block .equalizer-volume{margin-top:6px}
+@media(prefers-reduced-motion:reduce){.equalizer-bars i{transition:none!important}}
+
+body.mini-player-open .main-content{padding-bottom:150px}
+
+.library-card{width:100%;font:inherit;text-align:left;cursor:pointer;transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease}
+.library-card:hover:not(:disabled){transform:translateY(-2px);border-color:rgba(193,139,234,.42);background:rgba(174,123,220,.075);box-shadow:0 10px 24px rgba(0,0,0,.14)}
+.library-card:active:not(:disabled){transform:scale(.985)}
+.library-card:disabled{opacity:.62;cursor:progress}
+.library-card.is-playing-request{border-color:rgba(193,139,234,.58);background:rgba(174,123,220,.1)}

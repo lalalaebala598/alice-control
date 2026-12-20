@@ -35,6 +35,7 @@ namespace AliceControlSetup
         private readonly ProgressTrack progress;
         private readonly CheckBox desktopShortcut;
         private readonly FlatButton actionButton;
+        private readonly FlatButton cancelButton;
         private bool completed;
         private bool installing;
         private bool createDesktopShortcut;
@@ -65,15 +66,31 @@ namespace AliceControlSetup
             Text = "Alice Control — установка";
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.None;
-            ClientSize = new Size(620, 438);
+            AutoScaleMode = AutoScaleMode.Dpi;
+            AutoScaleDimensions = new SizeF(96F, 96F);
+            ClientSize = new Size(720, 500);
+            MinimumSize = new Size(720, 500);
+            MaximumSize = new Size(720, 500);
+            Opacity = 0;
             BackColor = Ink;
             ForeColor = TextColor;
             Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
             DoubleBuffered = true;
             Region = Region.FromHrgn(CreateRoundRectRgn(0, 0, Width + 1, Height + 1, 24, 24));
+            Shown += delegate
+            {
+                System.Windows.Forms.Timer entrance = new System.Windows.Forms.Timer();
+                entrance.Interval = 16;
+                entrance.Tick += delegate
+                {
+                    Opacity = Math.Min(1, Opacity + 0.12);
+                    if (Opacity >= 1) entrance.Stop();
+                };
+                entrance.Start();
+            };
 
             Panel header = new Panel();
-            header.SetBounds(0, 0, 620, 70);
+            header.SetBounds(0, 0, 720, 76);
             header.BackColor = Color.FromArgb(24, 19, 32);
             header.MouseDown += DragWindow;
             Controls.Add(header);
@@ -84,7 +101,7 @@ namespace AliceControlSetup
             mark.ForeColor = TextColor;
             mark.TextAlign = ContentAlignment.MiddleCenter;
             mark.BackColor = Color.FromArgb(119, 72, 162);
-            mark.SetBounds(25, 18, 35, 35);
+            mark.SetBounds(28, 20, 38, 38);
             mark.MouseDown += DragWindow;
             header.Controls.Add(mark);
 
@@ -92,54 +109,54 @@ namespace AliceControlSetup
             brand.Text = "ALICE CONTROL";
             brand.Font = new Font("Segoe UI Semibold", 10F, FontStyle.Bold);
             brand.ForeColor = TextColor;
-            brand.SetBounds(73, 21, 165, 18);
+            brand.SetBounds(78, 24, 170, 20);
             brand.MouseDown += DragWindow;
             header.Controls.Add(brand);
 
-            Label beta = new Label();
-            beta.Text = "1.0";
-            beta.AutoSize = true;
-            beta.Font = new Font("Segoe UI Semibold", 7.5F, FontStyle.Bold);
-            beta.ForeColor = Lavender;
-            beta.BackColor = Color.FromArgb(53, 38, 67);
-            beta.Padding = new Padding(7, 4, 7, 4);
-            beta.SetBounds(238, 22, 46, 22);
-            header.Controls.Add(beta);
+            Label versionBadge = new Label();
+            versionBadge.Text = "1.1";
+            versionBadge.AutoSize = true;
+            versionBadge.Font = new Font("Segoe UI Semibold", 7.5F, FontStyle.Bold);
+            versionBadge.ForeColor = Lavender;
+            versionBadge.BackColor = Color.FromArgb(53, 38, 67);
+            versionBadge.Padding = new Padding(7, 4, 7, 4);
+            versionBadge.SetBounds(250, 24, 46, 22);
+            header.Controls.Add(versionBadge);
 
             Label close = new Label();
             close.Text = "×";
             close.Font = new Font("Segoe UI", 18F, FontStyle.Regular);
             close.ForeColor = Muted;
             close.TextAlign = ContentAlignment.MiddleCenter;
-            close.SetBounds(570, 13, 36, 36);
+            close.SetBounds(666, 18, 38, 38);
             close.Cursor = Cursors.Hand;
-            close.Click += delegate { Close(); };
+            close.Click += delegate { if (!installing) Close(); };
             header.Controls.Add(close);
 
-            Label eyebrow = MakeLabel("УСТАНОВКА ПРИЛОЖЕНИЯ", 29, 94, 280, 17, 8F, Color.FromArgb(163, 139, 184), true);
+            Label eyebrow = MakeLabel("УСТАНОВКА ПРИЛОЖЕНИЯ", 32, 104, 300, 17, 8F, Color.FromArgb(163, 139, 184), true);
             Controls.Add(eyebrow);
-            Label title = MakeLabel(updateMode ? "Alice Control обновится" : "Знакомься с Alice Control", 27, 117, 550, 38, 22F, TextColor, true);
+            Label title = MakeLabel(updateMode ? "Alice Control обновится" : "Знакомься с Alice Control", 30, 130, 650, 40, 22F, TextColor, true);
             Controls.Add(title);
-            Label description = MakeLabel("Управляй Яндекс Станцией: музыка, громкость и быстрые команды — в одном спокойном интерфейсе.", 29, 160, 552, 41, 9.5F, Muted, false);
-            description.MaximumSize = new Size(552, 44);
+            Label description = MakeLabel("Управляй Яндекс Станцией: музыка, громкость и быстрые команды — в одном спокойном интерфейсе.", 32, 178, 650, 42, 9.5F, Muted, false);
+            description.MaximumSize = new Size(650, 48);
             Controls.Add(description);
 
             Panel releaseCard = new Panel();
-            releaseCard.SetBounds(28, 218, 564, 66);
+            releaseCard.SetBounds(30, 244, 660, 72);
             releaseCard.BackColor = Surface;
             Controls.Add(releaseCard);
-            Label releaseTitle = MakeLabel("Alice Control · 1.0", 15, 13, 280, 18, 10F, TextColor, true);
+            Label releaseTitle = MakeLabel("Alice Control · 1.1", 18, 15, 300, 20, 10F, TextColor, true);
             releaseCard.Controls.Add(releaseTitle);
-            Label releaseDescription = MakeLabel("Подключение, оформление и управление станцией на твоём компьютере.", 15, 35, 520, 17, 8.5F, Muted, false);
+            Label releaseDescription = MakeLabel("Подключение, оформление и управление станцией на твоём компьютере.", 18, 40, 610, 18, 8.5F, Muted, false);
             releaseCard.Controls.Add(releaseDescription);
 
-            Label destinationTitle = MakeLabel("ПАПКА УСТАНОВКИ", 29, 303, 190, 14, 7.5F, Color.FromArgb(152, 136, 168), true);
+            Label destinationTitle = MakeLabel("ПАПКА УСТАНОВКИ", 32, 334, 220, 14, 7.5F, Color.FromArgb(152, 136, 168), true);
             Controls.Add(destinationTitle);
-            installPathLabel = MakeLabel(installDirectory, 29, 321, 445, 22, 9F, Color.FromArgb(220, 207, 231), false);
+            installPathLabel = MakeLabel(installDirectory, 32, 356, 520, 24, 9F, Color.FromArgb(220, 207, 231), false);
             installPathLabel.AutoEllipsis = true;
             Controls.Add(installPathLabel);
             FlatButton browseButton = new FlatButton("Обзор…", false);
-            browseButton.SetBounds(485, 314, 107, 34);
+            browseButton.SetBounds(566, 350, 124, 36);
             browseButton.Click += BrowseInstallDirectory;
             browseButton.Enabled = !updateMode;
             Controls.Add(browseButton);
@@ -149,26 +166,26 @@ namespace AliceControlSetup
             desktopShortcut.ForeColor = Muted;
             desktopShortcut.BackColor = Color.Transparent;
             desktopShortcut.Font = new Font("Segoe UI", 8.5F);
-            desktopShortcut.SetBounds(29, 352, 275, 22);
+            desktopShortcut.SetBounds(32, 394, 310, 24);
             desktopShortcut.Checked = updateMode && File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Alice Control.lnk"));
             Controls.Add(desktopShortcut);
 
-            status = MakeLabel("Готово к установке", 29, 386, 320, 17, 8.5F, Muted, false);
+            status = MakeLabel("Готово к установке", 32, 444, 350, 18, 8.5F, Muted, false);
             Controls.Add(status);
-            progressLabel = MakeLabel("", 380, 386, 212, 17, 8F, Muted, false);
+            progressLabel = MakeLabel("", 450, 444, 240, 18, 8F, Muted, false);
             progressLabel.TextAlign = ContentAlignment.MiddleRight;
             Controls.Add(progressLabel);
             progress = new ProgressTrack();
-            progress.SetBounds(29, 407, 562, 4);
+            progress.SetBounds(32, 472, 658, 5);
             Controls.Add(progress);
 
-            FlatButton cancelButton = new FlatButton("Закрыть", false);
-            cancelButton.SetBounds(365, 344, 98, 36);
-            cancelButton.Click += delegate { Close(); };
+            cancelButton = new FlatButton("Закрыть", false);
+            cancelButton.SetBounds(468, 394, 102, 38);
+            cancelButton.Click += delegate { if (!installing) Close(); };
             Controls.Add(cancelButton);
 
             actionButton = new FlatButton(updateMode ? "Обновить" : "Установить", true);
-            actionButton.SetBounds(473, 344, 119, 36);
+            actionButton.SetBounds(580, 394, 110, 38);
             actionButton.Click += StartInstall;
             Controls.Add(actionButton);
         }
@@ -240,6 +257,7 @@ namespace AliceControlSetup
             installing = true;
             createDesktopShortcut = desktopShortcut.Checked;
             actionButton.Enabled = false;
+            cancelButton.Enabled = false;
             status.Text = updateMode ? "Закрываем Alice Control и готовим обновление…" : "Устанавливаем Alice Control…";
             progress.Value = 2;
             ThreadPool.QueueUserWorkItem(delegate { InstallWorker(); });
@@ -295,6 +313,7 @@ namespace AliceControlSetup
                     status.Text = "Alice Control успешно установлен.";
                     actionButton.Text = updateMode ? "Запустить" : "Открыть приложение";
                     actionButton.Enabled = true;
+                    cancelButton.Enabled = true;
                     if (updateMode) { LaunchInstalledApp(); Close(); }
                 });
             }
@@ -309,6 +328,7 @@ namespace AliceControlSetup
                     progressLabel.Text = error.GetType().Name;
                     actionButton.Text = "Повторить";
                     actionButton.Enabled = true;
+                    cancelButton.Enabled = true;
                 });
             }
         }
@@ -356,7 +376,7 @@ namespace AliceControlSetup
                 string executable = Path.Combine(installDirectory, "AliceControl.exe");
                 string uninstaller = Path.Combine(installDirectory, "Uninstall Alice Control.exe");
                 key.SetValue("DisplayName", "Alice Control", RegistryValueKind.String);
-                key.SetValue("DisplayVersion", "1.0.0", RegistryValueKind.String);
+                key.SetValue("DisplayVersion", "1.1.0", RegistryValueKind.String);
                 key.SetValue("Publisher", "Alice Control", RegistryValueKind.String);
                 key.SetValue("InstallLocation", installDirectory, RegistryValueKind.String);
                 key.SetValue("DisplayIcon", executable, RegistryValueKind.String);
