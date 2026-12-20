@@ -98,6 +98,7 @@ class Backend(QObject):
         self._scan_busy = False
         self._auth_busy = False
         self._auth_validation_generation = 0
+        self._library_busy = False
         self._command_locks: dict[str, threading.Lock] = {}
         self._state_busy: set[str] = set()
         self._volume_locks: dict[str, threading.Lock] = {}
@@ -478,19 +479,34 @@ class Backend(QObject):
 
     @Slot()
     def loadMusicLibrary(self):
-        if not self.x_token:
-            self.musicLibraryUpdated.emit(json.dumps({"ok": False, "error": "Подключи аккаунт Яндекса в настройках."}, ensure_ascii=False))
-            return
-        threading.Thread(target=self._music_library_worker, daemon=True).start()
+        with self._lock:
+            if self._library_busy:
+                return
+            token = self.x_token
+            if not token:
+                self.musicLibraryUpdated.emit(json.dumps({"ok": False, "error": "Подключи аккаунт Яндекса в настройках."}, ensure_ascii=False))
+                return
+            self._library_busy = True
+        threading.Thread(target=self._music_library_worker, args=(token,), daemon=True).start()
 
-    def _music_library_worker(self):
+    def _music_library_worker(self, token: str):
         try:
-            result = load_library(self.x_token)
+            result = load_library(token)
+            # Never display a result from a session that was replaced while loading.
+            with self._lock:
+                if token != self.x_token:
+                    result = {"ok": False, "error": "Аккаунт изменился во время синхронизации. Обнови библиотеку."}
+        except MusicAuthError as error:
+            logger.info("Яндекс отклонил сессию библиотеки: %s", type(error).__name__)
+            result = {"ok": False, "error": "Сессия Яндекса истекла. Подключи аккаунт заново."}
         except MusicLibraryError as error:
             result = {"ok": False, "error": str(error)}
         except Exception as error:
             logger.info("Не удалось загрузить музыкальную библиотеку: %s", type(error).__name__)
             result = {"ok": False, "error": "Не удалось загрузить музыкальную библиотеку."}
+        finally:
+            with self._lock:
+                self._library_busy = False
         self.musicLibraryUpdated.emit(json.dumps(result, ensure_ascii=False))
 
     @Slot(str, str, str, str, str)
