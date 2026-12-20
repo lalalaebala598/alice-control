@@ -54,7 +54,7 @@ class MusicLibrarySerializationTests(unittest.TestCase):
     def test_unknown_station_track_id_is_resolved_by_search(self):
         class SearchClient(FakeClient):
             def search(self, query, type_):
-                return type("Search", (), {"tracks": type("Tracks", (), {"results": [{"id": 987}]})()})()
+                return type("Search", (), {"tracks": type("Tracks", (), {"results": [{"id": 987, "title": "Track", "artists": [{"name": "Artist"}]}]})()})()
         client = SearchClient()
         with patch.object(music_library, "_client", return_value=client):
             result = music_library.set_track_feedback("x", "opaque-request-id", "Track", "Artist", "like", True)
