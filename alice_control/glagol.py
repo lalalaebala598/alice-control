@@ -346,7 +346,7 @@ class GlagolClient:
                         ) as response:
                             response.raise_for_status()
                             cover = extract_deezer_cover(
-                                await response.json(content_type=None), search_title, artist, album
+                                await response.json(content_type=None), search_title, artist, album, duration
                             )
                     logger.info("ARTWORK_DIAG provider=deezer outcome=%s", "match" if cover else "miss")
                     if cover:
