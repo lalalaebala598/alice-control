@@ -683,8 +683,6 @@ function renderStateObject(state) {
 function libraryItemCover(item) { return String(item.cover || "").replace(/^http:\/\//i, "https://"); }
 function renderMusicLibrary(raw) {
   let result; try { result = typeof raw === "string" ? JSON.parse(raw) : raw; } catch { result = null; }
-  const refresh = el("musicLibraryRefresh");
-  refresh?.classList.remove("is-loading");
   if (!result || !result.ok) {
     el("libraryStatus").textContent = result?.error || "Не удалось загрузить библиотеку.";
     el("musicLibraryGrid").innerHTML = '<div class="empty-state">Библиотека временно недоступна. Твои сохранённые данные не удалены. Попробуй синхронизировать ещё раз.</div>';
@@ -776,7 +774,7 @@ function renderTrackFeedbackResult(raw) {
   backend.loadMusicLibrary();
 }
 document.querySelectorAll("[data-library-tab]").forEach((button) => button.addEventListener("click", () => { activeLibraryTab = button.dataset.libraryTab; renderLibraryTab(); }));
-el("musicLibraryRefresh").addEventListener("click", () => { if (backend) { el("musicLibraryRefresh").classList.add("is-loading"); el("libraryStatus").textContent = "Синхронизируем библиотеку…"; backend.loadMusicLibrary(); } });
+el("musicLibraryRefresh").addEventListener("click", () => { if (backend) { el("libraryStatus").textContent = "Синхронизируем библиотеку…"; backend.loadMusicLibrary(); } });
 el("musicLibrarySearch")?.addEventListener("input", renderLibraryTab);
 el("trackLikeButton").addEventListener("click", () => sendTrackFeedback("like"));
 el("trackDislikeButton").addEventListener("click", () => sendTrackFeedback("dislike"));
