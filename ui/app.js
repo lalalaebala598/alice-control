@@ -1760,6 +1760,13 @@ function renderCommandResult(raw) {
 function handleError(message) {
   el("quickResult").textContent = message;
   el("aliceResult").textContent = message;
+  const pending = el("aliceConversation")?.querySelector(".alice-pending");
+  if (pending) {
+    pending.classList.remove("alice-pending");
+    const text = pending.querySelector(".alice-message-text");
+    if (text) text.textContent = message;
+  }
+  if (aliceTypingTimer !== null) { window.clearInterval(aliceTypingTimer); aliceTypingTimer = null; }
   if (volumePending) {
     if (volumeTimer !== null) window.clearTimeout(volumeTimer);
     volumeTimer = null;
