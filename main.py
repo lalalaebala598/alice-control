@@ -847,7 +847,8 @@ class Backend(QObject):
         try:
             if not device:
                 raise MusicLibraryError("Станция, с которой началось воспроизведение, не найдена.")
-            state = asyncio.run(self.glagol.read_state(device))
+            state = asyncio.run(self.glagol.read_state(device, timeout_seconds=1.0))
+            state_received_at = time.monotonic()
             if state:
                 was_playing = state.get("playing") is True
                 track_id = str(state.get("track_id") or state.get("trackId") or track_id)
@@ -857,12 +858,7 @@ class Backend(QObject):
                 if was_playing:
                     asyncio.run(self.glagol.control(device, "pause"))
                     paused_for_transfer = True
-                    paused_state = asyncio.run(self.glagol.read_state(device))
-                    if paused_state:
-                        position = max(0, int(float(paused_state.get("position") or position)))
-                        track_id = str(paused_state.get("track_id") or paused_state.get("trackId") or track_id)
-                        title = str(paused_state.get("title") or title)
-                        artist = str(paused_state.get("artist") or artist)
+                    position += max(0, int(time.monotonic() - state_received_at))
             else:
                 asyncio.run(self.glagol.control(device, "pause"))
                 paused_for_transfer = True
@@ -924,23 +920,24 @@ class Backend(QObject):
         old_id = str(getattr(self, "_pc_track", {}).get("trackId") or "").split(":", 1)[0]
         try:
             if not device: raise MusicLibraryError("Станция, с которой началось воспроизведение, не найдена.")
-            state = asyncio.run(self.glagol.control(device, action)) or asyncio.run(self.glagol.read_state(device))
-            for _ in range(5):
+            state = asyncio.run(self.glagol.control(device, action))
+            if not state:
+                state = asyncio.run(self.glagol.read_state(device, timeout_seconds=0.8))
+            state_received_at = time.monotonic()
+            for _ in range(4):
                 new_id = str((state or {}).get("track_id") or (state or {}).get("trackId") or "").split(":", 1)[0]
                 if state and new_id and new_id != old_id: break
-                time.sleep(.25)
-                state = asyncio.run(self.glagol.read_state(device))
+                time.sleep(.18)
+                state = asyncio.run(self.glagol.read_state(device, timeout_seconds=0.65))
+                state_received_at = time.monotonic()
             if not state: raise MusicLibraryError("Не удалось получить новый трек от станции.")
             track_id = str(state.get("track_id") or state.get("trackId") or "")
             title, artist = str(state.get("title") or ""), str(state.get("artist") or "")
             if not track_id or not title: raise MusicLibraryError("Станция не передала данные нового трека.")
+            position = max(0, int(float(state.get("position") or 0)))
+            if state.get("playing") is True:
+                position += max(0, int(time.monotonic() - state_received_at))
             asyncio.run(self.glagol.control(device, "pause"))
-            paused = asyncio.run(self.glagol.read_state(device))
-            if paused:
-                track_id = str(paused.get("track_id") or paused.get("trackId") or track_id)
-                title, artist = str(paused.get("title") or title), str(paused.get("artist") or artist)
-                position = max(0, int(float(paused.get("position") or 0)))
-            else: position = 0
             result = resolve_track_stream(self.x_token, track_id, title, artist)
             result.update({"ok": True, "device_key": self._pc_station_key, "preserve_mode": True, "start_position": position, "resume_playing": was_playing})
             self.pcStreamReady.emit(json.dumps(result, ensure_ascii=False))
@@ -977,6 +974,10 @@ class Backend(QObject):
     def setPcVolume(self, value):
         self._pc_audio.setVolume(max(0, min(100, int(value))) / 100.0)
 
+    @Slot(result=int)
+    def pcVolume(self):
+        return max(0, min(100, int(round(self._pc_audio.volume() * 100))))
+
     @Slot()
     def switchToStation(self):
         if not self._pc_mode or self._pc_return_busy: return
@@ -990,7 +991,6 @@ class Backend(QObject):
             device = self._device(device_key)
             if not device: raise MusicLibraryError("Станция, на которую нужно вернуть звук, не найдена.")
             asyncio.run(self.glagol.control(device, "seek", position))
-            asyncio.run(self.glagol.control(device, "pause"))
             self.pcReturnReady.emit(json.dumps({"ok": True, "device_key": device_key, "playing": bool(playing)}, ensure_ascii=False))
         except Exception as error:
             logger.info("Station return failed (%s)", type(error).__name__)
@@ -1029,6 +1029,9 @@ class Backend(QObject):
             return
         if self._pc_mode:
             self._pc_player.setPosition(int(position) * 1000)
+            self.transportFinished.emit(json.dumps({
+                "device_key": self._pc_station_key or device_key, "action": "seek"
+            }, ensure_ascii=False))
             return
         self._start_transport(device_key, "seek", position)
 
