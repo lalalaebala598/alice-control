@@ -1,0 +1,87 @@
+name: Build and publish Alice Control Beta 23
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/release-beta23.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Prepare Beta 23
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          python tools/prepare_beta23.py
+      - name: Run complete tests (fail fast)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -m pip install -r requirements.txt
+          python -m unittest discover -s tests -v
+          python tools/check_artwork_catalog.py
+          node --check ui/app.js
+          node tests/test_frontend.mjs
+          node tests/test_models.mjs
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+          ./build_windows.ps1
+      - name: Verify release files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exe = "artifacts/AliceControlSetup.exe"
+          $sha = "artifacts/AliceControlSetup.exe.sha256"
+          if (!(Test-Path $exe)) { throw "Installer was not produced." }
+          if (!(Test-Path $sha)) { throw "SHA-256 file was not produced." }
+          $actual = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = (Get-Content $sha -Raw).Trim().ToLowerInvariant()
+          if ($actual -ne $expected) { throw "SHA-256 verification failed." }
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AliceControlSetup-Beta23
+          path: |
+            artifacts/AliceControlSetup.exe
+            artifacts/AliceControlSetup.exe.sha256
+          if-no-files-found: error
+      - name: Publish GitHub prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.9.0-beta.23
+          target_commitish: main
+          name: Alice Control 0.9.0 Beta 23
+          body: |
+            ## Alice Control 0.9.0 Beta 23
+
+            - Improves pause and resume reliability with state confirmation and a voice-command fallback when the native transport command is not applied.
+            - Removes persistent local-network discovery status and redundant last-updated timestamp from the interface.
+            - Corrects navigation breadcrumbs to match Overview, My Stations, Music, Alice and Settings.
+            - Removes protocol information from Settings and hides QR login until login is explicitly started; QR disappears after successful account connection.
+            - Fixes 3D model pointer interaction so a click does not rotate the model; rotation begins only after an intentional drag.
+          prerelease: true
+          files: |
+            artifacts/AliceControlSetup.exe
+            artifacts/AliceControlSetup.exe.sha256
