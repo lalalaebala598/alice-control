@@ -377,8 +377,8 @@ test("Alice Control 1.6.1 fixes a multi-color artwork palette and premium mini-p
   assert.match(ambientCss, /\.global-mini-player/);
   assert.match(ambientCss, /\.mini-player-play/);
   assert.match(ambientCss, /prefers-reduced-motion/);
-  assert.match(updater, /APP_VERSION = "1\.6\.0"/);
-  assert.match(installer, /Alice Control · 1\.6\.0/);
+  assert.match(updater, /APP_VERSION = "1\.6\.1"/);
+  assert.match(installer, /Alice Control · 1\.6\.1/);
   assert.match(app, /button\.id === "miniPlayPause"/);
 });
 
