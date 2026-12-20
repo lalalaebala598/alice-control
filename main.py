@@ -32,7 +32,7 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 
 from alice_control.devices import guess_station_model
 from alice_control.glagol import GlagolClient
-from alice_control.music_library import MusicLibraryError, load_library, prepare_library_playback, set_track_feedback
+from alice_control.music_library import MusicAuthError, MusicLibraryError, load_library, prepare_library_playback, set_track_feedback
 from alice_control.storage import COVER_DIR, load_preferences, load_profiles, save_preferences, save_profiles
 from alice_control.state import is_allowed_cover_host
 from alice_control.updater import APP_VERSION, UpdateError, check_for_update, download_verified_update
@@ -611,9 +611,13 @@ class Backend(QObject):
             from alice_control.music_library import validate_x_token
             validate_x_token(token)
             message = "Аккаунт Яндекса подключён."
-        except Exception as error:
-            logger.info("Сохранённая сессия Яндекс ID недействительна: %s", type(error).__name__)
+        except MusicAuthError as error:
+            logger.info("Сохранённая сессия Яндекс ID отклонена сервером: %s", type(error).__name__)
             message = "Сессия Яндекса истекла или недействительна. Подключи аккаунт заново."
+        except Exception as error:
+            logger.info("Не удалось проверить сохранённую сессию Яндекс ID: %s", type(error).__name__)
+            # A network outage must not be presented as a logged-out account.
+            message = "Аккаунт Яндекса подключён. Не удалось проверить сессию, проверь интернет."
         with self._lock:
             if generation != self._auth_validation_generation or token != self.x_token:
                 return
