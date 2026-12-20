@@ -1,4 +1,4 @@
-name: Build and publish Alice Control Beta 29 (DOM regression fix, prep script added)
+name: Build and publish Alice Control Beta 30 (DOM regression fix, prep script added)
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/release-beta23.yml"
-      - "tools/prepare_beta29.py"
+      - "tools/prepare_beta30.py"
       - "alice_control/**"
       - "ui/**"
       - "installer/**"
@@ -33,12 +33,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Prepare Beta 29
+      - name: Prepare Beta 30
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           $PSNativeCommandUseErrorActionPreference = $true
-          python tools/prepare_beta29.py
+          python tools/prepare_beta30.py
       - name: Run complete tests (fail fast)
         shell: pwsh
         run: |
@@ -71,7 +71,7 @@ jobs:
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AliceControlSetup-Beta29
+          name: AliceControlSetup-Beta30
           path: |
             artifacts/AliceControlSetup.exe
             artifacts/AliceControlSetup.exe.sha256
@@ -79,22 +79,22 @@ jobs:
       - name: Publish GitHub prerelease
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.9.0-beta.29
+          tag_name: v0.9.0-beta.30
           target_commitish: main
-          name: Alice Control 0.9.0 Beta 29
+          name: Alice Control 0.9.0 Beta 30
           body: |
-            ## Alice Control 0.9.0 Beta 29
+            ## Alice Control 0.9.0 Beta 30
 
-            - Routes pause and resume through Alice text commands ("Поставь музыку на паузу" / "Продолжи музыку") and acknowledges as soon as the command is sent, with native transport fallback if the text path fails.
-            - Restores gentle automatic rotation and sway for 3D station models, respecting reduced-motion settings.
+            - Adds a layered animated visual field around the 3D station, with album-art colour ambience, orbiting light trails and floating particles. ("Поставь музыку на паузу" / "Продолжи музыку") and acknowledges as soon as the command is sent, with native transport fallback if the text path fails.
+            - Keeps the existing 3D station rotation and sway intact; visual effects pause when the stage is off-screen and respect reduced-motion settings.
             - Removes persistent local-network discovery status and redundant last-updated timestamp from the interface.
             - Corrects navigation breadcrumbs to match Overview, My Stations, Music, Alice and Settings.
             - Removes protocol information from Settings and hides QR login until login is explicitly started; QR disappears after successful account connection.
             - Fixes 3D model pointer interaction so a click does not rotate the model; rotation begins only after an intentional drag.
             - Redraws settings and refresh icons with clean, consistent geometry.
             - Refresh icons animate once after a click and never spin indefinitely.
-            - Shows a compact Beta 29 label in the sidebar without the internal 0.9.0 version string.
-            - Adds regression tests for Alice pause/resume command routing and station idle animation.
+            - Shows a compact Beta 30 label in the sidebar without the internal 0.9.0 version string.
+            - Adds regression coverage for the stage visualisation lifecycle, reduced-motion handling and rendering layers.
           prerelease: true
           files: |
             artifacts/AliceControlSetup.exe
