@@ -288,7 +288,7 @@ function renderUpdateCheck(raw) {
   try { result = JSON.parse(raw); } catch { result = { available: false, error: "Не удалось прочитать ответ GitHub." }; }
   el("updateCheckButton").disabled = false;
   el("updateCheckButton").querySelector("span").textContent = "Проверить обновления";
-  const currentVersion = result.currentVersion || "1.5.0";
+  const currentVersion = result.currentVersion || "1.6.0";
   if (!result.available) {
     availableUpdate = null;
     downloadedInstaller = "";
@@ -856,7 +856,9 @@ function updatePlayButtons(playing) {
   const icon = playing === true ? "#i-pause" : "#i-play";
   const device = selectedDevice();
   for (const button of [el("playPause"), el("miniPlayPause"), ...document.querySelectorAll("[data-music-toggle]")].filter(Boolean)) {
-    button.innerHTML = `<svg><use href="${icon}"/></svg><span>${label}</span>`;
+    button.innerHTML = button.id === "miniPlayPause" ? `<svg><use href="${icon}"/></svg>` : `<svg><use href="${icon}"/></svg><span>${label}</span>`;
+    button.setAttribute("aria-label", label);
+    button.setAttribute("aria-pressed", String(playing === true));
     button.disabled = !device || !device.online || !authConnected;
   }
   document.querySelectorAll("[data-playback]").forEach((button) => {
@@ -1775,7 +1777,7 @@ function initializeBackend() {
     backend.controlError.connect(handleError);
     backend.deviceError.connect(handleDeviceError);
     backend.getCatalog(fillCatalog);
-    backend.appVersion((version) => { const label = String(version || "1.5.0").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
+    backend.appVersion((version) => { const label = String(version || "1.6.0").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
     backend.authState();
     loadPreferences();
     backend.checkForUpdates(false);
