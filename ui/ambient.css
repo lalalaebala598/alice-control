@@ -1,0 +1,18 @@
+@property --ambient-a{syntax:"<color>";inherits:true;initial-value:#806b98}
+@property --ambient-b{syntax:"<color>";inherits:true;initial-value:#51445f}
+@property --ambient-c{syntax:"<color>";inherits:true;initial-value:#a18aaf}
+:root{--ambient-a:#806b98;--ambient-b:#51445f;--ambient-c:#a18aaf;transition:--ambient-a 1.35s ease,--ambient-b 1.55s ease,--ambient-c 1.75s ease}
+body::before{background:radial-gradient(ellipse 52% 43% at 76% 13%,color-mix(in srgb,var(--ambient-a) 30%,transparent),transparent 76%),radial-gradient(ellipse 46% 52% at 9% 79%,color-mix(in srgb,var(--ambient-b) 27%,transparent),transparent 74%),radial-gradient(ellipse 38% 38% at 55% 93%,color-mix(in srgb,var(--ambient-c) 17%,transparent),transparent 78%);opacity:.46;filter:blur(54px);transition:background 1.35s ease,opacity 1s ease}
+html.music-playing body::before{opacity:.72}
+.cover-art{isolation:isolate}
+.cover-art::before{content:"";position:absolute;z-index:-1;inset:-13px;border-radius:inherit;background:radial-gradient(ellipse at 24% 25%,color-mix(in srgb,var(--ambient-a) 58%,transparent),transparent 62%),radial-gradient(ellipse at 76% 78%,color-mix(in srgb,var(--ambient-b) 48%,transparent),transparent 66%);filter:blur(23px);opacity:0;transform:scale(.94);transition:opacity .9s ease,transform 1.2s ease,background 1.2s ease;pointer-events:none}
+.cover-art.has-image::before{opacity:.78;transform:scale(1.02)}
+.cover-art img{position:relative;z-index:1}
+.global-mini-player{box-shadow:0 16px 55px color-mix(in srgb,var(--ambient-b) 24%,transparent),0 0 34px color-mix(in srgb,var(--ambient-a) 12%,transparent);transition:box-shadow 1.1s ease,border-color 1.1s ease}
+.mini-player-cover{box-shadow:0 0 0 1px #ffffff12,0 0 25px color-mix(in srgb,var(--ambient-a) 34%,transparent);transition:box-shadow 1s ease}
+.speaker-stage{--stage-light-a:var(--ambient-a);--stage-light-b:var(--ambient-b)}
+.stage-glow{background:radial-gradient(ellipse 48% 35% at 50% 62%,color-mix(in srgb,var(--stage-light-a) 39%,transparent),transparent 75%),radial-gradient(ellipse 65% 48% at 50% 68%,color-mix(in srgb,var(--stage-light-b) 25%,transparent),transparent 78%);filter:blur(28px) saturate(1.08);opacity:.52;transition:background 1.2s ease,opacity .8s ease,filter 1s ease}
+.speaker-stage.is-playing .stage-glow{opacity:.86;animation:ambient-speaker-breathe 4.8s ease-in-out infinite alternate}
+@keyframes ambient-speaker-breathe{from{transform:scale(.97);filter:blur(30px) saturate(1.02)}to{transform:scale(1.045);filter:blur(34px) saturate(1.16)}}
+.ambient-reduced-motion body::before,.ambient-reduced-motion .speaker-stage.is-playing .stage-glow{animation:none!important}
+@media(prefers-reduced-motion:reduce){body::before,.speaker-stage.is-playing .stage-glow{animation:none!important}body::before,.cover-art::before,.global-mini-player,.mini-player-cover,.stage-glow{transition-duration:.01ms!important}}

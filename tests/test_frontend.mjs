@@ -335,3 +335,30 @@ test("mini-player receives the same verified cover and ignores stale image event
   assert.match(show, /renderId !== coverRenderSequence \|\| trackKey !== trackSignature\(currentState\)/);
   assert.match(show, /miniCover\.removeAttribute\("src"\)/);
 });
+
+
+test('dynamic ambient lighting shares a cached cover palette across the app', () => {
+  const ambient = fs.readFileSync(path.join(root, 'ui', 'ambient.js'), 'utf8');
+  const styles = fs.readFileSync(path.join(root, 'ui', 'ambient.css'), 'utf8');
+  assert.match(html, /href="ambient\.css"/);
+  assert.match(html, /src="ambient\.js"/);
+  assert.match(ambient, /function extract\(image\)/);
+  assert.match(ambient, /cache\.set\(key,colors\)/);
+  assert.match(ambient, /#cover,#musicCover,#miniPlayerCover/);
+  assert.match(ambient, /apply\(neutral,""\)/);
+  assert.match(styles, /--ambient-a/);
+  assert.match(styles, /\.speaker-stage\.is-playing \.stage-glow/);
+  assert.match(styles, /prefers-reduced-motion/);
+});
+
+
+test("ambient palette drives smooth background and real WebGL material light", () => {
+  const ambient = fs.readFileSync(path.join(root, "ui", "ambient.js"), "utf8");
+  const styles = fs.readFileSync(path.join(root, "ui", "ambient.css"), "utf8");
+  assert.match(styles, /@property --ambient-a/);
+  assert.match(app, /uniform vec3 uAmbientTint/);
+  assert.match(app, /uniform float uAmbientStrength/);
+  assert.ok(app.includes("gl.uniform3fv(locations.ambientTint,renderer.ambientTint)"));
+  assert.ok(app.includes("color+=uAmbientTint*base*ambientBounce"));
+  assert.ok(ambient.includes("cache.set(key,colors)"));
+});
