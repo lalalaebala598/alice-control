@@ -412,36 +412,28 @@ def extract_handler_cover(data: Any, title: str, artist: str, album: str = "") -
     return max(ranked, default=(0, None))[1]
 
 
-def extract_itunes_cover(data: Any, title: str, artist: str, album: str = "") -> str | None:
-    """Find a close title/artist match in Apple's catalog."""
+def extract_itunes_cover(data: Any, title: str, artist: str, album: str = "", duration: Any = None) -> str | None:
+    """Find a matching Apple Music track, rejecting conflicting versions and durations."""
     if not isinstance(data, dict):
         return None
-    wanted_title = _music_norm(title)
-    wanted_artists = _artist_names(artist)
-    wanted_album = _music_norm(album)
     results = data.get("results")
-    if not isinstance(results, list) or not wanted_title:
+    if not isinstance(results, list) or not _music_norm(title):
         return None
     ranked: list[tuple[int, str]] = []
     for item in results[:100]:
         if not isinstance(item, dict):
             continue
-        candidate_title = _music_norm(item.get("trackName"))
-        candidate_artist = _music_norm(item.get("artistName"))
-        if not _title_match(wanted_title, candidate_title):
-            continue
-        if wanted_artists and not any(_artist_match(w, candidate_artist) for w in wanted_artists):
-            continue
+        score = _candidate_score(
+            title, artist, album, duration,
+            str(item.get("trackName") or ""), str(item.get("artistName") or ""),
+            str(item.get("collectionName") or ""),
+            item.get("trackTimeMillis") or item.get("trackTime") or None,
+        )
         image = item.get("artworkUrl600") or item.get("artworkUrl100") or item.get("artworkUrl60")
-        if isinstance(image, str) and image.startswith("https://"):
+        if score is not None and isinstance(image, str) and image.startswith("https://"):
             image = image.replace("100x100bb", "600x600bb").replace("60x60bb", "600x600bb")
-            candidate_album = _music_norm(item.get("collectionName"))
-            score = int(candidate_title == wanted_title) * 4 + int(bool(wanted_artists)) * 2 + int(bool(item.get("collectionId")))
-            if wanted_album and candidate_album:
-                score += 6 if candidate_album == wanted_album else 2 if _title_match(wanted_album, candidate_album) else 0
             ranked.append((score, image))
     return max(ranked, default=(0, None))[1]
-
 
 def extract_deezer_cover(data: Any, title: str, artist: str, album: str = "") -> str | None:
     """Find a close title/artist match in Deezer's public catalog."""
