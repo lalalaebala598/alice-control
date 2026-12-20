@@ -1120,7 +1120,7 @@ function performPlayback(action) {
   if (playbackPending) return;
   if (action === "toggle") {
     if (currentState && currentState.playing === true) action = "pause";
-    else if (currentState && currentState.title) action = "play";
+    else if (stateHasTrack(currentState)) action = "play";
     else {
       sendText("Включи музыку", "quickResult");
       setAliceState("Включаем музыку", true);
