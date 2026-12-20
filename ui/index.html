@@ -40,7 +40,7 @@
     <aside class="sidebar">
       <a class="brand" href="#overview" aria-label="Alice Control — обзор">
         <span class="brand-mark"><img src="../assets/alice-control-icon.png" alt=""></span>
-        <span class="brand-name">ALICE<br><b>CONTROL</b></span><span class="beta-pill">БЕТА</span>
+        <span class="brand-name">ALICE<br><b>CONTROL</b></span><span class="beta-pill">1.0</span>
       </a>
       <div class="rail-label">ПРОСТРАНСТВО</div>
       <nav class="main-nav" aria-label="Основная навигация">
@@ -165,6 +165,13 @@
             <div class="music-cover cover-art"><img id="musicCover" alt="Обложка текущего трека"><div class="cover-placeholder"><span class="cover-wave"><i></i><i></i><i></i><i></i><i></i></span><strong class="cover-fallback-title"></strong><small class="cover-fallback-artist">ALICE CONTROL</small></div></div>
             <div class="music-details"><span class="play-state"><span class="tiny-dot unknown" id="musicPlayDot"></span><span id="musicPlayStatus">Статус неизвестен</span></span><h3 id="musicTitle">Сейчас ничего не играет</h3><p id="musicArtist">Исполнитель не определён</p><small id="musicAlbum" class="track-album"></small><div class="music-station"><svg><use href="#i-speaker"/></svg><span id="musicStation">Станция не выбрана</span></div></div>
           </div>
+          <div class="track-feedback" id="trackFeedback">
+            <div><strong>Твоя оценка</strong><small id="trackFeedbackHint">Отметки синхронизируются с Яндекс Музыкой.</small></div>
+            <div class="feedback-actions">
+              <button class="feedback-button" id="trackLikeButton" type="button" aria-pressed="false" title="Мне нравится">♡ <span>Нравится</span></button>
+              <button class="feedback-button" id="trackDislikeButton" type="button" aria-pressed="false" title="Не рекомендовать">👎 <span>Не нравится</span></button>
+            </div>
+          </div>
           <div class="music-timeline"><div class="progress-times"><span id="musicPosition">—:—</span><span id="musicDuration">—:—</span></div><div class="progress-track"><div class="progress-fill" id="musicProgressFill"></div><input id="musicSeek" class="seek-range" type="range" min="0" max="100" value="0" step="1" aria-label="Позиция воспроизведения" hidden></div><p class="inline-note seek-hint" id="musicSeekHint" hidden>Перемотка появится, когда станция передаст позицию и длительность.</p></div>
           <div class="music-controls">
             <button class="button quiet seek-jump" type="button" data-seek-offset="-30" aria-label="Назад на 30 секунд" disabled>−30</button>
@@ -181,6 +188,18 @@
             <input id="musicVolume" class="range volume-range" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled>
             <div class="range-marks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
           </div>
+          <section class="music-library" aria-label="Моя библиотека Яндекс Музыки">
+            <div class="library-heading"><div><div class="eyebrow">ТВОЙ АККАУНТ ЯНДЕКСА</div><h2>Моя библиотека</h2><small id="libraryStatus">Подключаем музыкальную библиотеку…</small></div><button class="icon-button" id="musicLibraryRefresh" type="button" aria-label="Обновить библиотеку"><svg><use href="#i-refresh"/></svg></button></div>
+            <div class="library-tabs" role="tablist" aria-label="Разделы библиотеки">
+              <button class="library-tab active" data-library-tab="likedTracks" type="button">❤️ Треки</button>
+              <button class="library-tab" data-library-tab="dislikedTracks" type="button">👎 Дизлайки</button>
+              <button class="library-tab" data-library-tab="albums" type="button">Альбомы</button>
+              <button class="library-tab" data-library-tab="likedPlaylists" type="button">Плейлисты</button>
+              <button class="library-tab" data-library-tab="playlists" type="button">Мои плейлисты</button>
+              <button class="library-tab" data-library-tab="artists" type="button">Исполнители</button>
+            </div>
+            <div class="library-grid" id="musicLibraryGrid"><div class="empty-state">Загружаем твою библиотеку…</div></div>
+          </section>
         </section>
       </section>
 
