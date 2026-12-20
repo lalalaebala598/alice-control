@@ -328,3 +328,35 @@ class ArtworkMatchingRegressionTests(unittest.TestCase):
             extract_deezer_cover(payload, "Billie Jean", "Michael Jackson"),
             "https://cdn-images.dzcdn.net/images/cover/billie-jean.jpg",
         )
+
+
+class CoverMatchPrecisionTests(unittest.TestCase):
+    def test_yandex_rejects_a_remix_when_original_was_requested(self):
+        payload = {"result": {"tracks": {"results": [
+            {"title": "В Горах (Remix)", "durationMs": 210000,
+             "artists": [{"name": "OG Buda"}],
+             "albums": [{"title": "Remix EP", "coverUri": "avatars.mds.yandex.net/remix/%%"}]},
+        ]}}}
+        self.assertIsNone(extract_search_cover(payload, "В Горах", "OG Buda", "ОПГ Сити"))
+
+    def test_yandex_prefers_the_requested_version_and_album(self):
+        payload = {"result": {"tracks": {"results": [
+            {"title": "В Горах (Remix)", "durationMs": 210000,
+             "artists": [{"name": "OG Buda"}],
+             "albums": [{"title": "Remix EP", "coverUri": "avatars.mds.yandex.net/remix/%%"}]},
+            {"title": "В Горах", "durationMs": 198000,
+             "artists": [{"name": "OG Buda"}],
+             "albums": [{"title": "ОПГ Сити", "coverUri": "avatars.mds.yandex.net/original/%%"}]},
+        ]}}}
+        self.assertEqual(
+            extract_search_cover(payload, "В Горах", "OG Buda", "ОПГ Сити", 198),
+            "https://avatars.mds.yandex.net/get-music-content/original/400x400",
+        )
+
+    def test_yandex_rejects_duration_mismatch(self):
+        payload = {"result": {"tracks": {"results": [
+            {"title": "В Горах", "durationMs": 260000,
+             "artists": [{"name": "OG Buda"}],
+             "albums": [{"title": "ОПГ Сити", "coverUri": "avatars.mds.yandex.net/wrong/%%"}]},
+        ]}}}
+        self.assertIsNone(extract_search_cover(payload, "В Горах", "OG Buda", "ОПГ Сити", 198))
