@@ -1049,14 +1049,18 @@ class Backend(QObject):
                                 image.convert("RGB").save(optimized, format="JPEG", quality=87, optimize=True)
                             return "data:image/jpeg;base64," + base64.b64encode(optimized.getvalue()).decode("ascii")
                 data_url = asyncio.run(fetch())
-                COVER_DIR.mkdir(parents=True, exist_ok=True)
-                temporary_file = cache_file.with_name(cache_file.stem + "." + uuid.uuid4().hex + ".tmp")
                 try:
-                    temporary_file.write_text(data_url, encoding="ascii")
-                    temporary_file.replace(cache_file)
-                finally:
-                    temporary_file.unlink(missing_ok=True)
-                _prune_cover_cache()
+                    COVER_DIR.mkdir(parents=True, exist_ok=True)
+                    temporary_file = cache_file.with_name(cache_file.stem + "." + uuid.uuid4().hex + ".tmp")
+                    try:
+                        temporary_file.write_text(data_url, encoding="ascii")
+                        temporary_file.replace(cache_file)
+                    finally:
+                        temporary_file.unlink(missing_ok=True)
+                    _prune_cover_cache()
+                except OSError:
+                    # A cache write must never make a successfully decoded image disappear.
+                    logger.warning("Не удалось сохранить обложку в локальный кэш", exc_info=True)
             logger.info("Обложка загружена и декодирована: %s", urlparse(url).hostname or "unknown host")
             with self._lock:
                 cancelled = request_id in self._cover_cancelled
