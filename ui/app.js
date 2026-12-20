@@ -58,7 +58,7 @@ let timerQuestionPending = false;
 let timerQuestionTimer = 0;
 let availableUpdate = null;
 let downloadedInstaller = "";
-let appPreferences = { animations: true, graphics: "balanced", notifications: true };
+let appPreferences = { animations: true, graphics: "balanced", notifications: true, show3DStage: true };
 let musicLibrary = null;
 let activeLibraryTab = "likedTracks";
 let feedbackBusy = false;
@@ -113,6 +113,17 @@ function renderPreferences() {
     button.setAttribute("aria-checked", String(enabled));
   }
   document.documentElement.classList.toggle("animations-off", appPreferences.animations !== true);
+  const showStage = appPreferences.show3DStage !== false;
+  const overviewGrid = document.querySelector("#page-overview .overview-grid");
+  overviewGrid?.classList.toggle("stage-hidden", !showStage);
+  const stageToggle = el("stageVisibilityToggle");
+  if (stageToggle) {
+    stageToggle.setAttribute("aria-pressed", String(showStage));
+    stageToggle.setAttribute("aria-label", showStage ? "Скрыть 3D-модель колонки" : "Показать 3D-модель колонки");
+    stageToggle.innerHTML = showStage
+      ? '<svg><use href="#i-eye-off"/></svg><span>Скрыть 3D</span>'
+      : '<svg><use href="#i-speaker"/></svg><span>Показать 3D</span>';
+  }
   document.querySelectorAll("[data-graphics-quality]").forEach((button) => {
     const selectedQuality = button.dataset.graphicsQuality === appPreferences.graphics;
     button.classList.toggle("selected", selectedQuality);
@@ -158,6 +169,11 @@ el("notificationsToggle").addEventListener("click", () => {
 });
 el("animationsToggle").addEventListener("click", () => {
   appPreferences.animations = !appPreferences.animations;
+  renderPreferences();
+  persistPreferences();
+});
+el("stageVisibilityToggle")?.addEventListener("click", () => {
+  appPreferences.show3DStage = appPreferences.show3DStage === false;
   renderPreferences();
   persistPreferences();
 });
