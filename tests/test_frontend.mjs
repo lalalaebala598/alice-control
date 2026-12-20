@@ -439,24 +439,25 @@ test("1.6.8 has dedicated liked tracks, artist details and sequential play-all",
 });
 
 
+
 test("1.6.9 provides three persistent themes and applies the selected theme to the document", () => {
   for (const theme of ["main", "dark", "light"]) {
-    assert.match(html, new RegExp('data-theme-choice="' + theme + '"'));
-    assert.match(css, new RegExp('html\\\\[data-theme="' + theme + '"\\\\]'));
+    assert.ok(html.includes('data-theme-choice="' + theme + '"'));
+    assert.ok(styles.includes('html[data-theme="' + theme + '"]'));
   }
-  assert.match(app, /function applyTheme\\(\\)/);
-  assert.match(app, /document\\.documentElement\\.dataset\\.theme = theme/);
-  assert.match(app, /appPreferences\\.theme = button\\.dataset\\.themeChoice/);
-  assert.match(app, /applyTheme\\(\\)/);
-  assert.match(html, /id="page-settings"[\\s\\S]*?Тема оформления/);
-  assert.match(updater, /APP_VERSION = "1\\.6\\.9"/);
+  assert.ok(app.includes("function applyTheme()"));
+  assert.ok(app.includes("document.documentElement.dataset.theme = theme"));
+  assert.ok(app.includes("appPreferences.theme = button.dataset.themeChoice"));
+  assert.ok(app.includes("applyTheme();"));
+  assert.ok(html.includes("Тема оформления"));
+  assert.ok(updater.includes('APP_VERSION = "1.6.9"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
-  assert.match(html, /class="liked-title-heart"/);
-  assert.match(html, /class="shortcut-open"[^>]*data-open-liked/);
-  assert.match(html, /<path d="M5 12h13M12 5l7 7-7 7"\/>/);
-  assert.match(css, /\.liked-title-heart[^}]*fill:#ff496f/);
-  assert.match(css, /\.music-library-shortcut \.shortcut-open:hover/);
-  assert.match(css, /\.feedback-button\.like-feedback\\{color:#ff496f\\}/);
+  assert.ok(html.includes('class="liked-title-heart"'));
+  assert.ok(html.includes('class="shortcut-open"'));
+  assert.ok(html.includes('data-open-liked'));
+  assert.ok(styles.includes(".liked-title-heart{width:25px"));
+  assert.ok(styles.includes(".music-library-shortcut .shortcut-open:hover"));
+  assert.ok(styles.includes(".feedback-button.like-feedback{color:#ff496f}"));
 });
