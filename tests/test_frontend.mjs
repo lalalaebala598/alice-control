@@ -378,7 +378,7 @@ test("Alice Control 1.6.2 restores square artwork and uses the new lightweight s
   assert.ok(installer.includes("Alice Control · 1.6.2"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
-  assert.ok(app.includes("pixelRatioLimit = appPreferences.graphics === \"economy\" ? 0.65"));
+  assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
   assert.ok(app.includes("ambientRendererReadAt>500"));
   assert.ok(app.includes("vec3 keyLight="));
   assert.ok(app.includes("float broadSpec="));
