@@ -444,10 +444,10 @@ class Backend(QObject):
                         "https://passport.yandex.ru/pwl-yandex/api/passport/sessions/get_session",
                         data={"track_id": track_id}, headers=headers,
                     ) as response:
+                        # Passport completes this step by setting session cookies.
+                        # Its response body is not a stable JSON contract and may be empty.
                         response.raise_for_status()
-                        session_data = await response.json(content_type=None)
-                    if not isinstance(session_data, dict) or session_data.get("status") not in {"ok", "success"}:
-                        raise RuntimeError("Яндекс не подтвердил создание сессии")
+                        await response.read()
                     cookies = "; ".join(
                         f"{cookie.key}={cookie.value}" for cookie in jar
                         if cookie.value and str(cookie["domain"]).lstrip(".").endswith("yandex.ru")
