@@ -52,6 +52,9 @@ def _music_oauth_token(x_token: str) -> str:
         raise MusicLibraryError("Не удалось подключиться к Яндекс Музыке. Проверь интернет.") from error
     token = data.get("access_token") if isinstance(data, dict) else None
     if not token:
+        oauth_error = str(data.get("error", "")).casefold() if isinstance(data, dict) else ""
+        if oauth_error in {"invalid_grant", "invalid_token", "unauthorized", "invalid_request"}:
+            raise MusicAuthError("Яндекс отклонил токен авторизации.")
         raise MusicLibraryError("Яндекс не выдал временный токен музыкальной библиотеки.")
     return str(token)
 
