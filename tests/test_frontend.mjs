@@ -5,7 +5,9 @@ import test from 'node:test';
 
 const root = path.resolve(import.meta.dirname, '..');
 const html = fs.readFileSync(path.join(root, 'ui', 'index.html'), 'utf8');
-const app = fs.readFileSync(path.join(root, 'ui', 'app.js'), 'utf8');\nconst styles = fs.readFileSync(path.join(root, 'ui', 'styles.css'), 'utf8');\nconst updater = fs.readFileSync(path.join(root, 'alice_control', 'updater.py'), 'utf8');
+const app = fs.readFileSync(path.join(root, 'ui', 'app.js'), 'utf8');
+const styles = fs.readFileSync(path.join(root, 'ui', 'styles.css'), 'utf8');
+const updater = fs.readFileSync(path.join(root, 'alice_control', 'updater.py'), 'utf8');
 
 test('all literal DOM ids referenced by the app exist in the page', () => {
   const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]));
@@ -35,7 +37,8 @@ test('music UI uses the custom picker and exposes conditional station seeking', 
 });
 
 test('choosing a station updates selection in place and keeps the Ask Alice panel mounted', () => {
-  const selection = app.match(/function selectDevice\([\s\S]*?\n\}/)?.[0] || '';
+  const selection = app.match(/function selectDevice\([\s\S]*?
+\}/)?.[0] || '';
   assert.ok(selection);
   assert.doesNotMatch(selection, /renderStationLists\(/);
   assert.match(app, /button\.dataset\.stationKey = key/);
@@ -115,7 +118,8 @@ test("WebGL canvas backing store resizes after window layout settles", () => {
 
 
 test("artwork lookup identity ignores transient station request IDs", () => {
-  const source = app.match(/function trackSignature\(state\) \{[\s\S]*?\n\}/)?.[0];
+  const source = app.match(/function trackSignature\(state\) \{[\s\S]*?
+\}/)?.[0];
   assert.ok(source, "trackSignature must exist");
   const trackSignature = new Function("stateHasTrack", source + "; return trackSignature;")(
     (state) => !!(state && (String(state.title || "").trim() || String(state.artist || "").trim() || String(state.album || "").trim()))
@@ -133,7 +137,8 @@ test("track artwork lookup runs both when station omits a cover URL and when ima
   assert.match(app, /else if \(hasTrack\)[\s\S]*?startCoverFallback\(state\)/);
   assert.match(app, /if \(requestKind === "direct" && sourceUrl\) \{\s*failedCoverUrl = sourceUrl;/);
   assert.match(app, /displayedCoverTrackKey = trackKey/);
-  const ready = app.match(/function renderCoverReady\(raw\) \{[\s\S]*?\n\}/)?.[0] || '';
+  const ready = app.match(/function renderCoverReady\(raw\) \{[\s\S]*?
+\}/)?.[0] || '';
   assert.doesNotMatch(ready, /displayedCoverTrackKey = requestTrackKey/);
   assert.match(app, /backend\.resolveCover\(fallbackId, title, artist, album, String\(state\.duration \|\| ""\), String\(state\.version \|\| ""\), ""\)/);
   assert.match(app, /backend\.cancelCover\(activeCoverId\)/);
@@ -142,9 +147,12 @@ test("track artwork lookup runs both when station omits a cover URL and when ima
 
 
 test('cover artwork is marked visible only after the image loads and retries after a failed image', () => {
-  const showCover = app.match(/function showCover\(dataUrl, options = \{\}\) \{[\s\S]*?\n\}/)?.[0] || '';
-  const present = app.match(/function presentCoverData\([\s\S]*?\n\}/)?.[0] || '';
-  const ready = app.match(/function renderCoverReady\(raw\) \{[\s\S]*?\n\}/)?.[0] || '';
+  const showCover = app.match(/function showCover\(dataUrl, options = \{\}\) \{[\s\S]*?
+\}/)?.[0] || '';
+  const present = app.match(/function presentCoverData\([\s\S]*?
+\}/)?.[0] || '';
+  const ready = app.match(/function renderCoverReady\(raw\) \{[\s\S]*?
+\}/)?.[0] || '';
   assert.ok(showCover);
   assert.match(showCover, /image\.onload\s*=\s*\(\)\s*=>/);
   assert.match(showCover, /image\.onerror\s*=\s*\(\)\s*=>/);
@@ -158,7 +166,8 @@ test('cover artwork is marked visible only after the image loads and retries aft
 
 test('station polling does not start a second artwork lookup beside the frontend request', () => {
   const backend = fs.readFileSync(path.join(root, 'main.py'), 'utf8');
-  const worker = backend.match(/def _state_worker\(self, key, device\):[\s\S]*?\n    @Slot/)?.[0] || '';
+  const worker = backend.match(/def _state_worker\(self, key, device\):[\s\S]*?
+    @Slot/)?.[0] || '';
   assert.match(worker, /self\.glagol\.read_state\(device\)/);
   assert.doesNotMatch(worker, /resolve_track_cover/);
   const artwork = fs.readFileSync(path.join(root, 'alice_control', 'artwork.py'), 'utf8');
@@ -182,7 +191,8 @@ test("navigation uses requested section labels and hides noisy network/protocol 
 });
 
 test("3D model only rotates after a deliberate pointer drag", () => {
-  const input = app.match(/function setupModelInput\(canvas, scene\) \{[\s\S]*?\n\}/)?.[0] || "";
+  const input = app.match(/function setupModelInput\(canvas, scene\) \{[\s\S]*?
+\}/)?.[0] || "";
   assert.match(input, /Math\.hypot\(event\.clientX - pointer\.x, event\.clientY - pointer\.y\) < 4/);
   assert.match(input, /pointer\.moved = true/);
   assert.match(input, /lostpointercapture/);
@@ -327,7 +337,8 @@ test("validated Station artwork is remembered by normalized track identity", () 
 
 
 test("mini-player receives the same verified cover and ignores stale image events", () => {
-  const show = app.match(/function showCover\(dataUrl, options = \{\}\) \{[\s\S]*?\n\}/)?.[0] || "";
+  const show = app.match(/function showCover\(dataUrl, options = \{\}\) \{[\s\S]*?
+\}/)?.[0] || "";
   assert.match(show, /const miniCover = el\("miniPlayerCover"\)/);
   assert.match(show, /miniCover\.src = dataUrl/);
   assert.match(show, /renderId !== coverRenderSequence \|\| trackKey !== trackSignature\(currentState\)/);
