@@ -360,5 +360,5 @@ test("ambient palette drives smooth background and real WebGL material light", (
   assert.match(app, /uniform float uAmbientStrength/);
   assert.ok(app.includes("gl.uniform3fv(locations.ambientTint,renderer.ambientTint)"));
   assert.ok(app.includes("color+=uAmbientTint*base*ambientBounce"));
-  assert.match(ambient, /cache\\.set\\(key,colors\\)/);
+  assert.ok(ambient.includes("cache.set(key,colors)"));
 });
