@@ -385,7 +385,7 @@ class GlagolClient:
                 return None
 
     async def control(self, device: dict[str, Any], action: str, position: int | None = None) -> dict[str, Any] | None:
-        """Use native Glagol transport commands and return the station's follow-up state."""
+        """Send transport commands and verify play/pause against a fresh station state."""
         commands = {
             "play": {"command": "play"},
             "pause": {"command": "pause"},
@@ -401,7 +401,8 @@ class GlagolClient:
             if command is None:
                 raise ValueError("Неизвестная команда плеера.")
 
-        timeout = aiohttp.ClientTimeout(total=7)
+        expected_playing = True if action == "play" else False if action == "pause" else None
+        timeout = aiohttp.ClientTimeout(total=9)
         command_sent = False
         async with aiohttp.ClientSession(timeout=timeout) as session:
             token = await self._token(session, device)
@@ -409,12 +410,12 @@ class GlagolClient:
                 async with session.ws_connect(f"wss://{device['ip']}:{device['port']}", ssl=False, heartbeat=20) as ws:
                     await ws.send_json(self._envelope(token, command))
                     command_sent = True
-                    await asyncio.sleep(0.25)
+                    await asyncio.sleep(0.35)
                     try:
                         await ws.send_json(self._envelope(token, {"command": "getState"}))
                     except (aiohttp.ClientError, RuntimeError):
                         pass
-                    deadline = time.monotonic() + 2.4
+                    deadline = time.monotonic() + 2.2
                     while time.monotonic() < deadline:
                         try:
                             message = await asyncio.wait_for(ws.receive(), timeout=max(0.1, deadline - time.monotonic()))
@@ -425,30 +426,45 @@ class GlagolClient:
                                 state = extract_state(json.loads(message.data), device)
                             except (TypeError, ValueError):
                                 state = None
-                            if state:
+                            # A play/pause command must not be considered successful
+                            # merely because the socket returned its pre-command snapshot.
+                            if state and expected_playing is None:
+                                return state
+                            if state and state.get("playing") is expected_playing:
                                 return state
                         elif message.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR):
                             break
             except (aiohttp.ClientError, asyncio.TimeoutError):
                 if not command_sent:
                     raise
-            if command_sent:
-                try:
-                    state = await self.read_state(device)
-                    # Some Station firmware accepts the transport websocket command
-                    # but does not apply it consistently. Confirm the resulting state
-                    # and use the native voice-command channel as a fallback only
-                    # when the requested play/pause state was not reached.
-                    expected_playing = True if action == "play" else False if action == "pause" else None
-                    if expected_playing is not None and (state is None or state.get("playing") is not expected_playing):
-                        phrase = "Продолжи воспроизведение" if expected_playing else "Поставь музыку на паузу"
-                        await self.send_text(device, phrase)
-                        await asyncio.sleep(0.35)
+
+            if not command_sent:
+                return None
+
+            try:
+                # Poll several times: Station firmware can publish its state after
+                # the command acknowledgement rather than in the same websocket frame.
+                state = None
+                if expected_playing is not None:
+                    for _ in range(3):
                         state = await self.read_state(device)
+                        if state and state.get("playing") is expected_playing:
+                            return state
+                        await asyncio.sleep(0.45)
+                    phrase = "Продолжи воспроизведение" if expected_playing else "Поставь музыку на паузу"
+                    await self.send_text(device, phrase)
+                    for _ in range(4):
+                        await asyncio.sleep(0.55)
+                        state = await self.read_state(device)
+                        if state and state.get("playing") is expected_playing:
+                            return state
+                    logger.warning("Playback %s was not confirmed by station %s", action, device.get("ip"))
                     return state
-                except (aiohttp.ClientError, asyncio.TimeoutError, RuntimeError):
-                    return None
-        return None
+
+                return await self.read_state(device)
+            except (aiohttp.ClientError, asyncio.TimeoutError, RuntimeError):
+                logger.exception("Playback command %s failed for station %s", action, device.get("ip"))
+                return None
 
     async def set_volume(self, device: dict[str, Any], percent: int) -> dict[str, Any] | None:
         """Set native station volume as a fraction and wait for device state."""
