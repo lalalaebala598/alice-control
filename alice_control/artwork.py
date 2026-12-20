@@ -52,7 +52,7 @@ class ArtworkEngine:
                 duration_bucket = str(round(seconds / 5) * 5)
         except (TypeError, ValueError):
             pass
-        raw = "\\0".join(clean(x) for x in (title, artist, album, version, duration_bucket))
+        raw = "\0".join(clean(x) for x in (title, artist, album, version, duration_bucket))
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
     @staticmethod
