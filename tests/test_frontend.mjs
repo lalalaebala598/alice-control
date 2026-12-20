@@ -232,12 +232,12 @@ test("3D station models resume gentle idle rotation and sway", () => {
   assert.match(app, /const idleSway = motionReduced \? 0 : Math\.sin\(elapsed \* 0\.32\) \* 0\.018/);
 });
 
-test("1.6.4 stage lighting avoids a second animated canvas loop", () => {
+test("1.6.5 stage lighting avoids a second animated canvas loop", () => {
   const ambientCss = fs.readFileSync(path.join(root, "ui", "ambient.css"), "utf8");
   assert.match(html, /id="stageFxCanvas" class="stage-fx-canvas"/);
   assert.match(app, /function initStageFx\(\)/);
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
-  assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow in 1.6.4. */ }"));
+  assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow in 1.6.5. */ }"));
   assert.match(ambientCss, /stage-fx-canvas/);
   assert.match(app, /new IntersectionObserver\(/);
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
@@ -361,7 +361,7 @@ test("ambient palette drives smooth background and real WebGL material light", (
 });
 
 
-test("Alice Control 1.6.4 restores vivid artwork ambience and keeps the mini-player docked", () => {
+test("Alice Control 1.6.5 restores vivid artwork ambience and keeps the mini-player docked", () => {
   const ambientCss = fs.readFileSync(path.join(root, "ui", "ambient.css"), "utf8");
   const ambientJs = fs.readFileSync(path.join(root, "ui", "ambient.js"), "utf8");
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
@@ -376,8 +376,8 @@ test("Alice Control 1.6.4 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "1.6.4"'));
-  assert.ok(installer.includes("Alice Control · 1.6.4"));
+  assert.ok(updater.includes('APP_VERSION = "1.6.5"'));
+  assert.ok(installer.includes("Alice Control · 1.6.5"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -392,4 +392,19 @@ test("feedback updates optimistically and reloads authoritative library state on
   assert.match(fn, /musicLibrary\[target\]\.unshift\(entry\)/);
   assert.match(fn, /renderTrackFeedback\(\)/);
   assert.match(app, /if \(!result\.ok\) \{ backend\.loadMusicLibrary\(\)/);
+});
+
+
+test("1.6.5 smoothly interpolates artwork colors and allows hiding/restoring the 3D stage", () => {
+  const ambientCss = fs.readFileSync(path.join(root, "ui", "ambient.css"), "utf8");
+  const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
+  const html = fs.readFileSync(path.join(root, "ui", "index.html"), "utf8");
+  const app = fs.readFileSync(path.join(root, "ui", "app.js"), "utf8");
+  assert.match(ambientCss, /--ambient-a 1150ms/);
+  assert.match(ambientCss, /\.mini-player-button/);
+  assert.match(html, /id="stageVisibilityToggle"/);
+  assert.match(app, /show3DStage: true/);
+  assert.match(app, /appPreferences\.show3DStage = appPreferences\.show3DStage === false/);
+  assert.match(styles, /\.overview-grid\.stage-hidden/);
+  assert.match(styles, /\.overview-grid\.stage-hidden \.player-surface/);
 });
