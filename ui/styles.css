@@ -569,3 +569,18 @@ html.animations-off .stage-fx-canvas { opacity:.35; }
 .library-card-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
 .library-card-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:10px}
 @media(max-width:900px){.track-feedback{align-items:flex-start;flex-direction:column}.library-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}}
+
+
+/* Alice Control 1.1: compact rating pill and tactile heart feedback. */
+.overview-feedback-pill{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;margin:16px auto 4px;padding:7px 10px 7px 13px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.035);box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+.overview-feedback-label{margin-right:4px;color:var(--muted);font-size:8px;font-weight:700;letter-spacing:.13em}
+.overview-feedback-pill .feedback-button{display:grid;place-items:center;width:34px;min-height:32px;padding:0;border-radius:50%;font-size:19px;line-height:1}
+.overview-feedback-pill .like-feedback.selected,.feedback-button.like-feedback.selected{color:#ff718f;border-color:#ff718f66;background:rgba(255,76,118,.12);box-shadow:0 0 20px rgba(255,76,118,.12)}
+.feedback-button.like-feedback{position:relative;transform-origin:center}
+.feedback-button.like-feedback.selected{color:#ff718f}
+.feedback-button.heart-burst{animation:heart-pop .72s cubic-bezier(.16,.85,.25,1)}
+.feedback-button.heart-burst::after{content:"";position:absolute;inset:-5px;border:1px solid rgba(255,91,130,.65);border-radius:50%;animation:heart-ring .72s ease-out both;pointer-events:none}
+@keyframes heart-pop{0%{transform:scale(1)}28%{transform:scale(1.34)}48%{transform:scale(.9)}68%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes heart-ring{0%{opacity:.8;transform:scale(.65)}100%{opacity:0;transform:scale(1.65)}}
+@media(max-width:600px){.overview-feedback-pill{margin-top:12px}.overview-feedback-label{font-size:7px}}
+@media(prefers-reduced-motion:reduce){.feedback-button.heart-burst,.feedback-button.heart-burst::after{animation:none!important}}
