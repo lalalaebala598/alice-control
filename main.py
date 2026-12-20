@@ -907,6 +907,14 @@ class Backend(QObject):
             except OSError:
                 logger.debug("Не удалось обновить индекс обложек", exc_info=True)
 
+    @Slot(str, str, str, str, str, str)
+    def rememberCoverForTrack(self, title: str, artist: str, album: str, duration: str, version: str, url: str):
+        parsed = urlparse(str(url or ""))
+        if parsed.scheme != "https" or not is_allowed_cover_host(parsed.hostname or ""):
+            return
+        key = self._cover_identity_key(title, artist, album, duration, version)
+        self._remember_cover_identity(key, url)
+
     @Slot(str)
     def cancelCover(self, request_id: str):
         if not request_id:
