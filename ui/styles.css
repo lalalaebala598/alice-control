@@ -608,3 +608,16 @@ html.animations-off .stage-fx-canvas { opacity:.35; }
 .mini-volume-control input:disabled{opacity:.35;cursor:not-allowed}
 @media(max-width:620px){.global-mini-player{right:12px;bottom:12px;grid-template-columns:40px minmax(70px,1fr) auto;width:calc(100vw - 24px);gap:8px;padding:9px}.mini-player-cover{width:40px;height:40px}.mini-volume-control{grid-column:1/-1;justify-self:end;width:100%;justify-content:flex-end}.mini-volume-control input{width:110px}}
 @media(prefers-reduced-motion:reduce){.global-mini-player,.mini-player-button{transition:none!important}}
+
+
+/* Vertical equalizer volume faders with a fully interactive native range input. */
+.equalizer-volume{position:relative;display:flex;align-items:center;height:42px;margin:7px 0 2px;padding:0 2px;touch-action:pan-y}
+.equalizer-bars{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;height:100%;pointer-events:none}
+.equalizer-bars i{display:block;width:4px;height:var(--bar);min-height:4px;border-radius:99px;background:rgba(193,170,213,.2);transform-origin:center;transition:background .22s ease,filter .22s ease,transform .22s ease}
+.equalizer-bars i.filled{background:linear-gradient(180deg,#e4caff,#a875d3 65%,#8d5ab7);filter:drop-shadow(0 0 4px rgba(181,128,222,.28))}
+.equalizer-volume:focus-within .equalizer-bars i{transform:scaleX(1.35)}
+.equalizer-input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:.001;cursor:pointer;z-index:2}
+.equalizer-input:disabled{cursor:not-allowed}
+.volume-block .equalizer-volume{margin-top:5px}
+.music-volume-block .equalizer-volume{margin-top:6px}
+@media(prefers-reduced-motion:reduce){.equalizer-bars i{transition:none!important}}
