@@ -922,3 +922,10 @@ html[data-theme="light"] .switch-button span{background:#fff}
 @media(max-width:660px){.alice-chat-surface{min-height:calc(100vh - 125px);padding:15px}.alice-chat-header{align-items:flex-start;flex-direction:column}.alice-hero-orb{width:51px;height:51px;border-radius:17px}.alice-orb-core{width:31px;height:31px;border-radius:11px;font-size:19px}.alice-chat-header h2{font-size:21px}.alice-conversation{min-height:260px;max-height:none}.alice-message{max-width:96%}.alice-composer{gap:5px;padding:6px}.alice-send-button{width:43px;min-width:43px;padding:0;justify-content:center}.alice-send-button span{display:none}.alice-quick-actions{grid-template-columns:1fr}.alice-tools-surface{margin-top:12px}}
 html.animations-off .alice-message,html.animations-off .alice-typing-dots i{animation:none!important}
 @media(prefers-reduced-motion:reduce){.alice-message,.alice-typing-dots i{animation:none!important}}
+
+
+.desktop-output-card{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:18px 0 4px;padding:16px 18px;border:1px solid rgba(211,170,255,.17);border-radius:17px;background:linear-gradient(115deg,rgba(119,75,157,.15),rgba(31,25,42,.62));box-shadow:inset 0 1px rgba(255,255,255,.035),0 12px 30px rgba(0,0,0,.12)}
+.desktop-output-copy{display:grid;gap:5px;min-width:0}.desktop-output-copy strong{font-size:13px;font-weight:650}.desktop-output-copy small{color:var(--muted);font-size:11px;line-height:1.45}
+.desktop-output-actions{display:flex;align-items:center;gap:9px;flex:0 0 auto}.desktop-output-actions select{max-width:190px;min-width:145px;padding:9px 10px;color:var(--text);border:1px solid var(--line-bright);border-radius:10px;background:rgba(12,9,17,.75);outline:none}.desktop-output-actions select:focus{border-color:var(--lavender);box-shadow:0 0 0 3px rgba(183,139,232,.12)}
+#desktopOutputToggle{white-space:nowrap}#desktopOutputToggle.is-active{color:#b7f0d2;border-color:rgba(132,226,185,.3);background:rgba(63,132,101,.15)}
+@media(max-width:1050px){.desktop-output-card{align-items:flex-start;flex-direction:column}.desktop-output-actions{width:100%;flex-wrap:wrap}.desktop-output-actions select{flex:1;max-width:none}}
