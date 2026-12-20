@@ -55,7 +55,8 @@ test('Alice uses a triangular emblem and animates its violet fill for active sta
 
 test('3D preview opens on the front and keeps the clock visible until the user rotates it', () => {
   assert.match(app, /mode:\s*0,\s*angle:\s*0,\s*tilt:\s*-0\.14/);
-  assert.match(app, /const idleSway = 0;/);
+  assert.match(app, /const idleSway = motionReduced \? 0 : Math\.sin\(elapsed \* 0\.42\) \* 0\.035/);
+  assert.match(app, /const idleTurn = motionReduced \? 0 : elapsed \* 0\.18/);
   assert.match(app, /renderer\.angle = 0;/);
   assert.doesNotMatch(app, /renderer\.angle \+= frameDelta/);
   assert.match(app, /base\*=0\.985\+0\.012\*warp\*weft\+0\.004\*grain/);
