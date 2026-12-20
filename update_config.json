@@ -1,6 +1,6 @@
 {
   "owner": "lalalaebala598",
   "repository": "alice-control",
-  "channel": "beta",
+  "channel": "stable",
   "installer_asset": "AliceControlSetup.exe"
 }
