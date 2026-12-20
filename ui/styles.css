@@ -108,7 +108,9 @@ h3 { margin: 0; }
 .icon-button:hover:not(:disabled) { color: white; border-color: var(--line-bright); background: rgba(184,139,226,.1); }
 .icon-button svg { width: 17px; height: 17px; }
 .scan-button.is-loading svg { animation: icon-spin .85s linear infinite; }
+.refresh-animated.is-refreshing svg { animation: icon-spin .62s cubic-bezier(.2,.7,.25,1) 1; transform-origin: 50% 50%; }
 @keyframes icon-spin { to { transform: rotate(360deg); } }
+.nav-item[data-page="settings"] svg { stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .surface { border: 1px solid var(--line); border-radius: var(--radius-xl); background: linear-gradient(148deg, rgba(30,24,39,.93), rgba(18,15,24,.94)); box-shadow: 0 22px 65px rgba(0,0,0,.24), inset 0 1px rgba(255,255,255,.035); backdrop-filter: blur(22px); }
 .page { display: none; animation: page-in .34s cubic-bezier(.2,.8,.2,1); }
 .page.active { display: block; }
