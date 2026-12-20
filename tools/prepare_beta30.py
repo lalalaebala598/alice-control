@@ -20,9 +20,9 @@ installer = Path("installer/Setup.cs").read_text(encoding="utf-8-sig")
 app = Path("ui/app.js").read_text(encoding="utf-8")
 main = Path("main.py").read_text(encoding="utf-8")
 if 'APP_VERSION = "1.1.0"' not in updater:
-    raise SystemExit("Updater version is not 1.0.0.")
+    raise SystemExit("Updater version is not 1.1.0.")
 if "Alice Control · 1.1" not in installer:
-    raise SystemExit("Installer branding is not set to version 1.0.")
+    raise SystemExit("Installer branding is not set to version 1.1.")
 if "БЕТА" in app or "0.9.0" in app or "0.9.0" in main:
     raise SystemExit("Legacy beta version text remains in the application.")
 print(f"Prepared Alice Control {VERSION}; Station Midi GLB SHA-256 unchanged: {before_hash}.")
