@@ -19,7 +19,7 @@ PROFILE_FILE = app_data_dir() / "device_profiles.json"
 PREFERENCES_FILE = app_data_dir() / "app_preferences.json"
 COVER_DIR = app_data_dir() / "cache" / "covers"
 
-DEFAULT_PREFERENCES = {"animations": True, "graphics": "balanced", "notifications": True}
+DEFAULT_PREFERENCES = {"animations": True, "graphics": "balanced", "notifications": True, "show3DStage": True, "theme": "main"}
 
 
 def normalize_preferences(value: Any) -> dict[str, Any]:
@@ -27,10 +27,15 @@ def normalize_preferences(value: Any) -> dict[str, Any]:
     graphics = value.get("graphics")
     if not isinstance(graphics, str) or graphics not in {"economy", "balanced", "high"}:
         graphics = DEFAULT_PREFERENCES["graphics"]
+    theme = value.get("theme")
+    if not isinstance(theme, str) or theme not in {"main", "dark", "light"}:
+        theme = DEFAULT_PREFERENCES["theme"]
     return {
         "animations": value.get("animations") if isinstance(value.get("animations"), bool) else DEFAULT_PREFERENCES["animations"],
         "graphics": graphics,
         "notifications": value.get("notifications") if isinstance(value.get("notifications"), bool) else DEFAULT_PREFERENCES["notifications"],
+        "show3DStage": value.get("show3DStage") if isinstance(value.get("show3DStage"), bool) else DEFAULT_PREFERENCES["show3DStage"],
+        "theme": theme,
     }
 
 

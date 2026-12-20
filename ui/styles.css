@@ -832,3 +832,59 @@ html.music-playing .equalizer-bars i:nth-child(4n){animation-delay:-1.05s}
 .artist-hero h2{margin:8px 0;font-size:clamp(27px,4vw,42px);letter-spacing:-1px}.artist-hero p{margin:0 0 16px;color:#a99bb5;font-size:11px}.liked-back-button{margin-top:22px}
 @media(max-width:700px){.liked-page-surface{padding:19px 15px}.liked-page-heading{align-items:flex-start;flex-direction:column}.liked-heading-actions{width:100%}.liked-heading-actions button{flex:1}.liked-section-heading{align-items:flex-start;flex-direction:column}.liked-search{width:100%}.artist-hero{align-items:flex-start;flex-direction:column;padding:17px}.artist-hero-cover{width:112px;height:112px;flex-basis:112px}.music-library-shortcut{align-items:flex-start;flex-wrap:wrap}.music-library-shortcut .button{width:100%}}
 @media(prefers-reduced-motion:reduce){.artist-card{transition:none}.artist-card:hover{transform:none}}
+
+
+/* Alice Control 1.6.9: three coordinated visual themes. */
+.theme-options{display:flex;gap:7px;flex-wrap:wrap}
+.theme-option{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.035);color:var(--text);font:inherit;font-size:10px;cursor:pointer;transition:background .18s,border-color .18s,box-shadow .18s,transform .18s}
+.theme-option:hover{transform:translateY(-1px);border-color:var(--line-bright)}
+.theme-option[aria-pressed="true"]{border-color:var(--violet);background:color-mix(in srgb,var(--violet) 17%,transparent);box-shadow:0 0 16px color-mix(in srgb,var(--violet) 18%,transparent)}
+.theme-swatch{width:15px;height:15px;border:1px solid #ffffff35;border-radius:50%;box-shadow:0 0 0 2px #ffffff0a}
+.theme-swatch.main{background:linear-gradient(135deg,#17101f 50%,#b78be8 50%)}
+.theme-swatch.dark{background:linear-gradient(135deg,#050505 50%,#777 50%)}
+.theme-swatch.light{background:linear-gradient(135deg,#fff 50%,#a7b3c5 50%)}
+.liked-title-heart{width:25px;height:25px;flex:0 0 auto;fill:#ff496f;stroke:#ff496f;filter:drop-shadow(0 0 9px rgba(255,58,103,.42))}
+.music-library-shortcut .shortcut-open{width:40px;height:40px;flex:0 0 auto;display:grid;place-items:center;padding:0;border:1px solid rgba(195,145,235,.25);border-radius:50%;background:rgba(170,110,220,.1);color:#e6c8ff;box-shadow:0 0 18px rgba(155,91,204,.12);transition:transform .2s,background .2s,border-color .2s,box-shadow .2s}
+.music-library-shortcut .shortcut-open svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.music-library-shortcut .shortcut-open:hover{transform:translateX(3px);background:rgba(170,110,220,.2);border-color:rgba(205,160,245,.55);box-shadow:0 0 22px rgba(155,91,204,.25)}
+.feedback-button.like-feedback{color:#ff496f}
+.feedback-button.like-feedback svg path{stroke:currentColor}
+.feedback-button.like-feedback.selected{color:#ff315f}
+.feedback-button.like-feedback.selected svg path{fill:currentColor;stroke:currentColor}
+
+html[data-theme="main"]{color-scheme:dark}
+
+/* True black theme: neutral graphite surfaces, no purple cast. */
+html[data-theme="dark"]{color-scheme:dark;--bg:#050505;--bg-soft:#0a0a0a;--surface:rgba(17,17,17,.96);--surface-deep:rgba(10,10,10,.98);--line:rgba(255,255,255,.09);--line-bright:rgba(255,255,255,.22);--text:#f4f4f4;--muted:#a3a3a3;--muted-dim:#777;--lavender:#e0e0e0;--violet:#a6a6a6;--violet-deep:#555;--green:#84d7ad;--amber:#e6c27e;--red:#ff7897}
+html[data-theme="dark"] body{background:radial-gradient(ellipse 66% 45% at 74% -16%,rgba(255,255,255,.055),transparent 76%),radial-gradient(ellipse 46% 52% at -8% 82%,rgba(255,255,255,.025),transparent 72%),linear-gradient(135deg,#030303 0%,#090909 52%,#050505 100%)}
+html[data-theme="dark"] body::before{background:radial-gradient(ellipse at 70% 34%,color-mix(in srgb,var(--cover-accent,#aaa) 12%,transparent),transparent 42%),radial-gradient(ellipse at 32% 73%,rgba(255,255,255,.035),transparent 45%)}
+html[data-theme="dark"] .surface,html[data-theme="dark"] .sidebar,html[data-theme="dark"] .global-mini-player{background:rgba(14,14,14,.94);border-color:rgba(255,255,255,.09)}
+html[data-theme="dark"] .nav-item.active,html[data-theme="dark"] .quality-option.selected{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.2);color:#fff}
+html[data-theme="dark"] .music-library-shortcut{background:linear-gradient(115deg,rgba(255,255,255,.07),rgba(255,255,255,.015));border-color:rgba(255,255,255,.12);box-shadow:0 10px 34px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.04)}
+html[data-theme="dark"] .music-library-shortcut>svg{stroke:#eee;filter:drop-shadow(0 0 8px rgba(255,255,255,.2))}
+html[data-theme="dark"] .music-library-shortcut .shortcut-open{background:#ffffff0b;border-color:#ffffff24;color:#fff}
+html[data-theme="dark"] .settings-row strong,html[data-theme="dark"] .settings-row p{color:inherit}
+html[data-theme="dark"] .theme-option[aria-pressed="true"]{background:rgba(255,255,255,.12);border-color:#aaa;box-shadow:0 0 15px #ffffff12}
+
+/* Light theme: readable warm-white canvas and restrained cool accents. */
+html[data-theme="light"]{color-scheme:light;--bg:#f4f6fa;--bg-soft:#edf0f5;--surface:rgba(255,255,255,.94);--surface-deep:rgba(250,251,253,.98);--line:rgba(34,45,65,.11);--line-bright:rgba(75,95,130,.25);--text:#202635;--muted:#657087;--muted-dim:#8791a3;--lavender:#687b9e;--violet:#7187ae;--violet-deep:#536b94;--green:#27875c;--amber:#a16b20;--red:#c94c68}
+html[data-theme="light"] body{color:var(--text);background:radial-gradient(ellipse 65% 45% at 76% -14%,rgba(155,177,216,.22),transparent 75%),radial-gradient(ellipse 42% 48% at -7% 82%,rgba(191,205,228,.22),transparent 72%),linear-gradient(135deg,#f7f8fb 0%,#edf1f7 55%,#f8f9fb 100%)}
+html[data-theme="light"] body::before{opacity:.42;filter:blur(55px)}
+html[data-theme="light"] .surface,html[data-theme="light"] .sidebar,html[data-theme="light"] .global-mini-player{background:rgba(255,255,255,.88);border-color:rgba(47,60,82,.12);box-shadow:0 14px 42px rgba(48,62,88,.08),inset 0 1px rgba(255,255,255,.9)}
+html[data-theme="light"] .nav-item{color:#657087}
+html[data-theme="light"] .nav-item.active,html[data-theme="light"] .quality-option.selected{background:rgba(111,134,176,.13);border-color:rgba(96,120,165,.28);color:#334565}
+html[data-theme="light"] .settings-row strong,html[data-theme="light"] .music-details h3,html[data-theme="light"] .liked-page-heading h2,html[data-theme="light"] .liked-section-heading h3{color:#273248}
+html[data-theme="light"] .settings-row p,html[data-theme="light"] .music-details p,html[data-theme="light"] .liked-page-heading p,html[data-theme="light"] .music-library-shortcut small{color:#68748a}
+html[data-theme="light"] .text-input,html[data-theme="light"] input[type="search"],html[data-theme="light"] .library-search{background:rgba(245,247,251,.96);border-color:rgba(54,69,94,.16);color:#263248}
+html[data-theme="light"] .button.quiet,html[data-theme="light"] .icon-button,html[data-theme="light"] .theme-option{background:rgba(94,117,158,.07);border-color:rgba(58,77,111,.15);color:#3e4d68}
+html[data-theme="light"] .music-library-shortcut{background:linear-gradient(115deg,rgba(127,153,198,.13),rgba(255,255,255,.72));border-color:rgba(105,128,169,.2);box-shadow:0 10px 30px rgba(64,82,117,.08),inset 0 1px #fff}
+html[data-theme="light"] .music-library-shortcut>svg{stroke:#7187ae;filter:drop-shadow(0 0 7px rgba(113,135,174,.22))}
+html[data-theme="light"] .music-library-shortcut .shortcut-open{background:#7187ae14;border-color:#7187ae44;color:#526b96}
+html[data-theme="light"] .liked-page-heading{border-bottom-color:rgba(42,56,80,.12)}
+html[data-theme="light"] .liked-page-heading p,html[data-theme="light"] .liked-count,html[data-theme="light"] .liked-section-heading small{color:#738097}
+html[data-theme="light"] .artist-card,html[data-theme="light"] .library-card{background:rgba(245,247,251,.92);border-color:rgba(48,64,92,.12);color:#273248}
+html[data-theme="light"] .empty-state{color:#77839a;border-color:rgba(48,64,92,.18)}
+html[data-theme="light"] .theme-option[aria-pressed="true"]{background:rgba(113,135,174,.16);border-color:#7187ae;box-shadow:0 0 14px rgba(113,135,174,.14)}
+html[data-theme="light"] .switch-button{background:#e5e9f0;border-color:#c9d0dc}
+html[data-theme="light"] .switch-button span{background:#fff}
+@media(prefers-reduced-motion:reduce){.theme-option,.music-library-shortcut .shortcut-open{transition:none}}

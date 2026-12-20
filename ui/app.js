@@ -58,7 +58,7 @@ let timerQuestionPending = false;
 let timerQuestionTimer = 0;
 let availableUpdate = null;
 let downloadedInstaller = "";
-let appPreferences = { animations: true, graphics: "balanced", notifications: true, show3DStage: true };
+let appPreferences = { animations: true, graphics: "balanced", notifications: true, show3DStage: true, theme: "main" };
 let musicLibrary = null;
 let activeLibraryTab = "likedTracks";
 let feedbackBusy = false;
@@ -106,7 +106,20 @@ function toast(message) {
   toastTimer = window.setTimeout(() => node.classList.remove("show"), 2800);
 }
 
+function applyTheme() {
+  const allowedThemes = new Set(["main", "dark", "light"]);
+  const theme = allowedThemes.has(appPreferences.theme) ? appPreferences.theme : "main";
+  appPreferences.theme = theme;
+  document.documentElement.dataset.theme = theme;
+  document.querySelectorAll("[data-theme-choice]").forEach((button) => {
+    const active = button.dataset.themeChoice === theme;
+    button.classList.toggle("selected", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+}
+
 function renderPreferences() {
+  applyTheme();
   for (const [id, key] of [["notificationsToggle", "notifications"], ["animationsToggle", "animations"]]) {
     const button = el(id);
     const enabled = appPreferences[key] === true;
@@ -162,6 +175,12 @@ function loadPreferences() {
 }
 
 let preferenceSaveTimer = 0;
+
+document.querySelectorAll("[data-theme-choice]").forEach((button) => button.addEventListener("click", () => {
+  appPreferences.theme = button.dataset.themeChoice;
+  renderPreferences();
+  persistPreferences();
+}));
 
 el("notificationsToggle").addEventListener("click", () => {
   appPreferences.notifications = !appPreferences.notifications;

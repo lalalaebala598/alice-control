@@ -14,7 +14,7 @@ class PreferencesTests(unittest.TestCase):
     def test_preferences_round_trip(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "settings" / "app_preferences.json"
-            selected = {"animations": False, "graphics": "high", "notifications": False}
+            selected = {"animations": False, "graphics": "high", "notifications": False, "show3DStage": False, "theme": "light"}
             self.assertEqual(save_preferences(selected, path), selected)
             self.assertEqual(load_preferences(path), selected)
             self.assertNotIn("token", json.loads(path.read_text(encoding="utf-8")))
