@@ -246,7 +246,7 @@ test("1.6.5 stage lighting avoids a second animated canvas loop", () => {
 });
 
 
-test("Alice Control 1.6.7 moves liked tracks into a dedicated collection and removes album tabs", () => {
+test("Alice Control 1.6.8 moves liked tracks into a dedicated collection and removes album tabs", () => {
   assert.match(html, /id="likedTracksGrid"/);
   assert.match(html, /id="likedArtistsGrid"/);
   assert.doesNotMatch(html, /data-library-tab="albums"/);
@@ -286,7 +286,7 @@ test("saved library cards call the backend and require playback confirmation", (
   assert.match(backend, /Ничего случайного не считаем успешным запуском/);
 });
 
-test("Alice Control 1.6.7 Music page keeps the live player and the liked page provides collection search", () => {
+test("Alice Control 1.6.8 Music page keeps the live player and the liked page provides collection search", () => {
   assert.match(html, /id="page-music"/);
   assert.match(html, /id="likedSearch"/);
   assert.match(app, /function renderLikedPage\(\)/);
@@ -362,7 +362,7 @@ test("ambient palette drives smooth background and real WebGL material light", (
 });
 
 
-test("Alice Control 1.6.7 restores vivid artwork ambience and keeps the mini-player docked", () => {
+test("Alice Control 1.6.8 restores vivid artwork ambience and keeps the mini-player docked", () => {
   const ambientCss = fs.readFileSync(path.join(root, "ui", "ambient.css"), "utf8");
   const ambientJs = fs.readFileSync(path.join(root, "ui", "ambient.js"), "utf8");
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
@@ -377,8 +377,8 @@ test("Alice Control 1.6.7 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "1.6.7"'));
-  assert.ok(installer.includes("Alice Control · 1.6.7"));
+  assert.ok(updater.includes('APP_VERSION = "1.6.8"'));
+  assert.ok(installer.includes("Alice Control · 1.6.8"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -410,7 +410,7 @@ test("1.6.5 smoothly interpolates artwork colors and allows hiding/restoring the
   assert.match(styles, /\.overview-grid\.stage-hidden \.player-surface/);
 });
 
-test("1.6.7 uses consistent SVG rating icons and a floating multi-heart like animation", () => {
+test("1.6.8 uses consistent SVG rating icons and a floating multi-heart like animation", () => {
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
   assert.match(html, /id="overviewLikeButton"[^>]*>\s*<svg[^>]*viewBox="0 0 24 24"/s);
   assert.match(html, /id="overviewDislikeButton"[^>]*>\s*<svg[^>]*viewBox="0 0 24 24"/s);
@@ -423,13 +423,16 @@ test("1.6.7 uses consistent SVG rating icons and a floating multi-heart like ani
   assert.match(styles, /prefers-reduced-motion:reduce/);
 });
 
-test("1.6.7 has dedicated liked tracks, artist details and sequential play-all", () => {
+test("1.6.8 has dedicated liked tracks, artist details and sequential play-all", () => {
   assert.ok(html.indexOf('data-page="music"') < html.indexOf('data-page="stations"'));
   assert.ok(html.indexOf('data-page="liked"') < html.indexOf('data-page="settings"'));
   assert.match(html, /id="likedPlayAll"/);
   assert.match(html, /id="likedArtistsGrid"/);
   assert.match(html, /id="likedArtistDetail"/);
   assert.match(app, /function startLikedQueue\(tracks\)/);
+  assert.match(app, /liked: \["Мне нравится", "МОЯ МУЗЫКА"\]/);
+  assert.match(app, /button\.addEventListener\("click", \(\) => go\("liked"\)\)/);
+  assert.match(app, /if \(page === "liked" && backend && authConnected && !musicLibrary\)/);
   assert.match(app, /function openLikedArtist\(artist\)/);
   assert.match(app, /function playNextLikedQueueTrack\(\)/);
   assert.doesNotMatch(html, /data-library-tab="albums"/);

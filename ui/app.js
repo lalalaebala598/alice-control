@@ -69,6 +69,7 @@ const pageNames = {
   overview: ["Твоя экосистема", "ОБЗОР"],
   stations: ["Мои станции", "МОИ СТАНЦИИ"],
   music: ["Музыка", "МУЗЫКА"],
+  liked: ["Мне нравится", "МОЯ МУЗЫКА"],
   alice: ["Алиса", "АЛИСА"],
   settings: ["Настройки", "НАСТРОЙКИ"],
 };
@@ -225,9 +226,14 @@ function go(page) {
   el("pageTitle").textContent = pageNames[page][0];
   el("crumb").textContent = pageNames[page][1];
   updateMiniPlayerVisibility(page);
+  if (page === "liked" && backend && authConnected && !musicLibrary) {
+    el("likedSyncStatus").textContent = "Загружаем любимые треки…";
+    backend.loadMusicLibrary();
+  }
 }
 
 document.querySelectorAll(".nav-item[data-page]").forEach((button) => button.addEventListener("click", () => go(button.dataset.page)));
+document.querySelectorAll("[data-open-liked]").forEach((button) => button.addEventListener("click", () => go("liked")));
 
 function setNetworkStatus(message, online = null) {
   // Network discovery runs quietly; status is intentionally not shown in the UI.
