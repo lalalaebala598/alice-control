@@ -713,7 +713,7 @@ function renderStateObject(state) {
     failedCoverUrl = "";
     showCover(null);
   }
-  if (state.volume !== null && state.volume !== undefined) {
+  if (!pcPlaybackMode && state.volume !== null && state.volume !== undefined) {
     actualVolume = state.volume;
     if (!volumePending && !volumeDragging) {
       el("volumeValue").textContent = `${state.volume}%`;
@@ -905,7 +905,7 @@ el("overviewLikeButton")?.addEventListener("click", (event) => sendTrackFeedback
 el("overviewDislikeButton")?.addEventListener("click", (event) => sendTrackFeedback("dislike", event.currentTarget));
 
 function updateSeekJumps(seekable) {
-  const canSeek = !!(seekable && authConnected && selectedDevice()?.online && !seekPending && !playbackPending);
+  const canSeek = !!(seekable && (pcPlaybackMode || (authConnected && selectedDevice()?.online)) && !seekPending && !playbackPending);
   document.querySelectorAll("[data-seek-offset]").forEach((button) => {
     button.hidden = !seekable;
     button.disabled = !canSeek;
@@ -924,7 +924,7 @@ function updateProgress(position, duration, seekable) {
     el(positionId).textContent = current === null ? "—:—" : formatTime(current);
     el(fillId).style.width = current === null ? "0%" : `${Math.min(100, current / duration * 100)}%`;
     range.hidden = !available;
-    range.disabled = !available || seekPending || !authConnected || !selectedDevice()?.online;
+    range.disabled = !available || seekPending || (!pcPlaybackMode && (!authConnected || !selectedDevice()?.online));
     if (available) {
       range.max = String(Math.floor(duration));
       range.value = String(Math.floor(current ?? 0));
@@ -1391,7 +1391,7 @@ function previewSeek(range) {
 function sendSeek(position) {
   if (seekTimer !== null) window.clearTimeout(seekTimer);
   seekTimer = null;
-  if (!canControl() || !currentState || (!pcPlaybackMode && currentState.seekable !== true) || !Number.isFinite(stateDuration) || stateDuration <= 0) {
+  if ((!pcPlaybackMode && !canControl()) || !currentState || (!pcPlaybackMode && currentState.seekable !== true) || !Number.isFinite(stateDuration) || stateDuration <= 0) {
     seekDragging = false;
     updateProgress(statePosition, stateDuration, currentState && currentState.seekable === true);
     if (currentState) renderStateObject(currentState);
@@ -1414,7 +1414,7 @@ function sendSeek(position) {
 
 function seekByOffset(offset) {
   if (!currentState || (!pcPlaybackMode && currentState.seekable !== true) || !Number.isFinite(statePosition) || !Number.isFinite(stateDuration) || stateDuration <= 0) return;
-  if (!canControl()) return;
+  if (!pcPlaybackMode && !canControl()) return;
   const elapsed = currentState.playing === true ? Math.max(0, (performance.now() - stateReceivedAt) / 1000) : 0;
   const current = Math.min(stateDuration, Math.max(0, statePosition + elapsed));
   sendSeek(Math.min(stateDuration, Math.max(0, current + offset)));
@@ -1521,7 +1521,8 @@ document.querySelectorAll("[data-command]").forEach((button) => button.addEventL
 function previewVolume() {
   if (volumePending) return;
   const slider = el("volume");
-  const value = Math.round(Number(slider.value) / 5) * 5;
+  const step = pcPlaybackMode ? 1 : 5;
+  const value = Math.round(Number(slider.value) / step) * step;
   slider.value = String(value);
   el("volumeValue").textContent = `${value}%`;
   el("volumeHint").textContent = "Новое значение отправится после короткой паузы.";
@@ -1535,16 +1536,19 @@ function sendVolume() {
   if (volumeTimer !== null) window.clearTimeout(volumeTimer);
   volumeTimer = null;
   volumeDragging = false;
-  if (!canControl()) {
-    el("volumeValue").textContent = actualVolume === null ? "—" : `${actualVolume}%`;
-    if (actualVolume !== null) el("volume").value = String(Math.round(actualVolume / 5) * 5);
-    return;
-  }
-  const value = Math.round(Number(el("volume").value) / 5) * 5;
+  const step = pcPlaybackMode ? 1 : 5;
+  const value = Math.round(Number(el("volume").value) / step) * step;
   if (pcPlaybackMode) {
     backend.setPcVolume(value);
     volumePending = false;
-    el("volumeHint").textContent = "Громкость наушников изменена.";
+    el("volumeValue").textContent = String(value) + "%";
+    el("volumeHint").textContent = "Громкость аудиоустройства изменена.";
+    updateVolumeControls();
+    return;
+  }
+  if (!canControl()) {
+    el("volumeValue").textContent = actualVolume === null ? "—" : String(actualVolume) + "%";
+    if (actualVolume !== null) el("volume").value = String(Math.round(actualVolume / 5) * 5);
     return;
   }
   volumePending = true;
@@ -1588,11 +1592,12 @@ function updateVolumeControls() {
   const online = !!selectedDevice()?.online;
   const slider = el("volume");
   slider.disabled = pcPlaybackMode ? volumePending : (!online || !authConnected || volumePending);
+  slider.step = pcPlaybackMode ? "1" : "5";
   slider.style.setProperty("--volume-progress", `${Math.max(0, Math.min(100, Number(slider.value) || 0))}%`);
   syncEqualizerBars();
   const musicSlider = el("musicVolume"), miniSlider = el("miniVolume");
   for (const mirror of [musicSlider, miniSlider].filter(Boolean)) {
-    mirror.disabled = slider.disabled; mirror.value = slider.value;
+    mirror.disabled = slider.disabled; mirror.value = slider.value; mirror.step = slider.step;
     mirror.style.setProperty("--volume-progress", String(slider.value) + "%");
   }
   slider.classList.toggle("is-changing", volumeDragging || volumePending);
@@ -1955,6 +1960,7 @@ function renderPcPlayback(raw) {
   }
   outputSwitchPending = false;
   pcPlaybackMode = result.mode === 'pc'; pcPlaying = pcPlaybackMode && result.playing !== false;
+  document.documentElement.classList.toggle('pc-audio-mode', pcPlaybackMode);
   document.querySelectorAll('.desktop-output-title').forEach(n => n.textContent = pcPlaybackMode ? 'Воспроизведение на компьютере' : 'Слушать в наушниках');
   document.querySelectorAll('.desktop-output-hint').forEach(n => n.textContent = pcPlaybackMode ? 'Звук идёт через выбранное аудиоустройство. Позиция синхронизируется со станцией.' : 'Перенести текущий трек со станции на выбранное аудиоустройство.');
   document.querySelectorAll('.desktop-output-toggle').forEach(btn => {
@@ -1963,11 +1969,22 @@ function renderPcPlayback(raw) {
     btn.classList.toggle('is-active', pcPlaybackMode); btn.disabled = false;
   });
   if (pcPlaybackMode) {
-    currentState = { ...(currentState || {}), device_key: selected, track_id: result.trackId || '', title: result.title || '', artist: result.artist || '', album: result.album || '', playing: result.playing !== false, position: Number(result.position) || 0, duration: Number(result.duration) || 0, seekable: Number(result.duration) > 0 };
+    const nextTrackId = String(result.trackId || '');
+    const trackChanged = !!(currentState && String(currentState.track_id || '') !== nextTrackId);
+    currentState = { ...(currentState || {}), ...(trackChanged ? { cover: "" } : {}), device_key: selected, track_id: nextTrackId, title: result.title || '', artist: result.artist || '', album: result.album || '', playing: result.playing !== false, position: Number(result.position) || 0, duration: Number(result.duration) || 0, seekable: Number(result.duration) > 0 };
     statePosition = currentState.position; stateDuration = currentState.duration; stateReceivedAt = performance.now(); renderStateObject(currentState);
+    if (backend) backend.pcVolume(value => {
+      const pcValue = Math.max(0, Math.min(100, Number(value) || 0));
+      for (const id of ["volume", "musicVolume", "miniVolume"]) { const slider = el(id); if (slider) slider.value = String(pcValue); }
+      mirrorVolumeSlider(el("volume"));
+      updateVolumeControls();
+    });
     el('playStatus').textContent = result.playing === false ? 'На паузе · наушники' : 'Наушники · воспроизведение'; el('musicPlayStatus').textContent = el('playStatus').textContent;
-    el('volumeHint').textContent = 'Громкость наушников управляется здесь.';
-  } else { refresh(); }
+    el('volumeHint').textContent = 'Громкость аудиоустройства регулируется плавно, без шагов.';
+  } else {
+    document.documentElement.classList.remove('pc-audio-mode');
+    refresh();
+  }
   updateVolumeControls(); updatePlayButtons(pcPlaying);
 }
 function initializeDesktopOutput() {
