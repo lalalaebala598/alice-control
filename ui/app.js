@@ -801,7 +801,7 @@ function sendTrackFeedback(kind) {
 function renderTrackFeedbackResult(raw) {
   let result; try { result = JSON.parse(raw); } catch { result = { ok: false, error: "Не удалось прочитать ответ Яндекс Музыки." }; }
   feedbackBusy = false;
-  if (!result.ok) { el("trackFeedbackHint").textContent = result.error || "Не удалось изменить отметку."; renderTrackFeedback(); toast(result.error || "Яндекс Музыка не подтвердила изменение."); return; }
+  if (!result.ok) { backend.loadMusicLibrary(); el("trackFeedbackHint").textContent = result.error || "Не удалось изменить отметку."; renderTrackFeedback(); toast(result.error || "Яндекс Музыка не подтвердила изменение."); return; }
   toast(result.feedback === "none" ? "Отметка снята." : result.feedback === "like" ? "Добавлено в «Мне нравится»." : "Добавлено в дизлайки.");
   if (result.feedback === "like") {
     for (const button of [el("trackLikeButton"), el("overviewLikeButton")].filter(Boolean)) {
