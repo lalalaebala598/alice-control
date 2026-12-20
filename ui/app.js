@@ -274,7 +274,7 @@ function renderUpdateCheck(raw) {
   try { result = JSON.parse(raw); } catch { result = { available: false, error: "Не удалось прочитать ответ GitHub." }; }
   el("updateCheckButton").disabled = false;
   el("updateCheckButton").querySelector("span").textContent = "Проверить обновления";
-  const currentVersion = result.currentVersion || "0.9.0-beta.18";
+  const currentVersion = result.currentVersion || "1.0.0";
   if (!result.available) {
     availableUpdate = null;
     downloadedInstaller = "";
@@ -293,7 +293,7 @@ function renderUpdateCheck(raw) {
   el("updateAction").querySelector("span").textContent = "Скачать обновление";
   el("updateBanner").hidden = false;
   el("updateStatus").textContent = `Найдена версия ${result.version} · установлена ${currentVersion}`;
-  el("updateCheckStatus").textContent = "Доступна новая бета-версия.";
+  el("updateCheckStatus").textContent = "Доступна новая версия.";
   const notifiedVersionKey = "aliceControl.notifiedUpdateVersion";
   let notifiedVersion = "";
   try { notifiedVersion = localStorage.getItem(notifiedVersionKey) || ""; } catch { /* Локальная плашка обновления всё равно работает. */ }
