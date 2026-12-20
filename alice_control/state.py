@@ -54,7 +54,7 @@ def _cover_url(value: Any) -> str | None:
         value = _first(value.get("url"), value.get("uri"), value.get("coverUri"))
     if not isinstance(value, str) or not value.strip():
         return None
-    value = value.strip().replace("%%", "400x400")
+    value = value.strip().replace("%%", "600x600")
     value = value.replace("{w}", "600").replace("{h}", "600")
     if value.startswith("//"):
         value = "https:" + value
