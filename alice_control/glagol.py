@@ -440,7 +440,7 @@ class GlagolClient:
                     # and use the native voice-command channel as a fallback only
                     # when the requested play/pause state was not reached.
                     expected_playing = True if action == "play" else False if action == "pause" else None
-                    if expected_playing is not None and state is not None and state.get("playing") is not expected_playing:
+                    if expected_playing is not None and (state is None or state.get("playing") is not expected_playing):
                         phrase = "Продолжи воспроизведение" if expected_playing else "Поставь музыку на паузу"
                         await self.send_text(device, phrase)
                         await asyncio.sleep(0.35)
