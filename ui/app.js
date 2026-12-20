@@ -1304,11 +1304,24 @@ el("volume").addEventListener("input", previewAnyVolume);
 el("musicVolume").addEventListener("input", previewAnyVolume);
 for (const slider of [el("volume"), el("musicVolume"), el("miniVolume")]) slider.addEventListener("change", () => { if (volumeTimer !== null) sendVolume(); });
 
+function syncEqualizerBars() {
+  const value = Number(el("volume").value) || 0;
+  document.querySelectorAll(".equalizer-volume").forEach((wrap) => {
+    const bars = [...wrap.querySelectorAll(".equalizer-bars i")];
+    bars.forEach((bar, index) => {
+      const threshold = ((index + 1) / bars.length) * 100;
+      bar.classList.toggle("filled", value >= threshold - 2);
+    });
+    wrap.style.setProperty("--eq-level", value + "%");
+  });
+}
+
 function updateVolumeControls() {
   const online = !!selectedDevice()?.online;
   const slider = el("volume");
   slider.disabled = !online || !authConnected || volumePending;
   slider.style.setProperty("--volume-progress", `${Math.max(0, Math.min(100, Number(slider.value) || 0))}%`);
+  syncEqualizerBars();
   const musicSlider = el("musicVolume"), miniSlider = el("miniVolume");
   for (const mirror of [musicSlider, miniSlider].filter(Boolean)) {
     mirror.disabled = slider.disabled; mirror.value = slider.value;
