@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/release-beta24.yml"
+      - ".github/workflows/release-beta23.yml"
 
 permissions:
   contents: write
