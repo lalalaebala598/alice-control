@@ -4,9 +4,9 @@
 @property --ambient-c{syntax:"<color>";inherits:true;initial-value:#8a8295}
 @property --ambient-d{syntax:"<color>";inherits:true;initial-value:#554d65}
 :root{--ambient-a:#554d65;--ambient-b:#292536;--ambient-c:#8a8295;--ambient-d:#554d65}
-body::before{content:"";position:fixed;z-index:0;inset:0;pointer-events:none;opacity:.5;background:radial-gradient(ellipse 52% 38% at 82% 4%,color-mix(in srgb,var(--ambient-a) 20%,transparent),transparent 74%),radial-gradient(ellipse 48% 42% at 2% 88%,color-mix(in srgb,var(--ambient-b) 18%,transparent),transparent 76%),radial-gradient(ellipse 42% 34% at 58% 94%,color-mix(in srgb,var(--ambient-c) 12%,transparent),transparent 78%);transition:opacity .45s ease}
-html.music-playing body::before{opacity:.82}
-body::after{content:none!important}
+body::before{content:"";position:fixed;z-index:0;inset:0;pointer-events:none;filter:none;transform:none;opacity:.5;background:radial-gradient(ellipse 52% 38% at 82% 4%,color-mix(in srgb,var(--ambient-a) 20%,transparent),transparent 74%),radial-gradient(ellipse 48% 42% at 2% 88%,color-mix(in srgb,var(--ambient-b) 18%,transparent),transparent 76%),radial-gradient(ellipse 42% 34% at 58% 94%,color-mix(in srgb,var(--ambient-c) 12%,transparent),transparent 78%);transition:opacity .45s ease}
+html.music-playing body::before{opacity:.82;animation:none;filter:none;transform:none}
+body::after{content:none!important;animation:none!important;filter:none!important;transform:none!important}
 .app-shell,.main-content,.page{position:relative}
 .surface,.sidebar,.global-mini-player{background-color:color-mix(in srgb,var(--surface,#191421) 94%,var(--ambient-b) 6%)}
 .cover-art{isolation:isolate;overflow:hidden}
