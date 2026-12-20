@@ -1017,7 +1017,7 @@ class Backend(QObject):
                 async def fetch():
                     timeout = aiohttp.ClientTimeout(total=8)
                     headers = {
-                        "User-Agent": "AliceControl/1.2.0",
+                        "User-Agent": "AliceControl/1.3.0",
                         "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
                         "Referer": "https://music.yandex.ru/",
                     }
