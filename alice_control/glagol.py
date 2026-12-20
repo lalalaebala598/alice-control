@@ -423,13 +423,14 @@ class GlagolClient:
             )
         return cover
 
-    async def read_state(self, device: dict[str, Any]) -> dict[str, Any] | None:
-        timeout = aiohttp.ClientTimeout(total=8)
+    async def read_state(self, device: dict[str, Any], timeout_seconds: float = 2.8) -> dict[str, Any] | None:
+        wait_seconds = max(0.25, min(2.8, float(timeout_seconds)))
+        timeout = aiohttp.ClientTimeout(total=wait_seconds + 2.0, connect=1.0, sock_connect=1.0, sock_read=wait_seconds + 0.5)
         async with aiohttp.ClientSession(timeout=timeout) as session:
             token = await self._token(session, device)
             async with session.ws_connect(f"wss://{device['ip']}:{device['port']}", ssl=False, heartbeat=20) as ws:
                 await ws.send_json(self._envelope(token, {"command": "getState"}))
-                deadline = time.monotonic() + 2.8
+                deadline = time.monotonic() + wait_seconds
                 while time.monotonic() < deadline:
                     try:
                         message = await asyncio.wait_for(ws.receive(), timeout=max(0.1, deadline - time.monotonic()))
