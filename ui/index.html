@@ -224,34 +224,44 @@
         </section>
       </section>
 
-      <section class="page" id="page-alice" data-title="Алиса" data-crumb="АССИСТЕНТ">
-        <div class="alice-layout">
-          <section class="surface alice-surface">
-            <div class="eyebrow">ГОЛОСОВОЙ ПОМОЩНИК</div><h2>Алиса</h2><p class="page-description">Напиши команду или надиктуй её через микрофон компьютера. Распознавание речи зависит от поддержки Web Speech в сборке Qt WebEngine.</p>
-            <form id="aliceCommandForm" class="command-form alice-form"><input id="aliceCommand" class="text-input" placeholder="Скажи Алисе что-нибудь…" autocomplete="off"><button class="button icon-button quiet mic-button" type="button" id="micButton" aria-label="Начать диктовку"><svg><use href="#i-mic"/></svg></button><button class="button primary" type="submit"><svg><use href="#i-send"/></svg><span>Отправить</span></button></form>
-            <div class="mic-status" id="micStatus">Микрофон не активен.</div>
-            <div class="assistant-state"><span class="assistant-orb" id="assistantOrb" role="img" aria-label="Знак Алисы"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="aliceDisc" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b15de8"/><stop offset="1" stop-color="#6538c5"/></linearGradient><linearGradient id="aliceFill" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#f2bdff"/><stop offset=".55" stop-color="#bd74f2"/><stop offset="1" stop-color="#8072ff"/></linearGradient></defs><circle class="alice-disc" cx="12" cy="12" r="11"/><path class="alice-mark-base" fill-rule="evenodd" d="M12 4.1c.54 0 1.03.29 1.3.77l6.58 11.58c.58 1.02-.16 2.28-1.33 2.28H5.45c-1.17 0-1.91-1.36-1.33-2.28L10.7 4.87c.27-.48.76-.77 1.3-.77Zm0 4.8-4.35 7.69h8.7L12 8.9Z"/><path class="alice-mark-fill" fill-rule="evenodd" d="M12 4.1c.54 0 1.03.29 1.3.77l6.58 11.58c.58 1.02-.16 2.28-1.33 2.28H5.45c-1.17 0-1.91-1.36-1.33-2.28L10.7 4.87c.27-.48.76-.77 1.3-.77Zm0 4.8-4.35 7.69h8.7L12 8.9Z"/></svg></span><div><small>СОСТОЯНИЕ АЛИСЫ</small><strong id="aliceState">Ожидание</strong></div></div>
-            <div class="timer-status" id="timerStatus"><span class="timer-icon"><svg><use href="#i-clock"/></svg></span><div><small>ТАЙМЕР</small><strong id="timerSummary">Станция не передала состояние таймера.</strong></div><button class="button quiet" id="checkTimerButton" type="button">Уточнить</button></div>
-            <div class="command-result" id="aliceResult">Ожидаем команду.</div>
-          </section>
-          <section class="surface quick-actions-surface">
-            <div class="eyebrow">КОМАНДЫ В ОДНО КАСАНИЕ</div><h2>Быстрые команды</h2>
-            <div class="quick-actions">
-              <button class="quick-action" data-command="Включи музыку"><span class="quick-glyph"><svg><use href="#i-music"/></svg></span><span>Включить музыку</span></button>
-              <button class="quick-action" data-command="Останови музыку"><span class="quick-glyph"><svg><use href="#i-pause"/></svg></span><span>Остановить</span></button>
-              <button class="quick-action" data-command="Поставь музыку на паузу"><span class="quick-glyph"><svg><use href="#i-pause"/></svg></span><span>Пауза</span></button>
-              <button class="quick-action" data-command="Продолжи воспроизведение"><span class="quick-glyph"><svg><use href="#i-play"/></svg></span><span>Продолжить</span></button>
-              <button class="quick-action" data-command="Следующий трек"><span class="quick-glyph"><svg><use href="#i-next"/></svg></span><span>Следующий трек</span></button>
-              <button class="quick-action" data-command="Предыдущий трек"><span class="quick-glyph"><svg><use href="#i-prev"/></svg></span><span>Предыдущий трек</span></button>
-              <button class="quick-action" data-command="Какая погода?"><span class="quick-glyph"><svg><use href="#i-weather"/></svg></span><span>Погода</span></button>
-              <button class="quick-action" data-command="Поставь таймер на 10 минут"><span class="quick-glyph"><svg><use href="#i-clock"/></svg></span><span>Таймер на 10 минут</span></button>
-              <button class="quick-action" data-command="Поставь будильник на 8 утра"><span class="quick-glyph"><svg><use href="#i-alarm"/></svg></span><span>Будильник</span></button>
-              <button class="quick-action" data-command="Расскажи анекдот"><span class="quick-glyph"><svg><use href="#i-smile"/></svg></span><span>Анекдот</span></button>
-              <button class="quick-action" data-command="Расскажи последние новости"><span class="quick-glyph"><svg><use href="#i-news"/></svg></span><span>Новости</span></button>
-              <button class="quick-action" data-command="Сколько осталось до таймера?"><span class="quick-glyph"><svg><use href="#i-clock"/></svg></span><span>Проверить таймер</span></button>
+      <section class="page" id="page-alice" data-title="Алиса" data-crumb="ГОЛОСОВОЙ ПОМОЩНИК">
+        <div class="alice-workspace">
+          <section class="surface alice-chat-surface">
+            <header class="alice-chat-header">
+              <div class="alice-identity">
+                <span class="alice-hero-orb" id="assistantOrb" role="img" aria-label="Состояние Алисы"><span class="alice-orb-core">A</span><i></i></span>
+                <div><div class="eyebrow">ЯНДЕКС СТАНЦИЯ · ГОЛОСОВОЙ ПОМОЩНИК</div><h2>Привет! Я Алиса</h2><p>Напиши или надиктуй команду. Ответ появится здесь.</p></div>
+              </div>
+              <div class="alice-live-status"><span class="alice-status-dot"></span><span id="aliceState">Ожидание</span></div>
+            </header>
+            <div class="alice-conversation" id="aliceConversation" aria-live="polite" aria-label="Диалог с Алисой">
+              <div class="alice-welcome" id="aliceWelcome"><span class="alice-welcome-icon">✦</span><strong>О чём поговорим?</strong><span>Спроси о погоде, попроси включить музыку или просто задай вопрос.</span></div>
             </div>
-            <div class="quick-volume"><label for="quickVolume">Установить громкость</label><input id="quickVolume" class="text-input" type="number" min="0" max="100" step="5" value="35"><button class="button quiet" id="quickVolumeButton">Применить</button></div>
+            <div class="mic-status alice-mic-status" id="micStatus">Микрофон не активен.</div>
+            <form id="aliceCommandForm" class="alice-composer">
+              <input id="aliceCommand" class="text-input" placeholder="Напиши сообщение Алисе…" autocomplete="off" aria-label="Сообщение Алисе">
+              <button class="button icon-button quiet mic-button" type="button" id="micButton" aria-label="Начать диктовку"><svg><use href="#i-mic"/></svg></button>
+              <button class="button primary alice-send-button" type="submit"><svg><use href="#i-send"/></svg><span>Отправить</span></button>
+            </form>
+            <div class="alice-chat-footnote"><span>↵</span> Отправка команды на выбранную станцию</div>
+            <div class="command-result alice-hidden-result" id="aliceResult" aria-hidden="true">Ожидаем команду.</div>
           </section>
+          <aside class="surface alice-tools-surface">
+            <div class="alice-tools-heading"><div><div class="eyebrow">БЫСТРЫЙ ДОСТУП</div><h3>Попробуй спросить</h3></div><span class="alice-sparkle">✧</span></div>
+            <p class="alice-tools-description">Готовые команды для твоей станции</p>
+            <div class="quick-actions alice-quick-actions">
+              <button class="quick-action" data-command="Включи музыку"><span class="quick-glyph"><svg><use href="#i-music"/></svg></span><span>Включить музыку</span><b>↗</b></button>
+              <button class="quick-action" data-command="Останови музыку"><span class="quick-glyph"><svg><use href="#i-pause"/></svg></span><span>Остановить музыку</span><b>↗</b></button>
+              <button class="quick-action" data-command="Следующий трек"><span class="quick-glyph"><svg><use href="#i-next"/></svg></span><span>Следующий трек</span><b>↗</b></button>
+              <button class="quick-action" data-command="Предыдущий трек"><span class="quick-glyph"><svg><use href="#i-prev"/></svg></span><span>Предыдущий трек</span><b>↗</b></button>
+              <button class="quick-action" data-command="Какая погода?"><span class="quick-glyph"><svg><use href="#i-weather"/></svg></span><span>Узнать погоду</span><b>↗</b></button>
+              <button class="quick-action" data-command="Поставь таймер на 10 минут"><span class="quick-glyph"><svg><use href="#i-clock"/></svg></span><span>Таймер на 10 минут</span><b>↗</b></button>
+              <button class="quick-action" data-command="Расскажи анекдот"><span class="quick-glyph"><svg><use href="#i-smile"/></svg></span><span>Расскажи анекдот</span><b>↗</b></button>
+              <button class="quick-action" data-command="Расскажи последние новости"><span class="quick-glyph"><svg><use href="#i-news"/></svg></span><span>Последние новости</span><b>↗</b></button>
+            </div>
+            <div class="alice-volume-tool"><label for="quickVolume">Громкость станции</label><div><input id="quickVolume" class="text-input" type="number" min="0" max="100" step="5" value="35"><button class="button quiet" id="quickVolumeButton">Применить</button></div></div>
+            <div class="timer-status alice-timer-status"><span class="timer-icon"><svg><use href="#i-clock"/></svg></span><div><small>ТАЙМЕР</small><strong id="timerSummary">Станция не передала состояние таймера.</strong></div><button class="button quiet" id="checkTimerButton" type="button">Уточнить</button></div>
+          </aside>
         </div>
       </section>
 
