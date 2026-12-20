@@ -1,4 +1,4 @@
-name: Build and publish Alice Control Beta 24 (DOM regression fix, prep script added)
+name: Build and publish Alice Control Beta 25 (DOM regression fix, prep script added)
 
 on:
   workflow_dispatch:
@@ -24,12 +24,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Prepare Beta 24
+      - name: Prepare Beta 25
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           $PSNativeCommandUseErrorActionPreference = $true
-          python tools/prepare_beta24.py
+          python tools/prepare_beta25.py
       - name: Run complete tests (fail fast)
         shell: pwsh
         run: |
@@ -62,7 +62,7 @@ jobs:
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AliceControlSetup-Beta23
+          name: AliceControlSetup-Beta25
           path: |
             artifacts/AliceControlSetup.exe
             artifacts/AliceControlSetup.exe.sha256
@@ -70,11 +70,11 @@ jobs:
       - name: Publish GitHub prerelease
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.9.0-beta.24
+          tag_name: v0.9.0-beta.25
           target_commitish: main
-          name: Alice Control 0.9.0 Beta 24
+          name: Alice Control 0.9.0 Beta 25
           body: |
-            ## Alice Control 0.9.0 Beta 24
+            ## Alice Control 0.9.0 Beta 25
 
             - Improves pause and resume reliability with state confirmation and a voice-command fallback when the native transport command is not applied.
             - Removes persistent local-network discovery status and redundant last-updated timestamp from the interface.
@@ -82,7 +82,9 @@ jobs:
             - Removes protocol information from Settings and hides QR login until login is explicitly started; QR disappears after successful account connection.
             - Fixes 3D model pointer interaction so a click does not rotate the model; rotation begins only after an intentional drag.
             - Redraws the settings gear and refresh arrows with consistent geometry.
-            - Adds a smooth rotation animation to refresh actions across Overview, Music and Settings.
+            - Adds a smooth, continuous refresh animation that stays active while requests are running.
+            - Shows a compact Beta 25 label in the sidebar without the internal 0.9.0 version string.
+            - Verifies pause and resume against fresh station state and retries through the voice-command channel when needed.
           prerelease: true
           files: |
             artifacts/AliceControlSetup.exe
