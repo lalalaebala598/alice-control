@@ -381,3 +381,21 @@ test("Alice Control 1.6.1 fixes a multi-color artwork palette and premium mini-p
   assert.match(installer, /Alice Control · 1\.6\.0/);
   assert.match(app, /button\.id === "miniPlayPause"/);
 });
+
+test("Alice Control 1.6.1 fixes overview cover proportions and mini-player volume input", () => {
+  const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
+  assert.match(styles, /#page-overview \.now-playing>\.cover-art[^}]*aspect-ratio:4\/5/);
+  assert.match(styles, /\.mini-player-button\.mini-player-play:hover:not\(:disabled\)/);
+  assert.match(app, /el\("miniVolume"\)\.addEventListener\("input", previewAnyVolume\)/);
+  assert.match(app, /el\("miniVolume"\)\.style\.setProperty\("--volume-progress"/);
+  assert.match(app, /renderer\.modelScale = 1\.68/);
+  assert.match(app, /color\+=uAmbientTint\*base\*ambientBounce/);
+});
+test("feedback updates optimistically and reloads authoritative library state on failure", () => {
+  const start = app.indexOf("function sendTrackFeedback(kind)");
+  const end = app.indexOf("function renderTrackFeedbackResult", start);
+  const fn = app.slice(start, end);
+  assert.match(fn, /musicLibrary\[target\]\.unshift\(entry\)/);
+  assert.match(fn, /renderTrackFeedback\(\)/);
+  assert.match(app, /if \(!result\.ok\) \{ backend\.loadMusicLibrary\(\)/);
+});
