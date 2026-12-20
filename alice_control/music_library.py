@@ -61,6 +61,9 @@ def _cover_uri(obj: Any) -> str:
         if albums:
             uri = _value(albums[0], "cover_uri", "coverUri", default="") or ""
     if not uri:
+        cover = _value(obj, "cover", default=None)
+        uri = _value(cover, "uri", default="") or ""
+    if not uri:
         return ""
     uri = str(uri).replace("%%", "400x400")
     if uri.startswith("http"):
@@ -179,7 +182,7 @@ def load_library(x_token: str) -> dict[str, Any]:
 
 def _resolve_track_id(client: Any, raw_id: str, title: str, artist: str) -> str:
     candidate = str(raw_id or "").strip()
-    match = re.match(r"^(\d+)", candidate)
+    match = re.fullmatch(r"(\d+)(?::\d+)?", candidate)
     if match:
         return match.group(1)
     query = " ".join(part for part in (title.strip(), artist.strip()) if part)
@@ -188,8 +191,15 @@ def _resolve_track_id(client: Any, raw_id: str, title: str, artist: str) -> str:
     try:
         result = client.search(query, type_="track")
         tracks = _value(_value(result, "tracks", default=None), "results", default=[]) or []
-        if tracks:
-            return str(_value(tracks[0], "id", default=""))
+        wanted_title = " ".join(title.casefold().split())
+        wanted_artist = " ".join(artist.casefold().split())
+        for track in tracks:
+            found_title = " ".join(str(_value(track, "title", default="") or "").casefold().split())
+            found_artist = " ".join(_artists(track).casefold().split())
+            if found_title == wanted_title and (not wanted_artist or found_artist == wanted_artist):
+                found_id = _value(track, "id", default="")
+                if found_id:
+                    return str(found_id)
     except Exception as error:
         logger.info("Could not resolve current track in Yandex Music: %s", type(error).__name__)
     raise MusicLibraryError("Не удалось точно определить трек в Яндекс Музыке. Отметку не меняли.")
@@ -206,7 +216,9 @@ def set_track_feedback(x_token: str, track_id: str, title: str, artist: str, fee
         else:
             if enabled:
                 # A dislike should replace a previous like, not leave conflicting marks.
-                client.users_likes_tracks_remove(resolved_id)
+                removed = client.users_likes_tracks_remove(resolved_id)
+                if removed is not True:
+                    raise MusicLibraryError("Не удалось снять предыдущий лайк. Дизлайк не отправляли.")
                 success = client.users_dislikes_tracks_add(resolved_id)
             else:
                 success = client.users_dislikes_tracks_remove(resolved_id)
