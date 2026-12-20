@@ -489,3 +489,14 @@ button:not(:disabled), .station-row { transition-property: transform,box-shadow,
 .cover-diagnostic[data-state="failed"], .cover-diagnostic[data-state="search_error"], .cover-diagnostic[data-state="download_error"], .cover-diagnostic[data-state="render_error"] { color: #ffc0ca; border-color: rgba(243,147,168,.28); }
 .cover-art.has-image .cover-diagnostic { opacity: 0; transition: opacity .25s ease; }
 .cover-art.has-image:hover .cover-diagnostic { opacity: 1; }
+
+
+/* Refined refresh controls: consistent two-arrow icon and a crisp full rotation. */
+.refresh-animated.is-refreshing svg,
+.scan-button.is-loading svg { animation: icon-spin .82s cubic-bezier(.45,.05,.55,.95) infinite; transform-origin: 50% 50%; }
+.refresh-animated:not(:disabled):hover svg { color: #f0ddff; }
+.nav-item[data-page="settings"] svg { transform-box: fill-box; transform-origin: center; }
+.nav-item[data-page="settings"]:hover svg { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) {
+  .refresh-animated.is-refreshing svg, .scan-button.is-loading svg { animation: none !important; }
+}
