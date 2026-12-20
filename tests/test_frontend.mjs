@@ -212,3 +212,16 @@ test("every page navigation gets a short transition without persistent loading s
   assert.ok(styles.includes('@keyframes refresh-turn'));
   assert.ok(styles.includes('@keyframes scan-pop'));
 });
+
+test("pause and resume use Alice voice-command transport without waiting for a spoken reply", () => {
+  const glagol = fs.readFileSync(path.join(root, 'alice_control', 'glagol.py'), 'utf8');
+  assert.match(glagol, /async def send_text\([^)]*wait_for_response: bool = True/);
+  assert.match(glagol, /if not wait_for_response:\s+return "Команда отправлена Алисе\."/);
+  assert.match(glagol, /phrase = "Продолжи музыку" if action == "play" else "Поставь музыку на паузу"/);
+  assert.match(glagol, /await self\.send_text\(device, phrase, wait_for_response=False\)/);
+});
+
+test("3D station models resume gentle idle rotation and sway", () => {
+  assert.match(app, /const idleTurn = motionReduced \? 0 : elapsed \* 0\.18/);
+  assert.match(app, /const idleSway = motionReduced \? 0 : Math\.sin\(elapsed \* 0\.42\) \* 0\.035/);
+});
