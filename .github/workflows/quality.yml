@@ -30,7 +30,7 @@ jobs:
           $ErrorActionPreference = "Stop"
           $PSNativeCommandUseErrorActionPreference = $true
           python -m pip install -r requirements.txt
-          python -m py_compile main.py alice_control/*.py
+          python -m compileall -q main.py alice_control
           python -m unittest discover -s tests -v
           python tools/check_artwork_catalog.py
           node --check ui/app.js
