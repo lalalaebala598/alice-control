@@ -751,10 +751,10 @@ html.music-playing .equalizer-bars i:nth-child(4n){animation-delay:-1.05s}
 
 
 /* Alice Control 1.6.1 visual corrections */
-#page-overview .now-playing>.cover-art{width:100%;max-width:158px;aspect-ratio:4/5;justify-self:start;border-radius:17px}
-#page-overview .cover-art img,.cover-art img{object-fit:cover;object-position:center;width:100%;height:100%;max-width:none;max-height:none}
-.cover-art{overflow:hidden;clip-path:inset(0 round 19px)}
-.cover-art.has-image::after{opacity:.13!important;animation:none!important}
+#page-overview .now-playing>.cover-art{width:100%;max-width:158px;aspect-ratio:1/1;justify-self:start;border-radius:17px}
+#page-overview .cover-art img,.cover-art img{object-fit:contain;object-position:center;width:100%;height:100%;max-width:none;max-height:none;background:#09070e}
+.cover-art{overflow:hidden;clip-path:none}
+.cover-art.has-image::after{opacity:.08!important;animation:none!important}
 .global-mini-player{grid-template-columns:48px minmax(90px,1fr) auto minmax(88px,112px);gap:10px;width:min(540px,calc(100vw - 40px));padding:10px 13px}
 .mini-player-controls{display:flex;align-items:center;justify-content:center;gap:6px;min-width:116px}
 .mini-player-button{width:34px;height:34px;display:grid;place-items:center;flex:0 0 auto;padding:0;color:#d9c9e8;border:1px solid rgba(255,255,255,.09);border-radius:50%;background:rgba(255,255,255,.045);font-size:0;line-height:0;overflow:visible}
@@ -774,3 +774,11 @@ html.music-playing .equalizer-bars i:nth-child(4n){animation-delay:-1.05s}
 .stage-orbit{border-color:rgba(255,255,255,.035)}.orbit-b{opacity:.32}
 @media(max-width:720px){.global-mini-player{right:10px;bottom:10px;grid-template-columns:42px minmax(65px,1fr) auto;width:calc(100vw - 20px);gap:8px}.mini-player-cover{width:42px;height:42px}.mini-player-controls{min-width:108px}.mini-volume-control{display:none}}
 @media(prefers-reduced-motion:reduce){.speaker-stage.is-playing .stage-glow{animation:none!important}}
+
+/* 1.6.2: recover original square artwork and keep the station stage quiet and responsive. */
+#page-overview .now-playing{grid-template-columns:minmax(112px,158px) minmax(0,1fr)}
+#page-overview .now-playing>.cover-art{width:100%;max-width:158px;aspect-ratio:1/1}
+#page-overview .now-playing>.cover-art img{object-fit:contain;background:#09070e}
+.speaker-stage{isolation:isolate;contain:layout paint;}
+#speakerCanvas{will-change:transform;}
+.stage-orbit,.stage-glow{pointer-events:none}
