@@ -65,6 +65,7 @@ let feedbackBusy = false;
 let hasDeviceSnapshot = false;
 let previousOnlineState = new Map();
 let pcPlaybackMode = false;
+let pcPlaying = false;
 
 const pageNames = {
   overview: ["Твоя экосистема", "ОБЗОР"],
@@ -631,6 +632,7 @@ function renderState(raw) {
 }
 
 function renderStateObject(state) {
+  if (pcPlaybackMode) return;
   const playing = state.playing;
   const title = String(state.title || "").trim();
   const hasTrack = stateHasTrack(state);
@@ -951,6 +953,7 @@ function formatTime(seconds) {
 }
 
 function updatePlayButtons(playing) {
+  if (pcPlaybackMode) playing = pcPlaying;
   const hasTrack = stateHasTrack(currentState);
   const label = playing === true ? "Пауза" : hasTrack ? "Продолжить" : "Включить музыку";
   const icon = playing === true ? "#i-pause" : "#i-play";
@@ -1940,6 +1943,7 @@ function renderPcPlayback(raw) {
     return;
   }
   pcPlaybackMode = result.mode === "pc";
+  pcPlaying = pcPlaybackMode && result.playing !== false;
   const button = el("desktopOutputToggle");
   const title = el("desktopOutputTitle");
   const hint = el("desktopOutputHint");
