@@ -34,6 +34,8 @@ let displayedCoverUrl = "";
 let coverTrackKey = "";
 let coverByUrl = new Map();
 let coverFallbackAttempted = new Map();
+let libraryCoverRequests = new Map();
+let libraryCoverSequence = 0;
 let pendingCoverKind = "";
 let pendingCoverTrackKey = "";
 let pendingCoverSourceUrl = "";
@@ -84,7 +86,7 @@ function stateHasTrack(state) {
 }
 function trackSignature(state) {
   if (!stateHasTrack(state)) return "";
-  const metadata = [state.title, state.artist, state.album]
+  const metadata = [state.title, state.artist, state.album, state.version, state.duration]
     .map((part) => String(part || "").trim().toLowerCase().replace(/\s+/g, " "));
   // Glagol may expose a request/session ID that changes between state polls.
   // Artwork requests must remain attached to the playing track, not that transient ID.
@@ -589,6 +591,7 @@ function renderStateObject(state) {
   const hasTrack = stateHasTrack(state);
   const trackKey = trackSignature(state);
   if (trackKey !== coverTrackKey) {
+    if (activeCoverId && backend) backend.cancelCover(activeCoverId);
     coverTrackKey = trackKey;
     coverFallbackAttempted.delete(trackKey);
     pendingCoverUrl = "";
@@ -681,6 +684,18 @@ function renderStateObject(state) {
 }
 
 function libraryItemCover(item) { return String(item.cover || "").replace(/^http:\/\//i, "https://"); }
+
+function requestLibraryCover(image, item) {
+  const requestId = `library-cover-${++libraryCoverSequence}`;
+  libraryCoverRequests.set(requestId, { image, item, source: item.cover ? "direct" : "fallback" });
+  if (item.cover) {
+    backend.loadCover(requestId, libraryItemCover(item));
+    return;
+  }
+  const title = item.kind === "album" ? "" : String(item.title || "");
+  const album = item.kind === "album" ? String(item.title || "") : String(item.album || "");
+  backend.resolveCover(requestId, title, String(item.artist || ""), album, "", "");
+}
 function renderMusicLibrary(raw) {
   let result; try { result = typeof raw === "string" ? JSON.parse(raw) : raw; } catch { result = null; }
   if (!result || !result.ok) {
@@ -703,10 +718,16 @@ function renderLibraryTab() {
   const filtered = query ? items.filter(item => `${item.title || ""} ${item.artist || ""} ${item.album || ""}`.toLocaleLowerCase().includes(query)) : items;
   grid.replaceChildren();
   if (!filtered.length) { const empty = document.createElement("div"); empty.className = "empty-state"; empty.textContent = query ? "Ничего не найдено. Попробуй изменить запрос." : "В этом разделе пока ничего нет."; grid.append(empty); return; }
+  for (const requestId of libraryCoverRequests.keys()) backend?.cancelCover(requestId);
+  libraryCoverRequests.clear();
   for (const item of filtered) {
     const card = document.createElement("button"); card.type = "button"; card.className = "library-card"; card.setAttribute("aria-label", "Воспроизвести " + (item.title || (item.kind === "album" ? "альбом" : "трек")));
-    const image = document.createElement("div"); image.className = "library-cover";
-    if (libraryItemCover(item)) { const img = document.createElement("img"); img.loading = "lazy"; img.alt = ""; img.src = libraryItemCover(item); img.onerror = () => { img.remove(); image.classList.add("no-cover"); }; image.append(img); } else image.classList.add("no-cover");
+    const image = document.createElement("div"); image.className = "library-cover no-cover";
+    const img = document.createElement("img"); img.loading = "lazy"; img.alt = ""; img.decoding = "async";
+    img.onerror = () => { img.remove(); image.classList.add("no-cover"); };
+    image.append(img);
+    if (backend && item.kind !== "playlist") requestLibraryCover(img, item);
+    else if (libraryItemCover(item) && backend) requestLibraryCover(img, item);
     const copy = document.createElement("div"); copy.className = "library-card-copy";
     const title = document.createElement("strong"); title.textContent = item.title || "Без названия";
     const subtitle = document.createElement("small"); subtitle.textContent = item.artist || (item.trackCount ? `${item.trackCount} треков` : item.kind === "playlist" ? "Плейлист" : item.kind === "album" ? "Альбом" : "");
@@ -877,7 +898,7 @@ function showCover(dataUrl, options = {}) {
     } else {
       document.documentElement.style.removeProperty("--cover-accent");
     }
-    for (const imageId of ["cover", "musicCover", "miniPlayerCover"]) {
+    for (const imageId of ["cover", "musicCover"]) {
       const image = el(imageId);
       const frame = image.closest(".cover-art");
       const placeholder = frame.querySelector(".cover-placeholder");
@@ -896,6 +917,14 @@ function showCover(dataUrl, options = {}) {
       delete image.dataset.coverData;
       frame.classList.remove("has-image");
     }
+    const miniCover = el("miniPlayerCover");
+    if (miniCover) {
+      miniCover.onload = null;
+      miniCover.onerror = null;
+      miniCover.removeAttribute("src");
+      delete miniCover.dataset.coverData;
+      miniCover.classList.remove("is-loaded");
+    }
     return true;
   }
 
@@ -910,7 +939,13 @@ function showCover(dataUrl, options = {}) {
       setCoverDiagnostic("Обложка загружена", "success");
       displayedCoverUrl = sourceUrl || `fallback:${trackKey}`;
       failedCoverUrl = "";
-      if (kind === "direct" && sourceUrl) rememberCover(sourceUrl, dataUrl);
+      if (kind === "direct" && sourceUrl) {
+        rememberCover(sourceUrl, dataUrl);
+        if (backend && currentState) backend.rememberCoverForTrack(
+          String(currentState.title || ""), String(currentState.artist || ""), String(currentState.album || ""),
+          String(currentState.duration || ""), String(currentState.version || ""), sourceUrl
+        );
+      }
       if (pendingCoverKind === "rendering" && pendingCoverTrackKey === trackKey) {
         pendingCoverUrl = "";
         pendingCoverKind = "";
@@ -966,6 +1001,20 @@ function showCover(dataUrl, options = {}) {
     image.onerror = () => markImageFailed(frame, imageId);
     image.dataset.coverData = dataUrl;
     image.src = dataUrl;
+  }
+  const miniCover = el("miniPlayerCover");
+  if (miniCover) {
+    miniCover.onload = () => {
+      if (renderId !== coverRenderSequence || trackKey !== trackSignature(currentState)) return;
+      if (miniCover.naturalWidth > 0) miniCover.classList.add("is-loaded");
+    };
+    miniCover.onerror = () => {
+      if (renderId !== coverRenderSequence || trackKey !== trackSignature(currentState)) return;
+      miniCover.removeAttribute("src");
+      miniCover.classList.remove("is-loaded");
+    };
+    miniCover.dataset.coverData = dataUrl;
+    miniCover.src = dataUrl;
   }
   return true;
 }
@@ -1091,14 +1140,35 @@ function startCoverFallback(state) {
   pendingCoverKind = "fallback";
   pendingCoverTrackKey = stateKey;
   pendingCoverSourceUrl = "";
-  backend.resolveCover(fallbackId, title, artist, album);
+  backend.resolveCover(fallbackId, title, artist, album, String(state.duration || ""), String(state.version || ""));
   return true;
 }
 
 function renderCoverReady(raw) {
   let result;
   try { result = JSON.parse(raw); } catch { return; }
-  if (!result || result.id !== activeCoverId) return;
+  if (!result) return;
+  const libraryRequest = libraryCoverRequests.get(result.id);
+  if (libraryRequest) {
+    libraryCoverRequests.delete(result.id);
+    if (result.data) {
+      libraryRequest.image.onload = () => {
+        if (libraryRequest.image.naturalWidth > 0) libraryRequest.image.parentElement?.classList.remove("no-cover");
+      };
+      libraryRequest.image.src = result.data;
+    } else if (libraryRequest.source === "direct" && libraryRequest.item.kind !== "playlist") {
+      const item = libraryRequest.item;
+      const fallbackId = `library-cover-fallback-${++libraryCoverSequence}`;
+      libraryCoverRequests.set(fallbackId, { image: libraryRequest.image, item, source: "fallback" });
+      const title = item.kind === "album" ? "" : String(item.title || "");
+      const album = item.kind === "album" ? String(item.title || "") : String(item.album || "");
+      backend.resolveCover(fallbackId, title, String(item.artist || ""), album, "", "");
+    } else {
+      libraryRequest.image.parentElement?.classList.add("no-cover");
+    }
+    return;
+  }
+  if (result.id !== activeCoverId) return;
   const requestKind = pendingCoverKind;
   const requestTrackKey = pendingCoverTrackKey || trackSignature(currentState);
   const sourceUrl = pendingCoverSourceUrl;

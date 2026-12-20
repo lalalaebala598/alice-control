@@ -203,22 +203,29 @@ class GlagolClient:
                 logger.debug("Cover Art Archive artwork request failed (%s)", type(error).__name__)
                 return None
 
-    async def resolve_track_cover(self, title: str, artist: str = "", album: str = "") -> str | None:
-        """Resolve artwork using Yandex Music, Deezer, Apple Music and MusicBrainz."""
+    async def resolve_track_cover(
+        self, title: str, artist: str = "", album: str = "",
+        duration: float | int | None = None, version: str = "",
+    ) -> str | None:
+        """Resolve artwork in strict priority: Yandex, Apple Music, MusicBrainz/CAA."""
         title = str(title or "").strip()
         artist = str(artist or "").strip()
         album = str(album or "").strip()
+        version = str(version or "").strip()
         if not title and not album:
             return None
-        search_title = title or album
-        key = f"{search_title}|{artist}|{album}".casefold()
+
+        search_title = title
+        if version and version.casefold() not in title.casefold():
+            search_title = f"{title} {version}".strip()
+        key = f"{search_title}|{artist}|{album}|{duration or ''}".casefold()
         now = time.monotonic()
         with self._cache_lock:
             cached = self._cover_cache.get(key)
             if cached and cached[0] > now:
                 return cached[1]
 
-        timeout = aiohttp.ClientTimeout(total=8, connect=3, sock_read=5)
+        timeout = aiohttp.ClientTimeout(total=9, connect=3, sock_read=6)
         cover = None
         yandex_headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
@@ -226,61 +233,34 @@ class GlagolClient:
             "Referer": "https://music.yandex.ru/",
         }
 
-        # Deezer is first: the live catalog check verifies its result and image.
-        # Query the title alone first, matching the successful public API request.
-        deezer_queries = list(dict.fromkeys(q for q in (
-            search_title,
+        # 1. Yandex Music is the primary catalog fallback after the Station's own artwork.
+        yandex_queries = list(dict.fromkeys(q for q in (
             f"{search_title} {artist}".strip(),
+            f"{artist} {search_title}".strip(),
+            search_title,
         ) if q))
-        for query in deezer_queries:
+        for query in yandex_queries:
             try:
-                async with aiohttp.ClientSession(timeout=timeout, headers={
-                    "User-Agent": "AliceControl/1.0.0",
-                    "Accept": "application/json",
-                }) as session:
+                async with aiohttp.ClientSession(timeout=timeout, headers=yandex_headers) as session:
                     async with session.get(
-                        "https://api.deezer.com/search/track",
-                        params={"q": query, "limit": 100},
+                        "https://api.music.yandex.net/search",
+                        params={"text": query, "type": "track", "page": 0, "nocorrect": "true"},
                     ) as response:
                         response.raise_for_status()
-                        cover = extract_deezer_cover(
-                            await response.json(content_type=None), search_title, artist, album
+                        cover = extract_search_cover(
+                            await response.json(content_type=None), search_title, artist, album, duration
                         )
-                logger.info("ARTWORK_DIAG provider=deezer outcome=%s query=%r",
+                logger.info("ARTWORK_DIAG provider=yandex_api outcome=%s query=%r",
                             "match" if cover else "miss", query[:120])
                 if cover:
                     break
             except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
-                logger.warning("ARTWORK_DIAG provider=deezer outcome=error error=%s detail=%s",
-                               type(error).__name__, str(error)[:240])
-
-        # Yandex remains next for broad Russian-catalog coverage.
-        if not cover:
-            yandex_queries = list(dict.fromkeys(q for q in (
-                f"{search_title} {artist}".strip(),
-                f"{artist} {search_title}".strip(),
-                search_title,
-            ) if q))
-            for query in yandex_queries:
-                try:
-                    async with aiohttp.ClientSession(timeout=timeout, headers=yandex_headers) as session:
-                        async with session.get(
-                            "https://api.music.yandex.net/search",
-                            params={"text": query, "type": "track", "page": 0, "nocorrect": "true"},
-                        ) as response:
-                            response.raise_for_status()
-                            cover = extract_search_cover(
-                                await response.json(content_type=None), search_title, artist, album
-                            )
-                    logger.info("ARTWORK_DIAG provider=yandex_api outcome=%s query=%r",
-                                "match" if cover else "miss", query[:120])
-                    if cover:
-                        break
-                except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
-                    logger.warning("ARTWORK_DIAG provider=yandex_api outcome=error error=%s detail=%s",
-                                   type(error).__name__, str(error)[:240])
-                if cover:
+                logger.warning("ARTWORK_DIAG provider=yandex_api outcome=error error=%s detail=%s",
+                               type(error).__name__, str(error)[:200])
+                if isinstance(error, aiohttp.ClientResponseError) and error.status in {403, 451}:
+                    logger.info("ARTWORK_DIAG provider=yandex_api outcome=region_or_access_block")
                     break
+            if not cover:
                 try:
                     async with aiohttp.ClientSession(timeout=timeout, headers=yandex_headers) as session:
                         async with session.get(
@@ -289,7 +269,7 @@ class GlagolClient:
                         ) as response:
                             response.raise_for_status()
                             cover = extract_handler_cover(
-                                await response.json(content_type=None), search_title, artist, album
+                                await response.json(content_type=None), search_title, artist, album, duration
                             )
                     logger.info("ARTWORK_DIAG provider=yandex_web outcome=%s query=%r",
                                 "match" if cover else "miss", query[:120])
@@ -297,15 +277,15 @@ class GlagolClient:
                         break
                 except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
                     logger.warning("ARTWORK_DIAG provider=yandex_web outcome=error error=%s detail=%s",
-                                   type(error).__name__, str(error)[:240])
+                                   type(error).__name__, str(error)[:200])
 
-        # Apple Music fallback, with separate song and album searches.
+        # 2. Apple Music/iTunes: exact track match first, then exact album release.
         if not cover and title:
             for country in ("ru", "us", "gb"):
-                for term in (f"{title} {artist}".strip(), title):
+                for term in (f"{search_title} {artist}".strip(), search_title):
                     try:
                         async with aiohttp.ClientSession(timeout=timeout, headers={
-                            "User-Agent": "AliceControl/1.0.0",
+                            "User-Agent": "AliceControl/1.3.0",
                             "Accept": "application/json",
                         }) as session:
                             async with session.get(
@@ -314,12 +294,12 @@ class GlagolClient:
                             ) as response:
                                 response.raise_for_status()
                                 cover = extract_itunes_cover(
-                                    await response.json(content_type=None), title, artist, album
+                                    await response.json(content_type=None), search_title, artist, album, duration
                                 )
                         if cover:
                             break
                     except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
-                        logger.warning("ARTWORK_DIAG provider=apple_song outcome=error error=%s detail=%s", type(error).__name__, str(error)[:240])
+                        logger.debug("Apple track artwork lookup failed: %s", type(error).__name__)
                 if cover:
                     break
 
@@ -327,7 +307,7 @@ class GlagolClient:
             for country in ("ru", "us", "gb"):
                 try:
                     async with aiohttp.ClientSession(timeout=timeout, headers={
-                        "User-Agent": "AliceControl/1.0.0",
+                        "User-Agent": "AliceControl/1.3.0",
                         "Accept": "application/json",
                     }) as session:
                         async with session.get(
@@ -341,29 +321,52 @@ class GlagolClient:
                     if cover:
                         break
                 except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
-                    logger.warning("ARTWORK_DIAG provider=apple_album outcome=error error=%s detail=%s", type(error).__name__, str(error)[:240])
+                    logger.debug("Apple album artwork lookup failed: %s", type(error).__name__)
 
+        # 3. MusicBrainz release metadata -> Cover Art Archive image.
         if not cover:
             try:
                 cover = await self._resolve_musicbrainz_cover(search_title, artist, album)
+                logger.info("ARTWORK_DIAG provider=musicbrainz outcome=%s", "match" if cover else "miss")
             except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
-                logger.warning("ARTWORK_DIAG provider=musicbrainz outcome=error error=%s detail=%s", type(error).__name__, str(error)[:240])
+                logger.warning("ARTWORK_DIAG provider=musicbrainz outcome=error error=%s", type(error).__name__)
+
+        # 4. Extra public catalog fallback. It is intentionally last so the
+        # requested Yandex -> Apple -> MusicBrainz -> Cover Art Archive order is preserved.
+        if not cover:
+            for query in dict.fromkeys((search_title, f"{search_title} {artist}".strip())):
+                try:
+                    async with aiohttp.ClientSession(timeout=timeout, headers={
+                        "User-Agent": "AliceControl/1.3.0",
+                        "Accept": "application/json",
+                    }) as session:
+                        async with session.get(
+                            "https://api.deezer.com/search/track",
+                            params={"q": query, "limit": 100},
+                        ) as response:
+                            response.raise_for_status()
+                            cover = extract_deezer_cover(
+                                await response.json(content_type=None), search_title, artist, album, duration
+                            )
+                    logger.info("ARTWORK_DIAG provider=deezer outcome=%s", "match" if cover else "miss")
+                    if cover:
+                        break
+                except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
+                    logger.debug("Deezer artwork lookup failed: %s", type(error).__name__)
 
         with self._cache_lock:
-            # Cache misses briefly only: a later retry can succeed after a catalog outage.
-            self._cover_cache[key] = (time.monotonic() + (3600 if cover else 20), cover)
-            if len(self._cover_cache) > 256:
-                for old_key, _ in sorted(self._cover_cache.items(), key=lambda item: item[1][0])[:64]:
+            self._cover_cache[key] = (time.monotonic() + (6 * 3600 if cover else 30), cover)
+            if len(self._cover_cache) > 512:
+                for old_key, _ in sorted(self._cover_cache.items(), key=lambda item: item[1][0])[:128]:
                     self._cover_cache.pop(old_key, None)
-        if not cover:
+
+        if cover:
+            logger.info("ARTWORK_DIAG outcome=cover_found host=%s", urlparse(cover).hostname or "unknown")
+        else:
             logger.warning(
                 "ARTWORK_DIAG outcome=all_sources_missed title=%r artist=%r album=%r",
                 title[:120], artist[:120], album[:120],
             )
-        else:
-            logger.info("ARTWORK_DIAG outcome=cover_found host=%s", urlparse(cover).hostname or "unknown")
-        if not cover:
-            logger.info("Artwork not found for track metadata: %s / %s / %s", title[:120], artist[:120], album[:120])
         return cover
 
     async def read_state(self, device: dict[str, Any]) -> dict[str, Any] | None:

@@ -37,7 +37,7 @@ class StateExtractionTests(unittest.TestCase):
         }, self.device)
         self.assertEqual(state["title"], "Композиция")
         self.assertEqual(state["artist"], "Группа, Гость")
-        self.assertEqual(state["cover"], "https://avatars.yandex.net/get-music-content/abc/400x400")
+        self.assertEqual(state["cover"], "https://avatars.yandex.net/get-music-content/abc/600x600")
         self.assertEqual(state["volume"], 45)
         self.assertTrue(state["playing"])
         self.assertEqual(state["duration"], 201)
@@ -49,12 +49,12 @@ class StateExtractionTests(unittest.TestCase):
             "title": "Композиция",
             "metadata": {"artwork": [{"variants": [{"url": "//avatars.yandex.net/get-music-content/id/%%"}]}]},
         }}}, self.device)
-        self.assertEqual(state["cover"], "https://avatars.yandex.net/get-music-content/id/400x400")
+        self.assertEqual(state["cover"], "https://avatars.yandex.net/get-music-content/id/600x600")
 
     def test_cover_urls_accept_yandex_image_subdomains_only(self):
         self.assertEqual(
             _cover_url("//avatars.mds.yandex.net/get-music-content/id/%%"),
-            "https://avatars.mds.yandex.net/get-music-content/id/400x400",
+            "https://avatars.mds.yandex.net/get-music-content/id/600x600",
         )
         self.assertEqual(_cover_url("http://music.yandex.ru/album/1/cover"), "https://music.yandex.ru/album/1/cover")
         self.assertIsNone(_cover_url("https://example.com/cover.jpg"))
@@ -132,7 +132,7 @@ class SearchArtworkTests(unittest.TestCase):
         ]}}}
         self.assertEqual(
             extract_search_cover(payload, "Dreaming of You", "Cigarettes After Sex"),
-            "https://avatars.yandex.net/get-music-content/abc/400x400",
+            "https://avatars.yandex.net/get-music-content/abc/600x600",
         )
 
     def test_does_not_use_cover_from_wrong_artist(self):
@@ -149,7 +149,7 @@ class SearchArtworkTests(unittest.TestCase):
         ]}}}
         self.assertEqual(
             extract_search_cover(payload, "Dreaming of You", "Cigarettes After Sex"),
-            "https://avatars.mds.yandex.net/get-music-content/abc/400x400",
+            "https://avatars.mds.yandex.net/get-music-content/abc/600x600",
         )
 
 
@@ -162,7 +162,7 @@ class YandexWebHandlerArtworkTests(unittest.TestCase):
         ]}}
         self.assertEqual(
             extract_handler_cover(payload, "Непара", "OG Buda"),
-            "https://avatars.mds.yandex.net/get-music-content/test/400x400",
+            "https://avatars.mds.yandex.net/get-music-content/test/600x600",
         )
 
     def test_handler_rejects_wrong_artist(self):
@@ -294,7 +294,7 @@ class ArtworkMatchingRegressionTests(unittest.TestCase):
         ]}}}
         self.assertEqual(
             extract_search_cover(payload, "Стать Звездой", "4n Way"),
-            "https://avatars.mds.yandex.net/get-music-content/star/400x400",
+            "https://avatars.mds.yandex.net/get-music-content/star/600x600",
         )
 
     def test_yandex_match_accepts_featured_artist_string(self):
@@ -328,3 +328,55 @@ class ArtworkMatchingRegressionTests(unittest.TestCase):
             extract_deezer_cover(payload, "Billie Jean", "Michael Jackson"),
             "https://cdn-images.dzcdn.net/images/cover/billie-jean.jpg",
         )
+
+
+class CoverMatchPrecisionTests(unittest.TestCase):
+    def test_yandex_rejects_a_remix_when_original_was_requested(self):
+        payload = {"result": {"tracks": {"results": [
+            {"title": "В Горах (Remix)", "durationMs": 210000,
+             "artists": [{"name": "OG Buda"}],
+             "albums": [{"title": "Remix EP", "coverUri": "avatars.mds.yandex.net/remix/%%"}]},
+        ]}}}
+        self.assertIsNone(extract_search_cover(payload, "В Горах", "OG Buda", "ОПГ Сити"))
+
+    def test_yandex_prefers_the_requested_version_and_album(self):
+        payload = {"result": {"tracks": {"results": [
+            {"title": "В Горах (Remix)", "durationMs": 210000,
+             "artists": [{"name": "OG Buda"}],
+             "albums": [{"title": "Remix EP", "coverUri": "avatars.mds.yandex.net/remix/%%"}]},
+            {"title": "В Горах", "durationMs": 198000,
+             "artists": [{"name": "OG Buda"}],
+             "albums": [{"title": "ОПГ Сити", "coverUri": "avatars.mds.yandex.net/original/%%"}]},
+        ]}}}
+        self.assertEqual(
+            extract_search_cover(payload, "В Горах", "OG Buda", "ОПГ Сити", 198),
+            "https://avatars.mds.yandex.net/original/600x600",
+        )
+
+    def test_yandex_rejects_duration_mismatch(self):
+        payload = {"result": {"tracks": {"results": [
+            {"title": "В Горах", "durationMs": 260000,
+             "artists": [{"name": "OG Buda"}],
+             "albums": [{"title": "ОПГ Сити", "coverUri": "avatars.mds.yandex.net/wrong/%%"}]},
+        ]}}}
+        self.assertIsNone(extract_search_cover(payload, "В Горах", "OG Buda", "ОПГ Сити", 198))
+
+
+class TrackVersionMetadataTests(unittest.TestCase):
+    def test_station_version_metadata_is_exposed(self):
+        state = extract_state({"state": {"playerState": {
+            "title": "Track", "artist": "Artist", "version": "Remastered 2024",
+            "duration": 215, "extra": {"coverUri": "avatars.mds.yandex.net/test/%%"},
+        }}}, {"device_id": "device-1", "ip": "192.168.1.50"})
+        self.assertEqual(state["version"], "Remastered 2024")
+        self.assertEqual(state["duration"], 215)
+
+
+class DeezerVersionPrecisionTests(unittest.TestCase):
+    def test_final_fallback_does_not_replace_original_with_remix(self):
+        payload = {"data": [{
+            "title": "В Горах (Remix)", "duration": 210,
+            "artist": {"name": "OG Buda"},
+            "album": {"title": "Remix EP", "cover_xl": "https://cdn-images.dzcdn.net/remix.jpg"},
+        }]}
+        self.assertIsNone(extract_deezer_cover(payload, "В Горах", "OG Buda", "ОПГ Сити", 198))

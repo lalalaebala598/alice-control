@@ -135,7 +135,8 @@ test("track artwork lookup runs both when station omits a cover URL and when ima
   assert.match(app, /displayedCoverTrackKey = trackKey/);
   const ready = app.match(/function renderCoverReady\(raw\) \{[\s\S]*?\n\}/)?.[0] || '';
   assert.doesNotMatch(ready, /displayedCoverTrackKey = requestTrackKey/);
-  assert.match(app, /backend\.resolveCover\(fallbackId, title, artist, album\)/);
+  assert.match(app, /backend\.resolveCover\(fallbackId, title, artist, album, String\(state\.duration \|\| ""\), String\(state\.version \|\| ""\)\)/);
+  assert.match(app, /backend\.cancelCover\(activeCoverId\)/);
   assert.match(app, /function requestCover\(url, trackKey\)/);
 });
 
@@ -283,8 +284,8 @@ test("saved library cards call the backend and require playback confirmation", (
   assert.match(backend, /Ничего случайного не считаем успешным запуском/);
 });
 
-test("Alice Control 1.2 Music page exposes search, live player and collection counts", () => {
-  assert.match(html, /ALICE CONTROL 1\.2/);
+test("Alice Control 1.3 Music page exposes search, live player and collection counts", () => {
+  assert.match(html, /ALICE CONTROL 1\.3/);
   assert.match(html, /id="musicLibrarySearch"/);
   assert.match(app, /function renderLibraryTab\(\)/);
   assert.match(app, /toLocaleLowerCase\(\)\.includes\(query\)/);
@@ -301,9 +302,32 @@ test("Music library refresh does not leave an endless loading animation", () => 
   assert.match(app, /backend\.loadMusicLibrary\(\)/);
 });
 
-test("1.2 keeps saved-library results scoped to the current Yandex account", () => {
+test("1.3 keeps saved-library results scoped to the current Yandex account", () => {
   const backend = fs.readFileSync(path.join(root, "main.py"), "utf8");
   assert.match(backend, /self\._library_busy = False/);
   assert.match(backend, /if token != self\.x_token/);
   assert.match(backend, /self\._library_busy = True/);
+});
+
+
+test("library artwork uses the shared verified backend cache instead of direct browser URLs", () => {
+  assert.match(app, /function requestLibraryCover\(image, item\)/);
+  assert.match(app, /backend\.loadCover\(requestId, libraryItemCover\(item\)\)/);
+  assert.match(app, /backend\.resolveCover\(requestId, title, String\(item\.artist \|\| ""\), album, "", ""\)/);
+  assert.match(app, /libraryCoverRequests\.get\(result\.id\)/);
+  assert.doesNotMatch(app, /img\.src = libraryItemCover\(item\)/);
+});
+
+test("validated Station artwork is remembered by normalized track identity", () => {
+  assert.match(app, /backend\.rememberCoverForTrack\(/);
+  assert.match(app, /backend\.cancelCover\(activeCoverId\)/);
+});
+
+
+test("mini-player receives the same verified cover and ignores stale image events", () => {
+  const show = app.match(/function showCover\(dataUrl, options = \{\}\) \{[\s\S]*?\n\}/)?.[0] || "";
+  assert.match(show, /const miniCover = el\("miniPlayerCover"\)/);
+  assert.match(show, /miniCover\.src = dataUrl/);
+  assert.match(show, /renderId !== coverRenderSequence \|\| trackKey !== trackSignature\(currentState\)/);
+  assert.match(show, /miniCover\.removeAttribute\("src"\)/);
 });

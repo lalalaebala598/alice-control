@@ -54,7 +54,7 @@ def _cover_url(value: Any) -> str | None:
         value = _first(value.get("url"), value.get("uri"), value.get("coverUri"))
     if not isinstance(value, str) or not value.strip():
         return None
-    value = value.strip().replace("%%", "400x400")
+    value = value.strip().replace("%%", "600x600")
     value = value.replace("{w}", "600").replace("{h}", "600")
     if value.startswith("//"):
         value = "https:" + value
@@ -97,6 +97,10 @@ def extract_state(data: Any, device: dict[str, Any]) -> dict[str, Any] | None:
     if isinstance(album, dict):
         album = _first(album.get("title"), album.get("name"))
     track_id = _first(player.get("id"), track.get("trackId"), track.get("track_id"), track.get("id"), track.get("requestID"))
+    version = _first(
+        player.get("version"), player.get("trackVersion"), player.get("track_version"),
+        track.get("version"), track.get("trackVersion"), track.get("track_version"),
+    )
 
     def find_cover(value: Any, depth: int = 0) -> str | None:
         """Find artwork across firmware variants, including arrays and nested image objects."""
@@ -209,6 +213,7 @@ def extract_state(data: Any, device: dict[str, Any]) -> dict[str, Any] | None:
         "track_id": str(track_id) if track_id is not None else None,
         "artist": str(artist) if artist is not None else None,
         "album": str(album) if album is not None else None,
+        "version": str(version) if version is not None else None,
         "cover": cover,
         "volume": normalize_volume(raw_volume),
         "position": position,
@@ -258,8 +263,86 @@ def _title_match(wanted: str, candidate: str) -> bool:
     return min(len(wanted), len(candidate)) >= 6 and (wanted in candidate or candidate in wanted)
 
 
-def extract_search_cover(data: Any, title: str, artist: str, album: str = "") -> str | None:
-    """Select the closest matching Yandex Music track and return its album art."""
+def _version_markers(value: Any) -> set[str]:
+    text = _music_norm(value)
+    markers = set()
+    groups = {
+        "remix": ("remix", "rmx"),
+        "live": ("live", "concert", "запись с концерта"),
+        "acoustic": ("acoustic", "акустическая"),
+        "sped": ("sped up", "speed up", "ускоренная"),
+        "slowed": ("slowed", "slow version", "замедленная"),
+        "instrumental": ("instrumental", "инструментал"),
+        "karaoke": ("karaoke", "караоке"),
+        "radio": ("radio edit", "radio version"),
+        "extended": ("extended", "extended mix"),
+        "remaster": ("remaster", "remastered", "ремастер"),
+        "demo": ("demo", "демо"),
+        "cover": ("cover version", "кавер"),
+    }
+    for marker, variants in groups.items():
+        if any(_music_norm(variant) in text for variant in variants):
+            markers.add(marker)
+    return markers
+
+
+def _duration_seconds(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if number <= 0:
+        return None
+    return number / 1000 if number > 10000 else number
+
+
+def _candidate_score(
+    title: str, artist: str, album: str, duration: Any,
+    candidate_title: str, candidate_artist: str, candidate_album: str,
+    candidate_duration: Any,
+) -> int | None:
+    wanted_title = _music_norm(title)
+    found_title = _music_norm(candidate_title)
+    if not _title_match(wanted_title, found_title):
+        return None
+    wanted_artists = _artist_names(artist)
+    found_artists = _artist_names(candidate_artist)
+    if wanted_artists and not any(_artist_match(w, c) for w in wanted_artists for c in found_artists):
+        return None
+
+    wanted_versions = _version_markers(f"{title} {album}")
+    found_versions = _version_markers(f"{candidate_title} {candidate_album}")
+    if wanted_versions != found_versions:
+        # A regular studio release must not be silently replaced by a remix/live edit.
+        if wanted_versions or found_versions:
+            return None
+
+    score = 100 if wanted_title == found_title else 72
+    if wanted_artists:
+        score += 30
+    wanted_album = _music_norm(album)
+    found_album = _music_norm(candidate_album)
+    if wanted_album and found_album:
+        if wanted_album == found_album:
+            score += 24
+        elif _title_match(wanted_album, found_album):
+            score += 10
+        else:
+            score -= 12
+
+    wanted_seconds = _duration_seconds(duration)
+    found_seconds = _duration_seconds(candidate_duration)
+    if wanted_seconds and found_seconds:
+        difference = abs(wanted_seconds - found_seconds)
+        tolerance = max(8.0, wanted_seconds * 0.06)
+        if difference > tolerance:
+            return None
+        score += 18 if difference <= 2 else 10 if difference <= 5 else 3
+    return score
+
+
+def extract_search_cover(data: Any, title: str, artist: str, album: str = "", duration: Any = None) -> str | None:
+    """Select the best Yandex Music result using title, artist, release, version and duration."""
     if not isinstance(data, dict):
         return None
     result = _mapping(data.get("result"))
@@ -267,133 +350,112 @@ def extract_search_cover(data: Any, title: str, artist: str, album: str = "") ->
     candidates = tracks.get("results")
     if not isinstance(candidates, list):
         return None
-    wanted_title = _music_norm(title)
-    wanted_artists = _artist_names(artist)
-    wanted_album = _music_norm(album)
     ranked: list[tuple[int, str]] = []
     for item in candidates[:100]:
         track = _mapping(item)
-        candidate_title = _music_norm(track.get("title"))
-        if not _title_match(wanted_title, candidate_title):
-            continue
-        artist_items = track.get("artists") if isinstance(track.get("artists"), list) else []
-        candidate_artists = {_music_norm(a.get("name")) for a in artist_items if isinstance(a, dict)}
-        if wanted_artists and not any(_artist_match(w, c) for w in wanted_artists for c in candidate_artists):
-            continue
+        artists = track.get("artists") if isinstance(track.get("artists"), list) else []
+        candidate_artist = ", ".join(str(a.get("name", "")) for a in artists if isinstance(a, dict))
         albums = track.get("albums") if isinstance(track.get("albums"), list) else []
-        for album in albums[:5]:
-            if isinstance(album, dict):
-                cover = _cover_url(album.get("coverUri") or album.get("cover_uri") or album.get("ogImage"))
-                if cover:
-                    candidate_album = _music_norm(album.get("title") or album.get("name"))
-                    score = int(candidate_title == wanted_title) * 4 + int(bool(wanted_artists)) * 2
-                    if wanted_album and candidate_album:
-                        score += 6 if candidate_album == wanted_album else 2 if _title_match(wanted_album, candidate_album) else 0
-                    ranked.append((score, cover))
+        for album_item in albums[:5]:
+            if not isinstance(album_item, dict):
+                continue
+            candidate_album = str(album_item.get("title") or album_item.get("name") or "")
+            score = _candidate_score(
+                title, artist, album, duration,
+                str(track.get("title") or ""), candidate_artist, candidate_album,
+                track.get("durationMs") or track.get("duration_ms") or track.get("duration"),
+            )
+            cover = _cover_url(album_item.get("coverUri") or album_item.get("cover_uri") or album_item.get("ogImage"))
+            if score is not None and cover:
+                ranked.append((score + 5, cover))
+        score = _candidate_score(
+            title, artist, album, duration,
+            str(track.get("title") or ""), candidate_artist, "",
+            track.get("durationMs") or track.get("duration_ms") or track.get("duration"),
+        )
         cover = _cover_url(track.get("coverUri") or track.get("cover_uri") or track.get("ogImage"))
-        if cover:
-            ranked.append((int(candidate_title == wanted_title) * 4 + int(bool(wanted_artists)) * 2, cover))
+        if score is not None and cover:
+            ranked.append((score, cover))
     return max(ranked, default=(0, None))[1]
 
-
-def extract_handler_cover(data: Any, title: str, artist: str, album: str = "") -> str | None:
-    """Select artwork from Yandex web-search handler response."""
+def extract_handler_cover(data: Any, title: str, artist: str, album: str = "", duration: Any = None) -> str | None:
+    """Select a matching result from Yandex web search with the same strict scoring."""
     if not isinstance(data, dict):
         return None
     tracks = _mapping(data.get("tracks"))
     candidates = tracks.get("items")
     if not isinstance(candidates, list):
         return None
-    wanted_title = _music_norm(title)
-    wanted_artists = _artist_names(artist)
-    wanted_album = _music_norm(album)
     ranked: list[tuple[int, str]] = []
     for item in candidates[:100]:
         track = _mapping(item)
         if track.get("type") not in (None, "music"):
             continue
-        candidate_title = _music_norm(track.get("title"))
-        if not _title_match(wanted_title, candidate_title):
-            continue
-        artist_items = track.get("artists") if isinstance(track.get("artists"), list) else []
-        names = {_music_norm(a.get("name")) for a in artist_items if isinstance(a, dict)}
-        if wanted_artists and not any(_artist_match(w, c) for w in wanted_artists for c in names):
-            continue
+        artists = track.get("artists") if isinstance(track.get("artists"), list) else []
+        candidate_artist = ", ".join(str(a.get("name", "")) for a in artists if isinstance(a, dict))
         albums = track.get("albums") if isinstance(track.get("albums"), list) else []
-        for album in albums[:5]:
-            if isinstance(album, dict):
-                cover = _cover_url(album.get("coverUri") or album.get("cover_uri") or album.get("ogImage"))
-                if cover:
-                    candidate_album = _music_norm(album.get("title") or album.get("name"))
-                    score = int(candidate_title == wanted_title) * 4
-                    if wanted_album and candidate_album:
-                        score += 6 if candidate_album == wanted_album else 2 if _title_match(wanted_album, candidate_album) else 0
-                    ranked.append((score, cover))
-        cover = _cover_url(track.get("coverUri") or track.get("cover_uri") or track.get("ogImage"))
-        if cover:
-            ranked.append((int(candidate_title == wanted_title) * 4, cover))
+        for album_item in albums[:5]:
+            if not isinstance(album_item, dict):
+                continue
+            candidate_album = str(album_item.get("title") or album_item.get("name") or "")
+            score = _candidate_score(
+                title, artist, album, duration,
+                str(track.get("title") or ""), candidate_artist, candidate_album,
+                track.get("durationMs") or track.get("duration_ms") or track.get("duration"),
+            )
+            cover = _cover_url(album_item.get("coverUri") or album_item.get("cover_uri") or album_item.get("ogImage"))
+            if score is not None and cover:
+                ranked.append((score + 5, cover))
     return max(ranked, default=(0, None))[1]
 
-
-def extract_itunes_cover(data: Any, title: str, artist: str, album: str = "") -> str | None:
-    """Find a close title/artist match in Apple's catalog."""
+def extract_itunes_cover(data: Any, title: str, artist: str, album: str = "", duration: Any = None) -> str | None:
+    """Find a matching Apple Music track, rejecting conflicting versions and durations."""
     if not isinstance(data, dict):
         return None
-    wanted_title = _music_norm(title)
-    wanted_artists = _artist_names(artist)
-    wanted_album = _music_norm(album)
     results = data.get("results")
-    if not isinstance(results, list) or not wanted_title:
+    if not isinstance(results, list) or not _music_norm(title):
         return None
     ranked: list[tuple[int, str]] = []
     for item in results[:100]:
         if not isinstance(item, dict):
             continue
-        candidate_title = _music_norm(item.get("trackName"))
-        candidate_artist = _music_norm(item.get("artistName"))
-        if not _title_match(wanted_title, candidate_title):
-            continue
-        if wanted_artists and not any(_artist_match(w, candidate_artist) for w in wanted_artists):
-            continue
+        score = _candidate_score(
+            title, artist, album, duration,
+            str(item.get("trackName") or ""), str(item.get("artistName") or ""),
+            str(item.get("collectionName") or ""),
+            item.get("trackTimeMillis") or item.get("trackTime") or None,
+        )
         image = item.get("artworkUrl600") or item.get("artworkUrl100") or item.get("artworkUrl60")
-        if isinstance(image, str) and image.startswith("https://"):
+        if score is not None and isinstance(image, str) and image.startswith("https://"):
             image = image.replace("100x100bb", "600x600bb").replace("60x60bb", "600x600bb")
-            candidate_album = _music_norm(item.get("collectionName"))
-            score = int(candidate_title == wanted_title) * 4 + int(bool(wanted_artists)) * 2 + int(bool(item.get("collectionId")))
-            if wanted_album and candidate_album:
-                score += 6 if candidate_album == wanted_album else 2 if _title_match(wanted_album, candidate_album) else 0
             ranked.append((score, image))
     return max(ranked, default=(0, None))[1]
 
-
-def extract_deezer_cover(data: Any, title: str, artist: str, album: str = "") -> str | None:
-    """Find a close title/artist match in Deezer's public catalog."""
+def extract_deezer_cover(data: Any, title: str, artist: str, album: str = "", duration: Any = None) -> str | None:
+    """Find a matching Deezer result without substituting a remix or wrong release."""
     if not isinstance(data, dict):
         return None
-    wanted_title = _music_norm(title)
-    wanted_artists = _artist_names(artist)
-    wanted_album = _music_norm(album)
     results = data.get("data")
-    if not isinstance(results, list) or not wanted_title:
+    if not isinstance(results, list) or not _music_norm(title):
         return None
     ranked: list[tuple[int, str]] = []
     for item in results[:100]:
         if not isinstance(item, dict):
             continue
-        candidate_title = _music_norm(item.get("title"))
         artist_data = item.get("artist")
-        candidate_artist = _music_norm(artist_data.get("name") if isinstance(artist_data, dict) else artist_data)
-        if not _title_match(wanted_title, candidate_title):
-            continue
-        if wanted_artists and not any(_artist_match(w, candidate_artist) for w in wanted_artists):
-            continue
-        album = item.get("album")
-        image = album.get("cover_xl") or album.get("cover_big") or album.get("cover_medium") if isinstance(album, dict) else None
-        if isinstance(image, str) and image.startswith("https://"):
-            album_title = _music_norm(album.get("title")) if isinstance(album, dict) else ""
-            score = int(candidate_title == wanted_title) * 4 + int(bool(wanted_artists and candidate_artist in wanted_artists))
-            if wanted_album and album_title:
-                score += 6 if album_title == wanted_album else 2 if _title_match(wanted_album, album_title) else 0
+        candidate_artist = artist_data.get("name") if isinstance(artist_data, dict) else artist_data
+        album_data = item.get("album")
+        candidate_album = str(album_data.get("title") or "") if isinstance(album_data, dict) else ""
+        score = _candidate_score(
+            title, artist, album, duration,
+            str(item.get("title") or ""), str(candidate_artist or ""), candidate_album,
+            item.get("duration"),
+        )
+        image = (
+            album_data.get("cover_xl") or album_data.get("cover_big") or album_data.get("cover_medium")
+            if isinstance(album_data, dict) else None
+        )
+        if score is not None and isinstance(image, str) and image.startswith("https://"):
             ranked.append((score, image))
     return max(ranked, default=(0, None))[1]
 
