@@ -931,7 +931,13 @@ function showCover(dataUrl, options = {}) {
       setCoverDiagnostic("Обложка загружена", "success");
       displayedCoverUrl = sourceUrl || `fallback:${trackKey}`;
       failedCoverUrl = "";
-      if (kind === "direct" && sourceUrl) rememberCover(sourceUrl, dataUrl);
+      if (kind === "direct" && sourceUrl) {
+        rememberCover(sourceUrl, dataUrl);
+        if (backend && currentState) backend.rememberCoverForTrack(
+          String(currentState.title || ""), String(currentState.artist || ""), String(currentState.album || ""),
+          String(currentState.duration || ""), String(currentState.version || ""), sourceUrl
+        );
+      }
       if (pendingCoverKind === "rendering" && pendingCoverTrackKey === trackKey) {
         pendingCoverUrl = "";
         pendingCoverKind = "";
