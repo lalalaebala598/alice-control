@@ -77,6 +77,31 @@ def _artists(obj: Any) -> str:
     return ", ".join(name for name in names if name)
 
 
+def _hydrate_track(client: Any, track: Any) -> Any:
+    title = str(_value(track, "title", default="") or "").strip()
+    if title and title != "Без названия":
+        return track
+    fetch_track = getattr(track, "fetch_track", None)
+    if callable(fetch_track):
+        try:
+            full = fetch_track()
+            if full:
+                return full
+        except Exception as error:
+            logger.debug("TrackShort hydration failed: %s", type(error).__name__)
+    track_id = _value(track, "id", default="")
+    album_id = _value(track, "album_id", "albumId", default="")
+    if track_id:
+        candidates = [str(track_id) + (":" + str(album_id) if album_id else "")]
+        try:
+            full_tracks = client.tracks(candidates)
+            if full_tracks:
+                return full_tracks[0]
+        except Exception as error:
+            logger.debug("Track ID hydration failed: %s", type(error).__name__)
+    return track
+
+
 def _track_item(track: Any, feedback: str = "") -> dict[str, Any]:
     track_id = _value(track, "id", "track_id", default="")
     album_id = _value(track, "album_id", "albumId", default=None)
@@ -156,8 +181,8 @@ def load_library(x_token: str) -> dict[str, Any]:
                 "cover": _cover_uri(artist),
                 "kind": "artist",
             })
-        liked_tracks = [_track_item(track, "like") for track in liked]
-        disliked_tracks = [_track_item(track, "dislike") for track in disliked]
+        liked_tracks = [_track_item(_hydrate_track(client, track), "like") for track in liked]
+        disliked_tracks = [_track_item(_hydrate_track(client, track), "dislike") for track in disliked]
         return {
             "ok": True,
             "user": str(_value(_value(client.me, "account", default=None), "display_name", "first_name", default="Яндекс Музыка") or "Яндекс Музыка"),
@@ -204,6 +229,54 @@ def _resolve_track_id(client: Any, raw_id: str, title: str, artist: str) -> str:
         logger.info("Could not resolve current track in Yandex Music: %s", type(error).__name__)
     raise MusicLibraryError("Не удалось точно определить трек в Яндекс Музыке. Отметку не меняли.")
 
+
+
+def prepare_library_playback(x_token: str, kind: str, item_id: str, title: str, artist: str = "") -> dict[str, Any]:
+    """Resolve a saved item before asking the Station to play it by its exact catalog identity."""
+    client = _client(x_token)
+    if kind == "track":
+        candidate = str(item_id or "").strip()
+        match = re.fullmatch(r"(\d+)(?::(\d+))?", candidate)
+        if not match:
+            raise MusicLibraryError("У трека нет корректного идентификатора Яндекс Музыки.")
+        track_id = match.group(1) + (":" + match.group(2) if match.group(2) else "")
+        try:
+            tracks = client.tracks([track_id])
+            track = tracks[0] if tracks else None
+        except Exception as error:
+            logger.info("Could not resolve saved track: %s", type(error).__name__)
+            track = None
+        if not track:
+            raise MusicLibraryError("Не удалось найти этот трек в каталоге Яндекс Музыки.")
+        track = _hydrate_track(client, track)
+        resolved_title = str(_value(track, "title", default=title) or title).strip()
+        resolved_artist = _artists(track) or artist
+        if not resolved_title or resolved_title == "Без названия":
+            raise MusicLibraryError("Яндекс Музыка не передала название трека. Запуск отменён.")
+        command = f"Включи песню {resolved_title} исполнителя {resolved_artist}".strip()
+        return {"kind": "track", "command": command, "title": resolved_title, "artist": resolved_artist}
+    if kind == "album":
+        album_id = str(item_id or "").strip()
+        if not album_id.isdigit():
+            raise MusicLibraryError("У альбома нет корректного идентификатора.")
+        try:
+            album = client.albums_with_tracks(int(album_id))
+        except Exception as error:
+            logger.info("Could not resolve saved album: %s", type(error).__name__)
+            album = None
+        volumes = _value(album, "volumes", default=[]) or []
+        tracks = [track for volume in volumes for track in (volume or []) if not isinstance(track, str)]
+        if not album or not tracks:
+            raise MusicLibraryError("Не удалось получить треклист альбома. Запуск отменён.")
+        resolved_title = str(_value(album, "title", default=title) or title).strip()
+        resolved_artist = _artists(album) or artist
+        if not resolved_title:
+            raise MusicLibraryError("У альбома нет названия. Запуск отменён.")
+        return {"kind": "album", "command": f"Включи альбом {resolved_title} {resolved_artist}".strip(),
+                "title": resolved_title, "artist": resolved_artist,
+                "trackTitles": [str(_value(track, "title", default="") or "").strip() for track in tracks],
+                "trackIds": [str(_value(track, "id", default="") or "") for track in tracks]}
+    raise MusicLibraryError("Этот тип элемента нельзя воспроизвести.")
 
 def set_track_feedback(x_token: str, track_id: str, title: str, artist: str, feedback: str, enabled: bool) -> dict[str, Any]:
     if feedback not in {"like", "dislike"}:
