@@ -232,12 +232,12 @@ test("3D station models resume gentle idle rotation and sway", () => {
   assert.match(app, /const idleSway = motionReduced \? 0 : Math\.sin\(elapsed \* 0\.32\) \* 0\.018/);
 });
 
-test("1.6.3 stage lighting avoids a second animated canvas loop", () => {
+test("1.6.4 stage lighting avoids a second animated canvas loop", () => {
   const ambientCss = fs.readFileSync(path.join(root, "ui", "ambient.css"), "utf8");
   assert.match(html, /id="stageFxCanvas" class="stage-fx-canvas"/);
   assert.match(app, /function initStageFx\(\)/);
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
-  assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow in 1.6.3. */ }"));
+  assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow in 1.6.4. */ }"));
   assert.match(ambientCss, /stage-fx-canvas/);
   assert.match(app, /new IntersectionObserver\(/);
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
