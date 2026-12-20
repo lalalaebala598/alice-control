@@ -852,7 +852,9 @@ html.music-playing .equalizer-bars i:nth-child(4n){animation-delay:-1.05s}
 .feedback-button.like-feedback.selected{color:#ff315f}
 .feedback-button.like-feedback.selected svg path{fill:currentColor;stroke:currentColor}
 
-html[data-theme="main"]{color-scheme:dark}\n\n/* True black theme: neutral graphite surfaces, no purple cast. */
+html[data-theme="main"]{color-scheme:dark}
+
+/* True black theme: neutral graphite surfaces, no purple cast. */
 html[data-theme="dark"]{color-scheme:dark;--bg:#050505;--bg-soft:#0a0a0a;--surface:rgba(17,17,17,.96);--surface-deep:rgba(10,10,10,.98);--line:rgba(255,255,255,.09);--line-bright:rgba(255,255,255,.22);--text:#f4f4f4;--muted:#a3a3a3;--muted-dim:#777;--lavender:#e0e0e0;--violet:#a6a6a6;--violet-deep:#555;--green:#84d7ad;--amber:#e6c27e;--red:#ff7897}
 html[data-theme="dark"] body{background:radial-gradient(ellipse 66% 45% at 74% -16%,rgba(255,255,255,.055),transparent 76%),radial-gradient(ellipse 46% 52% at -8% 82%,rgba(255,255,255,.025),transparent 72%),linear-gradient(135deg,#030303 0%,#090909 52%,#050505 100%)}
 html[data-theme="dark"] body::before{background:radial-gradient(ellipse at 70% 34%,color-mix(in srgb,var(--cover-accent,#aaa) 12%,transparent),transparent 42%),radial-gradient(ellipse at 32% 73%,rgba(255,255,255,.035),transparent 45%)}
