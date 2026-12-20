@@ -690,7 +690,7 @@ function renderTrackFeedback() {
   const like = el("trackLikeButton"), dislike = el("trackDislikeButton"); if (!like || !dislike) return;
   const state = currentState || {}, trackId = String(state.track_id || "");
   const hasTrack = !!(state.title || state.artist) && (!!trackId || !!state.title);
-  const normalize = (value) => String(value || "").trim().toLocaleLowerCase().replace(/\\s+/g, " ");
+  const normalize = (value) => String(value || "").trim().toLocaleLowerCase().replace(/\s+/g, " ");
   const matches = (item) => item.id === trackId || item.id === trackId.split(":")[0] ||
     (normalize(item.title) === normalize(state.title) && normalize(item.artist) === normalize(state.artist));
   const liked = !!(musicLibrary?.likedTracks || []).some(matches);
