@@ -307,32 +307,62 @@ h3 { margin: 0; }
 .music-controls { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 26px; flex-wrap: wrap; }
 .seek-jump { min-width: 48px; min-height: 36px; padding: 0 10px; font-size: 10px; font-variant-numeric: tabular-nums; letter-spacing: .2px; }
 
-.alice-layout { display: grid; grid-template-columns: minmax(300px, 1.05fr) minmax(330px, .95fr); gap: 16px; align-items: start; }
-.alice-surface, .quick-actions-surface { padding: 24px; }
-.alice-surface h2, .quick-actions-surface h2 { font-size: 24px; }
-.alice-surface .page-description { margin-bottom: 17px; }
-.alice-form { align-items: stretch; }
-.alice-form .text-input { height: 46px; }
-.mic-button { width: 46px; height: 46px; flex: 0 0 auto; border-radius: 13px; }
-.mic-status { min-height: 17px; margin-top: 7px; color: #8c8095; font-size: 9px; }
-.assistant-state { display: flex; align-items: center; gap: 13px; margin: 23px 0 15px; padding: 14px; border: 1px solid rgba(205,174,237,.10); border-radius: 16px; background: linear-gradient(115deg,rgba(143,88,193,.12),rgba(255,255,255,.015)); }
-.assistant-orb { position: relative; width: 39px; height: 39px; flex: 0 0 auto; display: grid; place-items: center; overflow: hidden; border: 1px solid #c99be84a; border-radius: 50%; background: radial-gradient(circle at 35% 22%,#a563d02d,#5a347214 72%); box-shadow: 0 0 21px #9a5bd522; }
-.assistant-orb::after { position: absolute; inset: 3px; border: 1px solid #e4caff18; border-radius: inherit; content: ""; opacity: .7; }
-.assistant-orb svg { width: 26px; height: 26px; overflow: visible; filter: drop-shadow(0 2px 6px #9e59ed44); }
-.alice-disc { fill: url(#aliceDisc); opacity: .22; transition: opacity .35s ease, filter .35s ease; }
-.alice-mark-base { fill: #e7d7f4; opacity: .75; transition: opacity .35s ease; }
-.alice-mark-fill { fill: url(#aliceFill); clip-path: inset(100% 0 0); opacity: 0; transition: clip-path .48s cubic-bezier(.2,.8,.2,1), opacity .3s ease; }
-.assistant-orb.active { border-color: #cb9cf879; box-shadow: 0 0 25px #a351e955, inset 0 0 15px #ae64ea20; }
-.assistant-orb.active .alice-disc { opacity: .68; filter: saturate(1.2); }
-.assistant-orb.active .alice-mark-base { opacity: .88; }
-.assistant-orb.active .alice-mark-fill { clip-path: inset(0); opacity: 1; }
-.assistant-orb.active svg { animation: alice-breathe 1.65s ease-in-out infinite; }
-.assistant-orb.playing { border-color: #bd89f05c; box-shadow: 0 0 20px #9f53dc32, inset 0 0 13px #ae64ea15; }
-.assistant-orb.playing .alice-disc { opacity: .55; }
-.assistant-orb.playing .alice-mark-fill { clip-path: inset(0); opacity: .9; }
-@keyframes alice-breathe { 50% { transform: scale(1.075); filter: drop-shadow(0 0 7px #bd7df4aa); } }
-.assistant-state small { display: block; color: #92839e; font-size: 8px; letter-spacing: 1px; }
-.assistant-state strong { display: block; margin-top: 4px; color: #e1d2ec; font-size: 12px; font-weight: 600; }
+.alice-workspace{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(285px,.85fr);gap:17px;align-items:stretch}
+.alice-chat-surface{min-height:650px;display:flex;flex-direction:column;padding:25px;overflow:hidden;position:relative}
+.alice-chat-surface:before{content:"";position:absolute;width:360px;height:260px;right:-130px;top:-150px;pointer-events:none;background:radial-gradient(ellipse,#a45ce52a 0%,transparent 68%)}
+.alice-chat-header{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-bottom:21px;border-bottom:1px solid var(--line);position:relative;z-index:1}
+.alice-identity{display:flex;align-items:center;gap:15px;min-width:0}
+.alice-hero-orb{position:relative;width:64px;height:64px;flex:0 0 auto;display:grid;place-items:center;border:1px solid #c99be85c;border-radius:22px;background:radial-gradient(circle at 35% 20%,#c77af04c,#7540a51c 70%);box-shadow:0 0 34px #9d5bd52b,inset 0 0 20px #c18af51c}
+.alice-orb-core{width:38px;height:38px;display:grid;place-items:center;border-radius:14px;color:#fff;font-size:23px;font-weight:750;background:linear-gradient(145deg,#d79aff,#7442bd);box-shadow:0 5px 18px #9e5edb66}
+.alice-hero-orb i{position:absolute;right:5px;bottom:5px;width:10px;height:10px;border:2px solid var(--surface);border-radius:50%;background:#63d7a0;box-shadow:0 0 9px #63d7a0aa}
+.alice-chat-header h2{margin:5px 0 3px;font-size:25px;letter-spacing:-.7px}
+.alice-chat-header p{margin:0;color:var(--muted);font-size:11px}
+.alice-live-status{display:flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid var(--line);border-radius:30px;color:var(--muted);font-size:9px;white-space:nowrap;background:var(--surface-soft)}
+.alice-status-dot{width:7px;height:7px;border-radius:50%;background:#65d5a0;box-shadow:0 0 10px #65d5a077}
+.alice-conversation{flex:1;min-height:300px;max-height:460px;overflow:auto;display:flex;flex-direction:column;gap:17px;padding:24px 4px 18px;scrollbar-width:thin;scrollbar-color:#8e65a955 transparent}
+.alice-welcome{margin:auto;max-width:330px;display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center;color:var(--muted)}
+.alice-welcome-icon{width:48px;height:48px;display:grid;place-items:center;margin-bottom:4px;border:1px solid #bd8be72b;border-radius:17px;color:#d5a8fa;background:#a96de51a;font-size:23px;box-shadow:0 0 30px #a96de51b}
+.alice-welcome strong{color:var(--text);font-size:17px}
+.alice-welcome span:last-child{max-width:290px;font-size:11px;line-height:1.6}
+.alice-message{display:flex;align-items:flex-start;gap:10px;max-width:88%;animation:alice-message-in .28s cubic-bezier(.2,.8,.2,1) both}
+.alice-message.from-user{align-self:flex-end;flex-direction:row-reverse}
+.alice-message-avatar{width:29px;height:29px;flex:0 0 auto;display:grid;place-items:center;border:1px solid #bd8be72b;border-radius:10px;color:#e4c9ff;background:#a96de51a;font-size:11px;font-weight:700}
+.from-user .alice-message-avatar{color:#d7e8ff;border-color:#79a9e72b;background:#5a9ae51a}
+.alice-message-body{min-width:0;padding:10px 13px 11px;border:1px solid var(--line);border-radius:4px 15px 15px 15px;background:var(--surface-soft)}
+.from-user .alice-message-body{border-radius:15px 4px 15px 15px;border-color:#8d6acb38;background:linear-gradient(135deg,#8154b52a,#6d4a9c12)}
+.alice-message-body small{display:block;margin-bottom:5px;color:var(--muted);font-size:7px;letter-spacing:1.1px}
+.alice-message-text{margin:0;color:var(--text);font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.alice-pending .alice-message-body{border-color:#a96de544}
+.alice-typing-dots{display:inline-flex;gap:3px;margin-right:5px;vertical-align:middle}
+.alice-typing-dots i{width:5px;height:5px;border-radius:50%;background:#c99bed;animation:alice-dot 1s ease-in-out infinite}
+.alice-typing-dots i:nth-child(2){animation-delay:.15s}.alice-typing-dots i:nth-child(3){animation-delay:.3s}
+@keyframes alice-dot{50%{opacity:.3;transform:translateY(-3px)}}
+@keyframes alice-message-in{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
+.alice-composer{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #b68bdf3b;border-radius:17px;background:var(--surface-soft);box-shadow:0 8px 28px #00000012;transition:border-color .2s,box-shadow .2s}
+.alice-composer:focus-within{border-color:#b98be7a1;box-shadow:0 0 0 3px #a56bd51c,0 8px 28px #00000018}
+.alice-composer .text-input{min-width:0;flex:1;height:42px;border:0;background:transparent;box-shadow:none}
+.alice-composer .text-input:focus{outline:0}
+.alice-composer .mic-button{width:42px;height:42px}
+.alice-send-button{min-height:42px;border-radius:12px}
+.alice-mic-status{min-height:14px;margin:7px 4px 0;color:var(--muted);font-size:9px}
+.alice-chat-footnote{margin:10px 4px 0;color:var(--muted);font-size:8px;opacity:.8}
+.alice-chat-footnote span{display:inline-grid;width:15px;height:15px;place-items:center;margin-right:4px;border:1px solid var(--line);border-radius:4px}
+.alice-hidden-result{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.alice-tools-surface{padding:23px}
+.alice-tools-heading{display:flex;align-items:center;justify-content:space-between}
+.alice-tools-heading h3{margin:5px 0 0;font-size:20px}
+.alice-sparkle{color:#d4a5fb;font-size:25px;text-shadow:0 0 16px #b477ef88}
+.alice-tools-description{margin:8px 0 17px;color:var(--muted);font-size:10px}
+.alice-quick-actions{grid-template-columns:1fr;gap:7px;margin:0}
+.alice-quick-actions .quick-action{min-height:46px;padding:7px 9px;border-radius:12px}
+.alice-quick-actions .quick-glyph{width:30px;height:30px}
+.alice-quick-actions .quick-action b{margin-left:auto;color:var(--muted);font-size:13px;font-weight:400;opacity:.55;transition:transform .2s,opacity .2s}
+.alice-quick-actions .quick-action:hover b{transform:translate(2px,-2px);opacity:1}
+.alice-volume-tool{margin-top:17px;padding-top:16px;border-top:1px solid var(--line)}
+.alice-volume-tool label{display:block;margin-bottom:8px;color:var(--muted);font-size:9px}
+.alice-volume-tool>div{display:flex;gap:7px}
+.alice-volume-tool input{min-width:0;height:36px;flex:1}
+.alice-volume-tool .button{min-height:36px;padding:0 11px;font-size:9px}
 .timer-status { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 11px; margin: 0 0 15px; padding: 12px; border: 1px solid var(--line); border-radius: 15px; background: rgba(255,255,255,.022); transition: border-color .2s,background .2s; }
 .timer-status:hover { border-color: #c39ade33; background: #a06ace08; }
 .timer-icon { width: 31px; height: 31px; display: grid; place-items: center; color: #d1b3ef; border: 1px solid #c99be826; border-radius: 10px; background: #a367da12; }
@@ -416,7 +446,7 @@ button:not(:disabled), .station-row { transition-property: transform,box-shadow,
   .player-surface { min-height: 0; }
   .quick-command-surface { grid-template-columns: 1fr; gap: 12px; }
   .command-result { grid-column: 1; }
-  .alice-layout { grid-template-columns: 1fr; }
+  .alice-workspace{grid-template-columns:1fr}.alice-chat-surface{min-height:560px}.alice-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width: 660px) {
   html, body { min-width: 0; }
@@ -431,7 +461,7 @@ button:not(:disabled), .station-row { transition-property: transform,box-shadow,
   .network-pill { display: none; }
   .top-actions .button { width: 40px; min-width: 40px; padding: 0; }
   .top-actions .button span { display: none; }
-  .device-surface, .player-surface, .alice-surface, .quick-actions-surface, .page-surface { padding: 16px; border-radius: 20px; }
+  .device-surface, .player-surface, .alice-chat-surface, .alice-tools-surface, .page-surface { padding: 16px; border-radius: 20px; }
   .speaker-stage { height: 270px; }
   .drag-hint { display: none; }
   .now-playing { grid-template-columns: 105px minmax(0,1fr); gap: 13px; }
@@ -888,3 +918,7 @@ html[data-theme="light"] .theme-option[aria-pressed="true"]{background:rgba(113,
 html[data-theme="light"] .switch-button{background:#e5e9f0;border-color:#c9d0dc}
 html[data-theme="light"] .switch-button span{background:#fff}
 @media(prefers-reduced-motion:reduce){.theme-option,.music-library-shortcut .shortcut-open{transition:none}}
+
+@media(max-width:660px){.alice-chat-surface{min-height:calc(100vh - 125px);padding:15px}.alice-chat-header{align-items:flex-start;flex-direction:column}.alice-hero-orb{width:51px;height:51px;border-radius:17px}.alice-orb-core{width:31px;height:31px;border-radius:11px;font-size:19px}.alice-chat-header h2{font-size:21px}.alice-conversation{min-height:260px;max-height:none}.alice-message{max-width:96%}.alice-composer{gap:5px;padding:6px}.alice-send-button{width:43px;min-width:43px;padding:0;justify-content:center}.alice-send-button span{display:none}.alice-quick-actions{grid-template-columns:1fr}.alice-tools-surface{margin-top:12px}}
+html.animations-off .alice-message,html.animations-off .alice-typing-dots i{animation:none!important}
+@media(prefers-reduced-motion:reduce){.alice-message,.alice-typing-dots i{animation:none!important}}
