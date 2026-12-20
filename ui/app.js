@@ -64,6 +64,7 @@ let activeLibraryTab = "likedTracks";
 let feedbackBusy = false;
 let hasDeviceSnapshot = false;
 let previousOnlineState = new Map();
+let pcPlaybackMode = false;
 
 const pageNames = {
   overview: ["Твоя экосистема", "ОБЗОР"],
@@ -1298,6 +1299,11 @@ function renderCoverReady(raw) {
   }
 }
 function performPlayback(action) {
+  if (pcPlaybackMode) {
+    if (action === "next" || action === "previous") { toast("Переключение треков в режиме наушников пока недоступно."); return; }
+    backend.pcPlayback(action === "toggle" ? "toggle" : action);
+    return;
+  }
   if (!canControl()) return;
   if (playbackPending) return;
   if (action === "toggle") {
@@ -1533,6 +1539,12 @@ function sendVolume() {
     return;
   }
   const value = Math.round(Number(el("volume").value) / 5) * 5;
+  if (pcPlaybackMode) {
+    backend.setPcVolume(value);
+    volumePending = false;
+    el("volumeHint").textContent = "Громкость наушников изменена.";
+    return;
+  }
   volumePending = true;
   updateVolumeControls();
   el("volumeHint").textContent = `Отправляем ${value}%. Ожидаем фактическое значение от станции…`;
@@ -1573,7 +1585,7 @@ function syncEqualizerBars() {
 function updateVolumeControls() {
   const online = !!selectedDevice()?.online;
   const slider = el("volume");
-  slider.disabled = !online || !authConnected || volumePending;
+  slider.disabled = pcPlaybackMode ? volumePending : (!online || !authConnected || volumePending);
   slider.style.setProperty("--volume-progress", `${Math.max(0, Math.min(100, Number(slider.value) || 0))}%`);
   syncEqualizerBars();
   const musicSlider = el("musicVolume"), miniSlider = el("miniVolume");
@@ -1582,7 +1594,7 @@ function updateVolumeControls() {
     mirror.style.setProperty("--volume-progress", String(slider.value) + "%");
   }
   slider.classList.toggle("is-changing", volumeDragging || volumePending);
-  el("quickVolumeButton").disabled = !online || !authConnected || volumePending;
+  el("quickVolumeButton").disabled = pcPlaybackMode ? volumePending : (!online || !authConnected || volumePending);
 }
 
 function renderVolumeResult(raw) {
@@ -1904,6 +1916,76 @@ el("saveAppearance").addEventListener("click", () => {
   toast("Сохраняем оформление станции.");
 });
 
+function renderAudioOutputs(raw) {
+  let devices = [];
+  try { devices = JSON.parse(raw) || []; } catch { devices = []; }
+  const select = el("desktopAudioOutput");
+  const previous = select.value;
+  select.innerHTML = '<option value="">Системное устройство по умолчанию</option>';
+  for (const device of devices) {
+    const option = document.createElement("option");
+    option.value = device.id;
+    option.textContent = device.name + (device.default ? " · по умолчанию" : "");
+    select.appendChild(option);
+  }
+  if ([...select.options].some(option => option.value === previous)) select.value = previous;
+}
+
+function renderPcPlayback(raw) {
+  let result;
+  try { result = JSON.parse(raw); } catch { return; }
+  if (result.error) { toast(result.error); return; }
+  if (result.mode === "starting") {
+    el("desktopOutputHint").textContent = "Подключаем аудиопоток…";
+    return;
+  }
+  pcPlaybackMode = result.mode === "pc";
+  const button = el("desktopOutputToggle");
+  const title = el("desktopOutputTitle");
+  const hint = el("desktopOutputHint");
+  if (pcPlaybackMode) {
+    if (result.title) el("trackTitle").textContent = result.title;
+    if (result.artist) el("trackArtist").textContent = result.artist;
+    title.textContent = "Воспроизведение на компьютере";
+    hint.textContent = "Звук идёт через выбранное аудиоустройство.";
+    button.querySelector("span").textContent = "Вернуться на станцию";
+    button.classList.add("is-active");
+    el("playStatus").textContent = result.playing === false ? "На паузе · наушники" : "Наушники · воспроизведение";
+    el("playDot").className = "tiny-dot " + (result.playing === false ? "" : "playing");
+    el("volumeHint").textContent = "Громкость наушников управляется здесь.";
+  } else {
+    title.textContent = "Слушать в наушниках";
+    hint.textContent = "Перенести текущий трек со станции на выбранное аудиоустройство.";
+    button.querySelector("span").textContent = "На наушники";
+    button.classList.remove("is-active");
+    refresh();
+  }
+  updateVolumeControls();
+  updatePlayButtons(pcPlaybackMode ? result.playing === true : currentState?.playing);
+}
+
+function initializeDesktopOutput() {
+  el("desktopOutputToggle").addEventListener("click", () => {
+    if (!backend) return;
+    if (pcPlaybackMode) {
+      backend.switchToStation();
+      return;
+    }
+    if (!canControl()) return;
+    if (!stateHasTrack(currentState)) { toast("Сначала включи музыку на станции."); return; }
+    backend.switchToHeadphones(selected, String(currentState.track_id || ""), String(currentState.title || ""), String(currentState.artist || ""));
+    el("desktopOutputHint").textContent = "Получаем аудиопоток Яндекс Музыки…";
+  });
+  el("desktopAudioOutput").addEventListener("change", (event) => {
+    if (!backend) return;
+    backend.setAudioOutput(event.target.value, (raw) => {
+      let result;
+      try { result = JSON.parse(raw); } catch { result = { ok: false }; }
+      toast(result.ok ? "Вывод звука: " + result.name : (result.error || "Не удалось выбрать устройство."));
+    });
+  });
+}
+
 function initializeBackend() {
   if (!(window.qt && window.QWebChannel)) {
     setNetworkStatus("Подключение интерфейса недоступно", false);
@@ -1940,6 +2022,8 @@ function initializeBackend() {
     backend.musicLibraryUpdated.connect(renderMusicLibrary);
     backend.musicActionFinished.connect(renderTrackFeedbackResult);
     backend.libraryPlaybackFinished.connect(renderLibraryPlaybackResult);
+    backend.pcPlaybackChanged.connect(renderPcPlayback);
+    backend.getAudioOutputs(renderAudioOutputs);
     backend.profileSaved.connect((raw) => {
       let profile;
       try { profile = JSON.parse(raw); } catch { profile = null; }
@@ -1948,6 +2032,7 @@ function initializeBackend() {
     backend.controlError.connect(handleError);
     backend.deviceError.connect(handleDeviceError);
     backend.getCatalog(fillCatalog);
+    initializeDesktopOutput();
     backend.appVersion((version) => { const label = String(version || "1.6.7").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
     backend.authState();
     loadPreferences();
