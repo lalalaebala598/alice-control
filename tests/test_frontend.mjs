@@ -373,7 +373,7 @@ test("Alice Control 1.6.2 fixes a multi-color artwork palette and premium mini-p
   assert.match(ambient, /function extract\(image\)/);
   assert.match(ambient, /--ambient-d/);
   assert.match(ambient, /cache\.size>120/);
-  assert.match(ambientCss, /ambient-cloud-drift/);
+  assert.match(ambientCss, /stage-fx-canvas\\{display:none!important/);
   assert.match(ambientCss, /\.global-mini-player/);
   assert.match(ambientCss, /\.mini-player-play/);
   assert.match(ambientCss, /prefers-reduced-motion/);
@@ -382,7 +382,7 @@ test("Alice Control 1.6.2 fixes a multi-color artwork palette and premium mini-p
   assert.match(app, /button\.id === "miniPlayPause"/);
 });
 
-test("Alice Control 1.6.1 fixes overview cover proportions and mini-player volume input", () => {
+test("Alice Control 1.6.2 restores square overview artwork without cropping", () => {
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
   assert.match(styles, /#page-overview \.now-playing>\.cover-art[^}]*aspect-ratio:4\/5/);
   assert.match(styles, /\.mini-player-button\.mini-player-play:hover:not\(:disabled\)/);
@@ -398,4 +398,17 @@ test("feedback updates optimistically and reloads authoritative library state on
   assert.match(fn, /musicLibrary\[target\]\.unshift\(entry\)/);
   assert.match(fn, /renderTrackFeedback\(\)/);
   assert.match(app, /if \(!result\.ok\) \{ backend\.loadMusicLibrary\(\)/);
+});
+
+test("1.6.2 keeps ambient lighting lightweight and removes the second animated canvas loop", () => {
+  const ambientCss = fs.readFileSync(path.join(root, "ui", "ambient.css"), "utf8");
+  assert.match(ambientCss, /body::after\\{content:none!important/);
+  assert.match(ambientCss, /filter:none/);
+  assert.doesNotMatch(ambientCss, /filter:blur\\(/);
+  assert.match(app, /function initStageFx\\(\\) \\{ \/\\* Replaced by a lightweight CSS stage glow/);
+  assert.match(app, /1000 \/ 24/);
+  assert.match(app, /pixelRatioLimit = appPreferences\\.graphics === "economy" \\? 0\\.65/);
+  assert.match(app, /ambientRendererReadAt>500/);
+  assert.match(app, /vec3 keyLight=/);
+  assert.match(app, /float broadSpec=/);
 });
