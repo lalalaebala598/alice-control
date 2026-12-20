@@ -141,7 +141,10 @@
 
             <div class="volume-block">
               <div class="volume-heading"><div><svg><use href="#i-volume"/></svg><b>Громкость</b></div><strong id="volumeValue">—</strong></div>
-              <input id="volume" class="range volume-range" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled>
+              <div class="equalizer-volume" data-equalizer-for="volume">
+                <div class="equalizer-bars" aria-hidden="true"><i style="--bar:22%"></i><i style="--bar:34%"></i><i style="--bar:48%"></i><i style="--bar:30%"></i><i style="--bar:58%"></i><i style="--bar:76%"></i><i style="--bar:42%"></i><i style="--bar:66%"></i><i style="--bar:88%"></i><i style="--bar:52%"></i><i style="--bar:72%"></i><i style="--bar:38%"></i><i style="--bar:61%"></i><i style="--bar:82%"></i><i style="--bar:45%"></i><i style="--bar:68%"></i><i style="--bar:29%"></i><i style="--bar:54%"></i></div>
+                <input id="volume" class="range volume-range equalizer-input" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled>
+              </div>
               <div class="range-marks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
               <small class="inline-note" id="volumeHint">Текущее значение появится после ответа станции.</small>
             </div>
@@ -190,7 +193,10 @@
           </div>
           <div class="music-volume-block">
             <div class="volume-heading"><div><svg><use href="#i-volume"/></svg><b>Громкость станции</b></div><strong id="musicVolumeValue">—</strong></div>
-            <input id="musicVolume" class="range volume-range" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled>
+            <div class="equalizer-volume" data-equalizer-for="musicVolume">
+                <div class="equalizer-bars" aria-hidden="true"><i style="--bar:22%"></i><i style="--bar:34%"></i><i style="--bar:48%"></i><i style="--bar:30%"></i><i style="--bar:58%"></i><i style="--bar:76%"></i><i style="--bar:42%"></i><i style="--bar:66%"></i><i style="--bar:88%"></i><i style="--bar:52%"></i><i style="--bar:72%"></i><i style="--bar:38%"></i><i style="--bar:61%"></i><i style="--bar:82%"></i><i style="--bar:45%"></i><i style="--bar:68%"></i><i style="--bar:29%"></i><i style="--bar:54%"></i></div>
+                <input id="musicVolume" class="range volume-range equalizer-input" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled>
+              </div>
             <div class="range-marks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
           </div>
           <section class="music-library" aria-label="Моя библиотека Яндекс Музыки">
