@@ -121,6 +121,7 @@ class Backend(QObject):
         self._pc_player = QMediaPlayer(self)
         self._pc_player.setAudioOutput(self._pc_audio)
         self._pc_player.playbackStateChanged.connect(self._on_pc_playback_state)
+        self._pc_player.errorOccurred.connect(self._on_pc_error)
         self._pc_station_key: str | None = None
         self._pc_mode = False
         self.pcStreamReady.connect(self._apply_pc_stream)
@@ -859,6 +860,12 @@ class Backend(QObject):
         self._pc_player.setSource(QUrl(result["url"]))
         self._pc_player.play()
         self.pcPlaybackChanged.emit(json.dumps({"mode": "starting", **self._pc_track}, ensure_ascii=False))
+
+    def _on_pc_error(self, error, error_string):
+        logger.info("Desktop audio playback error (%s): %s", error, str(error_string)[:240])
+        self.pcPlaybackChanged.emit(json.dumps({
+            "error": "Не удалось воспроизвести аудио на выбранном устройстве. Проверь устройство вывода и попробуй ещё раз."
+        }, ensure_ascii=False))
 
     def _on_pc_playback_state(self, state):
         if state == QMediaPlayer.PlaybackState.PlayingState:
