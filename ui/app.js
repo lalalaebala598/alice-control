@@ -618,7 +618,7 @@ function refresh() {
 function renderState(raw) {
   let state;
   try { state = JSON.parse(raw); } catch { return; }
-  if (!state || state.device_key !== selected) return;
+  if (pcPlaybackMode || !state || state.device_key !== selected) return;
   const incomingTrackKey = trackSignature(state);
   if (optimisticPlaybackValue !== null && performance.now() < optimisticPlaybackUntil
       && incomingTrackKey === optimisticPlaybackTrackKey) {
@@ -632,7 +632,6 @@ function renderState(raw) {
 }
 
 function renderStateObject(state) {
-  if (pcPlaybackMode) return;
   const playing = state.playing;
   const title = String(state.title || "").trim();
   const hasTrack = stateHasTrack(state);
@@ -1303,7 +1302,6 @@ function renderCoverReady(raw) {
 }
 function performPlayback(action) {
   if (pcPlaybackMode) {
-    if (action === "next" || action === "previous") { toast("Переключение треков в режиме наушников пока недоступно."); return; }
     backend.pcPlayback(action === "toggle" ? "toggle" : action);
     return;
   }
@@ -1392,7 +1390,7 @@ function previewSeek(range) {
 function sendSeek(position) {
   if (seekTimer !== null) window.clearTimeout(seekTimer);
   seekTimer = null;
-  if (!canControl() || !currentState || currentState.seekable !== true || !Number.isFinite(stateDuration) || stateDuration <= 0) {
+  if (!canControl() || !currentState || (!pcPlaybackMode && currentState.seekable !== true) || !Number.isFinite(stateDuration) || stateDuration <= 0) {
     seekDragging = false;
     updateProgress(statePosition, stateDuration, currentState && currentState.seekable === true);
     if (currentState) renderStateObject(currentState);
@@ -1414,7 +1412,7 @@ function sendSeek(position) {
 }
 
 function seekByOffset(offset) {
-  if (!currentState || currentState.seekable !== true || !Number.isFinite(statePosition) || !Number.isFinite(stateDuration) || stateDuration <= 0) return;
+  if (!currentState || (!pcPlaybackMode && currentState.seekable !== true) || !Number.isFinite(statePosition) || !Number.isFinite(stateDuration) || stateDuration <= 0) return;
   if (!canControl()) return;
   const elapsed = currentState.playing === true ? Math.max(0, (performance.now() - stateReceivedAt) / 1000) : 0;
   const current = Math.min(stateDuration, Math.max(0, statePosition + elapsed));
