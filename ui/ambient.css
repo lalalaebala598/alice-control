@@ -49,3 +49,15 @@ html.music-playing body::before{opacity:.94;animation:ambient-cloud-drift 19s ea
 .global-mini-player.is-visible{pointer-events:auto}
 .global-mini-player .mini-player-button[aria-pressed=true]{color:#24152f}
 .global-mini-player .mini-player-button:focus-visible{outline:2px solid color-mix(in srgb,var(--ambient-a) 70%,white);outline-offset:3px}
+
+/* 1.6.1 cascade guard: keep play glyph visible on hover */
+.global-mini-player{grid-template-columns:48px minmax(90px,1fr) auto minmax(88px,112px);gap:10px;width:min(540px,calc(100vw - 40px));padding:10px 13px}
+.mini-player-controls{min-width:116px;gap:6px}
+.mini-player-button{width:34px;height:34px;color:#e3d7ee!important;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);font-size:0;line-height:0;overflow:visible}
+.mini-player-button svg{display:block;width:16px;height:16px;fill:none!important;stroke:currentColor!important;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.mini-player-button:hover:not(:disabled){color:#fff!important;background:rgba(255,255,255,.13);border-color:rgba(210,174,246,.4)}
+.mini-player-button.mini-player-play,.mini-player-button.mini-player-play:hover:not(:disabled){color:#24152f!important;background:linear-gradient(145deg,#ead5ff,#bd8ce6 62%,#9a69ca);width:42px;height:42px;border-radius:14px}
+.mini-player-button.mini-player-play svg{stroke:currentColor!important;width:18px;height:18px}
+.mini-volume-control{min-width:88px}
+.mini-volume-control input{width:78px;min-width:50px;opacity:1}
+@media(max-width:720px){.global-mini-player{grid-template-columns:42px minmax(65px,1fr) auto;width:calc(100vw - 20px)}.mini-volume-control{display:none}}
