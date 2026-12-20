@@ -180,9 +180,10 @@ function updateMiniPlayerVisibility(page) {
   const player = el("globalMiniPlayer");
   if (!player) return;
   const hasTrack = stateHasTrack(currentState);
-  const shouldShow = page !== "overview" && page !== "music" && hasTrack;
+  const shouldShow = page !== "overview" && page !== "music" && (hasTrack || currentState?.playing === true);
   player.hidden = !shouldShow;
   player.classList.toggle("is-visible", shouldShow);
+  document.body.classList.toggle("mini-player-open", shouldShow);
 }
 el("miniPlayPause")?.addEventListener("click", () => performPlayback("toggle"));
 
@@ -1675,7 +1676,7 @@ function initializeBackend() {
     backend.controlError.connect(handleError);
     backend.deviceError.connect(handleDeviceError);
     backend.getCatalog(fillCatalog);
-    backend.appVersion((version) => { const label = String(version || "1.0.0").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
+    backend.appVersion((version) => { const label = String(version || "1.1.0").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
     backend.authState();
     loadPreferences();
     backend.checkForUpdates(false);
