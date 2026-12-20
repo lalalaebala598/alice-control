@@ -51,6 +51,8 @@ let recognition = null;
 let renderer = null;
 let ambientRendererTarget = null;
 let ambientRendererReadAt = 0;
+let ambientRendererTarget = null;
+let ambientRendererReadAt = 0;
 let renderLoopActive = false;
 let modelLoadSequence = 0;
 let timerQuestionPending = false;
@@ -2299,8 +2301,12 @@ function renderFrame(now) {
     const mvp=matMultiply(projection,matMultiply(view,model));
     gl.uniformMatrix4fv(locations.mvp,false,mvp); gl.uniformMatrix4fv(locations.model,false,model);
     gl.uniform3fv(locations.tint,renderer.tint);
-    const ambientHex=getComputedStyle(document.documentElement).getPropertyValue("--ambient-a").trim();
-    const ambientTarget=hexRgb(/^#[\da-f]{6}$/i.test(ambientHex)?ambientHex:"#806b98");
+    if (!ambientRendererTarget || now-ambientRendererReadAt>500) {
+      const ambientHex=getComputedStyle(document.documentElement).getPropertyValue("--ambient-a").trim();
+      ambientRendererTarget=hexRgb(/^#[\da-f]{6}$/i.test(ambientHex)?ambientHex:"#806b98");
+      ambientRendererReadAt=now;
+    }
+    const ambientTarget=ambientRendererTarget;
     const ambientBlend=1-Math.exp(-Math.min(0.08,Math.max(0,now-renderer.ambientUpdatedAt))/650);
     renderer.ambientTint=renderer.ambientTint.map((value,index)=>value+(ambientTarget[index]-value)*ambientBlend);
     renderer.ambientUpdatedAt=now;
