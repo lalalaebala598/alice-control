@@ -1008,7 +1008,7 @@ function performPlayback(action) {
   if (currentState && (action === "pause" || action === "play")) {
     optimisticPlaybackValue = action === "play";
     optimisticPlaybackTrackKey = trackSignature(currentState);
-    optimisticPlaybackUntil = performance.now() + 2600;
+    optimisticPlaybackUntil = performance.now() + 12000;
     currentState = { ...currentState, playing: optimisticPlaybackValue, updated: Date.now() / 1000 };
     stateReceivedAt = performance.now();
     renderStateObject(currentState);
