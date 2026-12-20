@@ -735,3 +735,17 @@ html.music-playing .equalizer-bars i:nth-child(4n){animation-delay:-1.05s}
 @media(max-width:760px){.music-page-surface{padding:19px 15px}.music-hero{grid-template-columns:minmax(110px,.72fr) 1fr;gap:17px;padding:14px;border-radius:19px}.music-cover{border-radius:14px}.music-details h3{font-size:clamp(19px,4vw,27px);margin-top:12px}.music-details p{font-size:12px}.music-station{margin-top:14px}.music-controls{gap:6px}.music-controls .seek-jump{min-width:37px;padding:0 7px}.library-grid{grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}}
 @media(max-width:520px){.music-page-heading{align-items:flex-start}.music-live-badge{font-size:7px;padding:7px}.music-hero{grid-template-columns:1fr;justify-items:center;text-align:center}.music-cover{width:min(68vw,250px)}.music-details{padding:3px 0 7px}.music-station{justify-content:center}.track-feedback{align-items:center}.library-toolbar{align-items:stretch;flex-direction:column}.library-search{width:auto}.library-grid{grid-template-columns:1fr}.library-card{min-height:70px}.music-controls .play-button{order:0}.music-controls .seek-jump{order:1}.music-volume-block{padding:14px 12px}}
 @media(prefers-reduced-motion:reduce){.music-live-badge i,.library-card.is-playing-request .library-card-play{animation:none!important}}
+
+/* Artwork finish: a calm ambient glow while catalogs are resolving a cover. */
+.cover-art{isolation:isolate;transition:box-shadow .45s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
+.cover-art:not(.has-image):hover{transform:translateY(-2px)}
+.cover-placeholder{isolation:isolate;overflow:hidden}
+.cover-placeholder::before{position:absolute;inset:-35%;z-index:-1;border-radius:50%;background:radial-gradient(circle at 35% 38%,hsl(var(--cover-hue) 88% 72% / .32),transparent 42%),radial-gradient(circle at 72% 68%,hsl(calc(var(--cover-hue) + 52) 78% 58% / .2),transparent 38%);filter:blur(16px);content:"";animation:cover-ambient 9s ease-in-out infinite alternate}
+.cover-placeholder.has-track .cover-wave{filter:drop-shadow(0 0 16px hsl(var(--cover-hue) 85% 70% / .22))}
+.cover-art.has-image img{animation:cover-image-in .42s cubic-bezier(.2,.8,.2,1) both}
+.mini-player-cover{flex:0 0 auto;transition:transform .28s ease,box-shadow .28s ease}
+.global-mini-player:hover .mini-player-cover.is-loaded{transform:scale(1.035);box-shadow:0 7px 22px color-mix(in srgb,var(--cover-accent,#9b72bd) 28%,transparent)}
+@keyframes cover-ambient{from{transform:translate(-3%,-2%) scale(.94) rotate(-8deg)}to{transform:translate(4%,3%) scale(1.08) rotate(9deg)}}
+@keyframes cover-image-in{from{opacity:0;transform:scale(1.025);filter:blur(5px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
+@media(prefers-reduced-motion:reduce){.cover-placeholder::before,.cover-art.has-image img{animation:none!important}.cover-art,.mini-player-cover{transition:none!important}}
+
