@@ -238,7 +238,7 @@ def prepare_library_playback(x_token: str, kind: str, item_id: str, title: str, 
         resolved_artist = _artists(track) or artist
         if not resolved_title or resolved_title == "Без названия":
             raise MusicLibraryError("Яндекс Музыка не передала название трека. Запуск отменён.")
-        command = f"Включи песню {resolved_title} исполнителя {resolved_artist}".strip()
+        command = f"Включи песню {resolved_title}" + (f" исполнителя {resolved_artist}" if resolved_artist else "")
         return {"kind": "track", "command": command, "title": resolved_title, "artist": resolved_artist, "trackId": str(_value(track, "id", default=match.group(1)) or match.group(1))}
     if kind == "album":
         album_id = str(item_id or "").strip()
