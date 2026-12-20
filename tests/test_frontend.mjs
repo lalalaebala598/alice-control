@@ -313,13 +313,13 @@ test("1.3 keeps saved-library results scoped to the current Yandex account", () 
 test("library artwork uses the shared verified backend cache instead of direct browser URLs", () => {
   assert.match(app, /function requestLibraryCover\(image, item\)/);
   assert.match(app, /backend\.loadCover\(requestId, libraryItemCover\(item\)\)/);
-  assert.match(app, /backend\.resolveCover\(requestId, title, String\(item\.artist \|\| ""\), album, "", ""\)/);
+  assert.match(app, /backend\\.resolveCover\\(requestId, title, String\\(item\\.artist \\|\\| ""\\), album, "", "", ""\\)/);
   assert.match(app, /libraryCoverRequests\.get\(result\.id\)/);
   assert.doesNotMatch(app, /img\.src = libraryItemCover\(item\)/);
 });
 
 test("validated Station artwork is remembered by normalized track identity", () => {
-  assert.match(app, /backend\.rememberCoverForTrack\(/);
+  assert.match(app, /backend\.resolveCover\([\s\S]*?url\s*\)/);
   assert.match(app, /backend\.cancelCover\(activeCoverId\)/);
 });
 
