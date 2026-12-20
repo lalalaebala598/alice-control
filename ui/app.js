@@ -2021,6 +2021,114 @@ function setupModelInput(canvas, scene) {
   canvas.addEventListener("wheel", (event) => { event.preventDefault(); scene.zoom = Math.max(2.5, Math.min(5.5, scene.zoom + event.deltaY * 0.003)); }, { passive: false });
 }
 
+function initStageFx() {
+  const canvas = el("stageFxCanvas");
+  const stage = el("speakerStage");
+  if (!canvas || !stage || typeof canvas.getContext !== "function") return;
+  const context = canvas.getContext("2d", { alpha: true });
+  if (!context) return;
+  const particles = Array.from({ length: 46 }, (_, index) => ({
+    angle: (index / 46) * Math.PI * 2,
+    radius: 0.22 + ((index * 37) % 61) / 100,
+    speed: 0.12 + ((index * 17) % 23) / 100,
+    size: 0.7 + ((index * 11) % 17) / 10,
+    phase: index * 1.71,
+  }));
+  let width = 1, height = 1, frame = 0, lastPaint = 0;
+  let visible = true;
+  const resize = () => {
+    const rect = stage.getBoundingClientRect();
+    const ratio = Math.min(window.devicePixelRatio || 1, appPreferences.graphics === "high" ? 1.5 : 1.15);
+    width = Math.max(1, Math.round(rect.width));
+    height = Math.max(1, Math.round(rect.height));
+    canvas.width = Math.max(1, Math.round(width * ratio));
+    canvas.height = Math.max(1, Math.round(height * ratio));
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  };
+  const observer = typeof ResizeObserver === "function" ? new ResizeObserver(resize) : null;
+  observer?.observe(stage);
+  window.addEventListener("resize", resize, { passive: true });
+  resize();
+  const color = () => {
+    const value = getComputedStyle(document.documentElement).getPropertyValue("--cover-accent").trim();
+    const match = value.match(/rgba?\(\s*(\d+)\s+[, ]\s*(\d+)\s+[, ]\s*(\d+)/i)
+      || value.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+    return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : [155, 105, 205];
+  };
+  const paint = (now) => {
+    if (document.hidden || !visible || !canvas.isConnected) { frame = 0; return; }
+    const interval = appPreferences.graphics === "economy" ? 50 : 33;
+    if (now - lastPaint < interval) { frame = requestAnimationFrame(paint); return; }
+    lastPaint = now;
+    const reduced = appPreferences.animations !== true || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const playing = stage.classList.contains("is-playing") && !reduced;
+    const [red, green, blue] = color();
+    const time = now / 1000;
+    const cx = width * 0.5, cy = height * 0.51;
+    const base = Math.min(width, height) * 0.31;
+    const energy = playing ? 1 : 0.18;
+    context.clearRect(0, 0, width, height);
+    context.save();
+    context.globalCompositeOperation = "lighter";
+    const halo = context.createRadialGradient(cx, cy, base * 0.18, cx, cy, base * 1.7);
+    halo.addColorStop(0, `rgba(${red},${green},${blue},${playing ? 0.10 : 0.025})`);
+    halo.addColorStop(0.55, `rgba(${red},${green},${blue},${playing ? 0.045 : 0.012})`);
+    halo.addColorStop(1, "rgba(0,0,0,0)");
+    context.fillStyle = halo;
+    context.fillRect(0, 0, width, height);
+    for (let ring = 0; ring < 3; ring++) {
+      const phase = (time * (0.16 + ring * 0.035) + ring / 3) % 1;
+      const radius = base * (0.72 + phase * 0.95);
+      const alpha = (1 - phase) * (playing ? 0.24 : 0.07);
+      context.beginPath();
+      context.ellipse(cx, cy + height * 0.035, radius * (1.25 + ring * 0.08), radius * 0.34, -0.12 + ring * 0.14, 0, Math.PI * 2);
+      context.strokeStyle = `rgba(${red},${green},${blue},${alpha})`;
+      context.lineWidth = 1 + (1 - phase) * 1.2;
+      context.shadowBlur = playing ? 17 : 7;
+      context.shadowColor = `rgba(${red},${green},${blue},.55)`;
+      context.stroke();
+    }
+    context.shadowBlur = 0;
+    for (const particle of particles) {
+      const drift = time * particle.speed * energy + particle.phase;
+      const radius = base * (particle.radius + (playing ? 0.045 * Math.sin(drift * 1.7) : 0));
+      const x = cx + Math.cos(particle.angle + drift * 0.22) * radius * 1.42;
+      const y = cy + Math.sin(particle.angle * 1.13 + drift * 0.34) * radius * 0.63;
+      const twinkle = 0.45 + 0.55 * Math.sin(drift * 2.2);
+      const alpha = (playing ? 0.12 : 0.035) + twinkle * (playing ? 0.34 : 0.08);
+      context.beginPath();
+      context.arc(x, y, particle.size * (playing ? 1 : 0.75), 0, Math.PI * 2);
+      context.fillStyle = `rgba(${red},${green},${blue},${alpha})`;
+      context.fill();
+    }
+    if (playing) {
+      const sweep = (time * 0.21) % (Math.PI * 2);
+      context.beginPath();
+      context.ellipse(cx, cy + height * 0.04, base * 1.48, base * 0.47, -0.12, sweep, sweep + 0.72);
+      context.strokeStyle = `rgba(${red},${green},${blue},.27)`;
+      context.lineWidth = 2;
+      context.shadowBlur = 20;
+      context.shadowColor = `rgba(${red},${green},${blue},.75)`;
+      context.stroke();
+    }
+    context.restore();
+    frame = requestAnimationFrame(paint);
+  };
+  const start = () => { if (!frame && !document.hidden && visible) frame = requestAnimationFrame(paint); };
+  const stop = () => { if (frame) cancelAnimationFrame(frame); frame = 0; context.clearRect(0, 0, width, height); };
+  const visibility = new IntersectionObserver((entries) => {
+    visible = entries.some((entry) => entry.isIntersecting);
+    if (visible) start(); else stop();
+  }, { threshold: 0.05 });
+  visibility.observe(stage);
+  document.addEventListener("visibilitychange", () => document.hidden ? stop() : start());
+  start();
+}
+
+initStageFx();
+
 function renderFrame(now) {
   if (!renderer || !renderer.meshes.length || !renderer.visible || document.hidden || renderer.resizing) {
     renderLoopActive = false;
