@@ -1,4 +1,4 @@
-name: Build and publish Alice Control Beta 30 (DOM regression fix, prep script added)
+name: Build and publish Alice Control Beta 30 (music-reactive stage visualisation)
 
 on:
   workflow_dispatch:
@@ -85,7 +85,7 @@ jobs:
           body: |
             ## Alice Control 0.9.0 Beta 30
 
-            - Adds a layered animated visual field around the 3D station, with album-art colour ambience, orbiting light trails and floating particles. ("Поставь музыку на паузу" / "Продолжи музыку") and acknowledges as soon as the command is sent, with native transport fallback if the text path fails.
+            - Adds a layered animated visual field around the 3D station, with album-art colour ambience, orbiting light trails and floating particles.
             - Keeps the existing 3D station rotation and sway intact; visual effects pause when the stage is off-screen and respect reduced-motion settings.
             - Removes persistent local-network discovery status and redundant last-updated timestamp from the interface.
             - Corrects navigation breadcrumbs to match Overview, My Stations, Music, Alice and Settings.
