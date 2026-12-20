@@ -161,8 +161,12 @@ test('station polling does not start a second artwork lookup beside the frontend
   const worker = backend.match(/def _state_worker\(self, key, device\):[\s\S]*?\n    @Slot/)?.[0] || '';
   assert.match(worker, /self\.glagol\.read_state\(device\)/);
   assert.doesNotMatch(worker, /resolve_track_cover/);
-  assert.match(backend, /transferred_to_download = False/);
-  assert.match(backend, /cached_image\.verify\(\)/);
+  const artwork = fs.readFileSync(path.join(root, 'alice_control', 'artwork.py'), 'utf8');
+  assert.match(backend, /ArtworkEngine\(COVER_DIR, self\.glagol\.resolve_track_cover\)/);
+  assert.match(backend, /self\.artwork\.resolve_track\(/);
+  assert.match(artwork, /async def resolve_track\(/);
+  assert.match(artwork, /self\._validate_url\(str\(response\.url\)\)/);
+  assert.match(artwork, /self\._encode_image\(b"".join\(chunks\)\)/);
 });
 
 test("navigation uses requested section labels and hides noisy network/protocol status", () => {
