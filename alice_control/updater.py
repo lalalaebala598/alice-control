@@ -133,8 +133,9 @@ def _check_via_atom(config: dict[str, str], current_version: str) -> dict[str, o
             title = entry.findtext("a:title", default="", namespaces=ns)
             tag = title.strip()
         try:
-            if compare_versions(tag, current_version) > 0:
-                candidates.append((tag, entry))
+            if "-" in tag or compare_versions(tag, current_version) <= 0:
+                continue
+            candidates.append((tag, entry))
         except ValueError:
             continue
     if not candidates:
@@ -187,7 +188,7 @@ def check_for_update(current_version: str = APP_VERSION) -> dict[str, object]:
 
     candidates: list[tuple[str, dict[str, object]]] = []
     for release in releases:
-        if not isinstance(release, dict) or release.get("draft"):
+        if not isinstance(release, dict) or release.get("draft") or release.get("prerelease"):
             continue
         tag = str(release.get("tag_name", ""))
         try:
