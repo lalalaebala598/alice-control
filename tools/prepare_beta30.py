@@ -2,7 +2,7 @@ from hashlib import sha256
 from pathlib import Path
 import re
 
-VERSION = "0.9.0-beta.30"
+VERSION = "0.9.0-beta.31"
 
 
 def replace_once(path: str, pattern: str, replacement: str) -> None:
@@ -29,10 +29,10 @@ if len(header) != 12 or header[:4] != b"glTF" or int.from_bytes(header[4:8], "li
 if sha256(model.read_bytes()).hexdigest() != before_hash:
     raise SystemExit("Station Midi GLB changed during release preparation.")
 
-replace_once("installer/Setup.cs", r"0\.9\.0 Beta 18", "0.9.0 Beta 30")
+replace_once("installer/Setup.cs", r"0\.9\.0 Beta 18", "0.9.0 Beta 31")
 replace_once("installer/Setup.cs", r"0\.9\.0-beta\.18", VERSION)
 replace_once("alice_control/updater.py", r'APP_VERSION = "0\.9\.0-beta\.18"', f'APP_VERSION = "{VERSION}"')
 replace_once("ui/app.js", r'"0\.9\.0-beta\.18"', f'"{VERSION}"')
-replace_once("main.py", r'AliceControl/0\.9\.0-beta\.18', "AliceControl/0.9.0-beta.30")
+replace_once("main.py", r'AliceControl/0\.9\.0-beta\.18', "AliceControl/0.9.0-beta.31")
 
 print(f"Prepared Alice Control {VERSION}; Station Midi GLB SHA-256 unchanged: {before_hash}.")
