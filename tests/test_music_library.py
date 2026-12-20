@@ -79,6 +79,7 @@ class MusicLibrarySerializationTests(unittest.TestCase):
             result = music_library.prepare_library_playback("x", "track", "123:456", "No title", "")
         self.assertEqual(result["title"], "Track")
         self.assertEqual(result["artist"], "Artist")
+        self.assertEqual(result["trackId"], "123")
         self.assertIn("Включи песню Track исполнителя Artist", result["command"])
         self.assertEqual(client.requested, ["123:456"])
 
