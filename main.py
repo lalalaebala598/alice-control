@@ -30,6 +30,7 @@ from PySide6.QtWidgets import QApplication, QMainWindow, QMenu, QStyle, QSystemT
 from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
+from alice_control.artwork import ArtworkEngine
 from alice_control.devices import guess_station_model
 from alice_control.glagol import GlagolClient
 from alice_control.music_library import MusicAuthError, MusicLibraryError, load_library, prepare_library_playback, set_track_feedback
@@ -103,10 +104,9 @@ class Backend(QObject):
         self._state_busy: set[str] = set()
         self._volume_locks: dict[str, threading.Lock] = {}
         self._volume_pending: dict[str, int] = {}
+        self.artwork = ArtworkEngine(COVER_DIR, self.glagol.resolve_track_cover)
         self._cover_inflight: set[str] = set()
         self._cover_cancelled: set[str] = set()
-        self._cover_identity_cache = self._load_cover_identity_cache()
-        self._cover_request_identity: dict[str, str] = {}
         self._update_busy = False
         self._download_busy = False
         self._latest_update: dict | None = None
@@ -857,64 +857,6 @@ class Backend(QObject):
         except OSError:
             return ""
 
-    def _load_cover_identity_cache(self):
-        path = COVER_DIR / "track-index.json"
-        try:
-            value = json.loads(path.read_text(encoding="utf-8"))
-            if isinstance(value, dict):
-                return {
-                    str(key): str(url) for key, url in value.items()
-                    if isinstance(key, str) and isinstance(url, str) and url.startswith("https://")
-                }
-        except (OSError, ValueError, TypeError):
-            pass
-        return {}
-
-    def _cover_identity_key(self, title, artist, album, duration, version):
-        identity = "|".join(" ".join(str(value or "").casefold().split()) for value in (
-            title, artist, album, version, int(float(duration or 0) // 5) * 5 if str(duration or "").replace(".", "", 1).isdigit() else ""
-        ))
-        return hashlib.sha256(identity.encode("utf-8")).hexdigest()
-
-    def _remember_cover_identity(self, key, url):
-        if not key or not url:
-            return
-        with self._lock:
-            self._cover_identity_cache[key] = url
-            if len(self._cover_identity_cache) > 2500:
-                self._cover_identity_cache = dict(list(self._cover_identity_cache.items())[-2000:])
-            try:
-                COVER_DIR.mkdir(parents=True, exist_ok=True)
-                target = COVER_DIR / "track-index.json"
-                temporary = target.with_name(target.name + "." + uuid.uuid4().hex + ".tmp")
-                temporary.write_text(json.dumps(self._cover_identity_cache, ensure_ascii=False), encoding="utf-8")
-                temporary.replace(target)
-            except OSError:
-                logger.debug("Не удалось сохранить индекс обложек", exc_info=True)
-
-
-    def _forget_cover_identity(self, request_id):
-        with self._lock:
-            key = self._cover_request_identity.pop(request_id, "")
-            if not key:
-                return
-            self._cover_identity_cache.pop(key, None)
-            try:
-                target = COVER_DIR / "track-index.json"
-                temporary = target.with_name(target.name + "." + uuid.uuid4().hex + ".tmp")
-                temporary.write_text(json.dumps(self._cover_identity_cache, ensure_ascii=False), encoding="utf-8")
-                temporary.replace(target)
-            except OSError:
-                logger.debug("Не удалось обновить индекс обложек", exc_info=True)
-
-    @Slot(str, str, str, str, str, str)
-    def rememberCoverForTrack(self, title: str, artist: str, album: str, duration: str, version: str, url: str):
-        parsed = urlparse(str(url or ""))
-        if parsed.scheme != "https" or not is_allowed_cover_host(parsed.hostname or ""):
-            return
-        key = self._cover_identity_key(title, artist, album, duration, version)
-        self._remember_cover_identity(key, url)
-
     @Slot(str)
     def cancelCover(self, request_id: str):
         if not request_id:
@@ -922,9 +864,12 @@ class Backend(QObject):
         with self._lock:
             self._cover_cancelled.add(request_id)
 
-    @Slot(str, str, str, str, str, str)
-    def resolveCover(self, request_id: str, title: str, artist: str, album: str, duration: str = "", version: str = ""):
-        """Resolve artwork using persistent track identity and the shared image cache."""
+    @Slot(str, str, str, str, str, str, str)
+    def resolveCover(
+        self, request_id: str, title: str, artist: str, album: str,
+        duration: str = "", version: str = "", preferred_url: str = "",
+    ):
+        """Resolve a track through the unified artwork engine."""
         with self._lock:
             if request_id in self._cover_inflight:
                 return
@@ -932,158 +877,101 @@ class Backend(QObject):
             self._cover_inflight.add(request_id)
         threading.Thread(
             target=self._resolve_cover_worker,
-            args=(request_id, str(title or ""), str(artist or ""), str(album or ""), str(duration or ""), str(version or "")),
+            args=(request_id, str(title or ""), str(artist or ""), str(album or ""),
+                  str(duration or ""), str(version or ""), str(preferred_url or "")),
             daemon=True,
         ).start()
 
-    def _resolve_cover_worker(self, request_id: str, title: str, artist: str, album: str, duration: str, version: str):
-        transferred_to_download = False
-        identity_key = self._cover_identity_key(title, artist, album, duration, version)
+    def _resolve_cover_worker(
+        self, request_id: str, title: str, artist: str, album: str,
+        duration: str, version: str, preferred_url: str,
+    ):
         try:
+            self.coverDiagnostic.emit(json.dumps({
+                "id": request_id, "stage": "searching",
+                "message": "Подбираем и проверяем обложку…",
+            }, ensure_ascii=False))
+            result = asyncio.run(self.artwork.resolve_track(
+                title, artist, album, duration, version, preferred_url
+            ))
             with self._lock:
-                if request_id in self._cover_cancelled:
-                    return
-                cached_url = self._cover_identity_cache.get(identity_key)
-            if cached_url:
-                logger.info("Обложка трека найдена в локальном индексе")
-                url = cached_url
+                cancelled = request_id in self._cover_cancelled
+            if cancelled:
+                return
+            if result.get("ok"):
+                self.coverDiagnostic.emit(json.dumps({
+                    "id": request_id, "stage": "verified",
+                    "message": "Обложка проверена и готова к отображению.",
+                }, ensure_ascii=False))
             else:
-                logger.info("Ищем обложку: %s / %s", title[:100], artist[:100])
-                self.coverDiagnostic.emit(json.dumps({"id": request_id, "stage": "searching", "message": "Ищем обложку в каталогах…"}, ensure_ascii=False))
-                url = asyncio.run(self.glagol.resolve_track_cover(title, artist, album, duration or None, version))
-            with self._lock:
-                if request_id in self._cover_cancelled:
-                    return
-            if url:
-                with self._lock:
-                    self._cover_inflight.discard(request_id)
-                self._remember_cover_identity(identity_key, url)
-                with self._lock:
-                    self._cover_request_identity[request_id] = identity_key
-                logger.info("Каталог вернул обложку: %s", urlparse(url).hostname or "unknown host")
-                self.coverDiagnostic.emit(json.dumps({"id": request_id, "stage": "found", "message": "Обложка найдена, загружаем изображение…"}, ensure_ascii=False))
-                self.loadCover(request_id, url)
-                transferred_to_download = True
-                return
-            logger.warning("В каталогах не найдена обложка: %s / %s", title[:100], artist[:100])
-            self.coverDiagnostic.emit(json.dumps({"id": request_id, "stage": "not_found", "message": "Каталоги не вернули обложку для этого трека."}, ensure_ascii=False))
-            self.coverReady.emit(json.dumps({"id": request_id, "data": ""}, ensure_ascii=False))
+                self.coverDiagnostic.emit(json.dumps({
+                    "id": request_id, "stage": "not_found",
+                    "message": "Подходящую обложку пока не удалось получить.",
+                    "error": result.get("error", ""),
+                }, ensure_ascii=False))
+            payload = {
+                "id": request_id,
+                "data": result.get("data", ""),
+                "source_url": result.get("source_url", ""),
+                "source": result.get("source", ""),
+            }
+            self.coverReady.emit(json.dumps(payload, ensure_ascii=False))
         except Exception as error:
-            logger.exception("Поиск обложки завершился ошибкой")
-            self.coverDiagnostic.emit(json.dumps({"id": request_id, "stage": "search_error", "message": f"Ошибка поиска: {type(error).__name__}"}, ensure_ascii=False))
-            self.coverReady.emit(json.dumps({"id": request_id, "data": ""}, ensure_ascii=False))
-        finally:
-            if not transferred_to_download:
-                with self._lock:
-                    self._cover_inflight.discard(request_id)
-                    self._cover_cancelled.discard(request_id)
-
-    @Slot(str, str)
-    def loadCover(self, request_id, url):
-        with self._lock:
-            if request_id in self._cover_cancelled:
-                self._cover_inflight.discard(request_id)
-                self._cover_cancelled.discard(request_id)
-                return
-        parsed = urlparse(url)
-        host = (parsed.hostname or "").lower()
-        if parsed.scheme != "https" or not is_allowed_cover_host(host):
-            self.coverReady.emit(json.dumps({"id": request_id, "data": ""}))
-            return
-        cache_file = COVER_DIR / (hashlib.sha256(url.encode("utf-8")).hexdigest() + ".b64")
-        with self._lock:
-            if request_id in self._cover_inflight:
-                return
-            self._cover_inflight.add(request_id)
-        threading.Thread(target=self._cover_worker, args=(request_id, url, cache_file), daemon=True).start()
-
-    def _cover_worker(self, request_id, url, cache_file):
-        try:
-            data_url = ""
-            if cache_file.exists():
-                try:
-                    cached_value = cache_file.read_text(encoding="ascii")
-                    header, encoded = cached_value.split(",", 1)
-                    if header != "data:image/jpeg;base64":
-                        raise ValueError("invalid cover cache header")
-                    decoded = base64.b64decode(encoded, validate=True)
-                    with Image.open(BytesIO(decoded)) as cached_image:
-                        cached_image.verify()
-                    data_url = cached_value
-                except (OSError, ValueError, UnicodeError):
-                    logger.info("Повреждённый кэш обложки удалён")
-                    cache_file.unlink(missing_ok=True)
-            if not data_url:
-                async def fetch():
-                    timeout = aiohttp.ClientTimeout(total=8)
-                    headers = {
-                        "User-Agent": "AliceControl/1.3.1",
-                        "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-                        "Referer": "https://music.yandex.ru/",
-                    }
-                    async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
-                        async with session.get(url, allow_redirects=True) as response:
-                            response.raise_for_status()
-                            final_host = (response.url.host or "").lower()
-                            if not is_allowed_cover_host(final_host):
-                                raise ValueError("unexpected image host")
-                            mime = response.headers.get("Content-Type", "").split(";", 1)[0].lower()
-                            # Some image CDNs mislabel valid artwork as octet-stream or
-                            # text/plain. Do not trust MIME alone: the decoded image format,
-                            # dimensions and pixel data below are the real validation.
-                            parts = []
-                            size = 0
-                            async for part in response.content.iter_chunked(64 * 1024):
-                                size += len(part)
-                                if size > 8 * 1024 * 1024:
-                                    raise ValueError("image too large")
-                                parts.append(part)
-                            body = b"".join(parts)
-                            with Image.open(BytesIO(body)) as image:
-                                if image.format not in {"JPEG", "PNG", "WEBP", "GIF", "BMP", "AVIF"}:
-                                    raise ValueError("unsupported image format")
-                                if image.width <= 0 or image.height <= 0 or image.width * image.height > 24_000_000:
-                                    raise ValueError("image dimensions are too large")
-                                image.seek(0)
-                                image.load()
-                                image.thumbnail((600, 600), Image.Resampling.LANCZOS)
-                                optimized = BytesIO()
-                                image.convert("RGB").save(optimized, format="JPEG", quality=87, optimize=True)
-                            logger.info("Обложка декодирована: mime=%s format=%s bytes=%s",
-                                        mime or "unknown", image.format if "image" in locals() else "unknown", len(body))
-                            return "data:image/jpeg;base64," + base64.b64encode(optimized.getvalue()).decode("ascii")
-                data_url = asyncio.run(fetch())
-                try:
-                    COVER_DIR.mkdir(parents=True, exist_ok=True)
-                    temporary_file = cache_file.with_name(cache_file.stem + "." + uuid.uuid4().hex + ".tmp")
-                    try:
-                        temporary_file.write_text(data_url, encoding="ascii")
-                        temporary_file.replace(cache_file)
-                    finally:
-                        temporary_file.unlink(missing_ok=True)
-                    _prune_cover_cache()
-                except OSError:
-                    # A cache write must never make a successfully decoded image disappear.
-                    logger.warning("Не удалось сохранить обложку в локальный кэш", exc_info=True)
-            logger.info("Обложка загружена и декодирована: %s", urlparse(url).hostname or "unknown host")
+            logger.exception("Artwork engine failed")
             with self._lock:
                 cancelled = request_id in self._cover_cancelled
             if not cancelled:
-                self.coverDiagnostic.emit(json.dumps({"id": request_id, "stage": "downloaded", "message": "Изображение скачано и декодировано. Передаём в интерфейс…"}, ensure_ascii=False))
-                self.coverReady.emit(json.dumps({"id": request_id, "data": data_url}, ensure_ascii=False))
-        except Exception as error:
-            self._forget_cover_identity(request_id)
-            logger.exception("Не удалось загрузить изображение обложки")
-            with self._lock:
-                cancelled = request_id in self._cover_cancelled
-            if not cancelled:
-                self.coverDiagnostic.emit(json.dumps({"id": request_id, "stage": "download_error", "message": f"Ошибка загрузки: {type(error).__name__}"}, ensure_ascii=False))
+                self.coverDiagnostic.emit(json.dumps({
+                    "id": request_id, "stage": "error",
+                    "message": f"Ошибка обработки обложки: {type(error).__name__}",
+                }, ensure_ascii=False))
                 self.coverReady.emit(json.dumps({"id": request_id, "data": ""}, ensure_ascii=False))
         finally:
             with self._lock:
                 self._cover_inflight.discard(request_id)
                 self._cover_cancelled.discard(request_id)
-                self._cover_request_identity.pop(request_id, None)
+
+    @Slot(str, str)
+    def loadCover(self, request_id: str, url: str):
+        """Load a library artwork URL through the same validator and cache."""
+        with self._lock:
+            if request_id in self._cover_inflight:
+                return
+            self._cover_cancelled.discard(request_id)
+            self._cover_inflight.add(request_id)
+        threading.Thread(
+            target=self._load_cover_worker,
+            args=(request_id, str(url or "")),
+            daemon=True,
+        ).start()
+
+    def _load_cover_worker(self, request_id: str, url: str):
+        try:
+            data_url = asyncio.run(self.artwork.load_url(url))
+            with self._lock:
+                cancelled = request_id in self._cover_cancelled
+            if not cancelled:
+                self.coverDiagnostic.emit(json.dumps({
+                    "id": request_id, "stage": "verified",
+                    "message": "Обложка загружена и проверена.",
+                }, ensure_ascii=False))
+                self.coverReady.emit(json.dumps({
+                    "id": request_id, "data": data_url, "source_url": url,
+                }, ensure_ascii=False))
+        except Exception as error:
+            logger.info("Library artwork load failed: %s", type(error).__name__)
+            with self._lock:
+                cancelled = request_id in self._cover_cancelled
+            if not cancelled:
+                self.coverDiagnostic.emit(json.dumps({
+                    "id": request_id, "stage": "download_error",
+                    "message": f"Не удалось загрузить обложку: {type(error).__name__}",
+                }, ensure_ascii=False))
+                self.coverReady.emit(json.dumps({"id": request_id, "data": ""}, ensure_ascii=False))
+        finally:
+            with self._lock:
+                self._cover_inflight.discard(request_id)
+                self._cover_cancelled.discard(request_id)
 
 
 class MainWindow(QMainWindow):
