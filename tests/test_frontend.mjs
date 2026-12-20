@@ -361,7 +361,7 @@ test("ambient palette drives smooth background and real WebGL material light", (
 });
 
 
-test("Alice Control 1.6.6 restores vivid artwork ambience and keeps the mini-player docked", () => {
+test("Alice Control 1.6.7 restores vivid artwork ambience and keeps the mini-player docked", () => {
   const ambientCss = fs.readFileSync(path.join(root, "ui", "ambient.css"), "utf8");
   const ambientJs = fs.readFileSync(path.join(root, "ui", "ambient.js"), "utf8");
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
@@ -376,8 +376,8 @@ test("Alice Control 1.6.6 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "1.6.6"'));
-  assert.ok(installer.includes("Alice Control · 1.6.6"));
+  assert.ok(updater.includes('APP_VERSION = "1.6.7"'));
+  assert.ok(installer.includes("Alice Control · 1.6.7"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -409,7 +409,7 @@ test("1.6.5 smoothly interpolates artwork colors and allows hiding/restoring the
   assert.match(styles, /\.overview-grid\.stage-hidden \.player-surface/);
 });
 
-test("1.6.6 uses consistent SVG rating icons and a floating multi-heart like animation", () => {
+test("1.6.7 uses consistent SVG rating icons and a floating multi-heart like animation", () => {
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
   assert.match(html, /id="overviewLikeButton"[^>]*>\s*<svg[^>]*viewBox="0 0 24 24"/s);
   assert.match(html, /id="overviewDislikeButton"[^>]*>\s*<svg[^>]*viewBox="0 0 24 24"/s);
@@ -420,4 +420,16 @@ test("1.6.6 uses consistent SVG rating icons and a floating multi-heart like ani
   assert.match(app, /playHeartBurst\(sourceButton \|\| el\("trackLikeButton"\)\)/);
   assert.match(styles, /@keyframes heart-particle-flight/);
   assert.match(styles, /prefers-reduced-motion:reduce/);
+});
+
+test("1.6.7 has dedicated liked tracks, artist details and sequential play-all", () => {
+  assert.ok(html.indexOf('data-page="music"') < html.indexOf('data-page="stations"'));
+  assert.ok(html.indexOf('data-page="liked"') < html.indexOf('data-page="settings"'));
+  assert.match(html, /id="likedPlayAll"/);
+  assert.match(html, /id="likedArtistsGrid"/);
+  assert.match(html, /id="likedArtistDetail"/);
+  assert.match(app, /function startLikedQueue\(tracks\)/);
+  assert.match(app, /function openLikedArtist\(artist\)/);
+  assert.match(app, /function playNextLikedQueueTrack\(\)/);
+  assert.doesNotMatch(html, /data-library-tab="albums"/);
 });
