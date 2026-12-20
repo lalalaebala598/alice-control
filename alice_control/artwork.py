@@ -5,11 +5,10 @@ decodes artwork, validates every redirect, and returns a small local data URL.
 """
 from __future__ import annotations
 
-import asyncio
 import base64
 import hashlib
 import logging
-import threading
+import uuid
 from io import BytesIO
 from pathlib import Path
 from urllib.parse import urlparse
@@ -35,8 +34,6 @@ class ArtworkEngine:
     def __init__(self, cache_dir: Path, catalog_resolver):
         self.cache_dir = Path(cache_dir)
         self.catalog_resolver = catalog_resolver
-        self._lock = threading.RLock()
-        self._inflight: dict[str, threading.Event] = {}
 
     @staticmethod
     def identity(title: str, artist: str, album: str, duration: str = "", version: str = "") -> str:
@@ -122,7 +119,7 @@ class ArtworkEngine:
 
     def _write_cache(self, path: Path, body: bytes) -> None:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
-        temporary = path.with_name(path.name + ".tmp")
+        temporary = path.with_name(path.name + "." + uuid.uuid4().hex + ".tmp")
         try:
             temporary.write_bytes(body)
             temporary.replace(path)
