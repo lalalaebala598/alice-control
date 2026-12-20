@@ -6,7 +6,7 @@ datas = [
     ("update_config.json", "."),
 ]
 binaries = []
-hiddenimports = ["keyring.backends.Windows", "qrcode.image.pil"]
+hiddenimports = ["keyring.backends.Windows", "qrcode.image.pil", "yandex_music"]
 
 a = Analysis(
     ["main.py"],
