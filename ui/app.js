@@ -777,9 +777,26 @@ function sendTrackFeedback(kind) {
   const state = currentState, trackId = String(state.track_id || "");
   if (!trackId && !state.title) { toast("Не удалось определить текущий трек."); return; }
   const normalize = (value) => String(value || "").trim().toLocaleLowerCase().replace(/\s+/g, " ");
-  const existing = (musicLibrary?.[kind === "like" ? "likedTracks" : "dislikedTracks"] || []).some((item) => item.id === trackId || item.id === trackId.split(":")[0] || (normalize(item.title) === normalize(state.title) && normalize(item.artist) === normalize(state.artist)));
-  feedbackBusy = true; renderTrackFeedback(); el("trackFeedbackHint").textContent = "Сохраняем отметку в Яндекс Музыке…";
-  backend.setTrackFeedback(trackId, String(state.title || ""), String(state.artist || ""), kind, !existing);
+  const matches = (item) => item.id === trackId || item.id === trackId.split(":")[0] ||
+    (normalize(item.title) === normalize(state.title) && normalize(item.artist) === normalize(state.artist));
+  const liked = (musicLibrary?.likedTracks || []).some(matches);
+  const disliked = (musicLibrary?.dislikedTracks || []).some(matches);
+  const enabled = kind === "like" ? !liked : !disliked;
+  if (!musicLibrary) musicLibrary = { likedTracks: [], dislikedTracks: [], albums: [] };
+  const target = kind === "like" ? "likedTracks" : "dislikedTracks";
+  const opposite = kind === "like" ? "dislikedTracks" : "likedTracks";
+  const entry = { id: trackId, title: String(state.title || ""), artist: String(state.artist || "") };
+  for (const list of [target, opposite]) musicLibrary[list] = (musicLibrary[list] || []).filter(item => !matches(item));
+  if (enabled) musicLibrary[target].unshift(entry);
+  feedbackBusy = true;
+  renderTrackFeedback();
+  el("trackFeedbackHint").textContent = enabled ? "Отметка обновлена. Синхронизируем с Яндекс Музыкой…" : "Снимаем отметку…";
+  const buttons = [el("trackLikeButton"), el("trackDislikeButton"), el("overviewLikeButton"), el("overviewDislikeButton")].filter(Boolean);
+  buttons.forEach(button => {
+    button.classList.remove("heart-burst");
+    if (enabled && kind === "like" && button.id.toLowerCase().includes("like")) { void button.offsetWidth; button.classList.add("heart-burst"); }
+  });
+  backend.setTrackFeedback(trackId, String(state.title || ""), String(state.artist || ""), kind, enabled);
 }
 function renderTrackFeedbackResult(raw) {
   let result; try { result = JSON.parse(raw); } catch { result = { ok: false, error: "Не удалось прочитать ответ Яндекс Музыки." }; }
