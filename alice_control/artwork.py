@@ -42,7 +42,7 @@ class ArtworkEngine:
 
         def clean(value):
             value = unicodedata.normalize("NFKC", str(value or "")).casefold()
-            value = re.sub(r"\\s+", " ", value).strip()
+            value = re.sub(r"\s+", " ", value).strip()
             return value
 
         duration_bucket = ""
