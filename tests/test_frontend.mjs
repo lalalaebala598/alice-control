@@ -237,7 +237,7 @@ test("1.6.2 stage lighting avoids a second animated canvas loop", () => {
   assert.match(html, /id="stageFxCanvas" class="stage-fx-canvas"/);
   assert.match(app, /function initStageFx\(\)/);
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
-  assert.doesNotMatch(app.match(/function initStageFx\(\)[\s\S]*?\n\}/)?.[0] || "", /requestAnimationFrame/);
+  assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow in 1.6.2. */ }"));
   assert.match(ambientCss, /stage-fx-canvas/);
   assert.match(app, /new IntersectionObserver\(/);
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
