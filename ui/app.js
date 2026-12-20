@@ -1287,7 +1287,7 @@ function previewVolume() {
   volumeDragging = true;
   updateVolumeControls();
   if (volumeTimer !== null) window.clearTimeout(volumeTimer);
-  volumeTimer = window.setTimeout(sendVolume, 500);
+  volumeTimer = window.setTimeout(sendVolume, 160);
 }
 
 function sendVolume() {
