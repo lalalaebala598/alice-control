@@ -362,3 +362,22 @@ test("ambient palette drives smooth background and real WebGL material light", (
   assert.ok(app.includes("color+=uAmbientTint*base*ambientBounce"));
   assert.ok(ambient.includes("cache.set(key,colors)"));
 });
+
+
+test("Alice Control 1.6 uses a multi-color artwork palette and premium mini-player states", () => {
+  const ambient = fs.readFileSync(path.join(root, "ui", "ambient.js"), "utf8");
+  const ambientCss = fs.readFileSync(path.join(root, "ui", "ambient.css"), "utf8");
+  const updater = fs.readFileSync(path.join(root, "alice_control", "updater.py"), "utf8");
+  const installer = fs.readFileSync(path.join(root, "installer", "Setup.cs"), "utf8");
+  assert.match(ambient, /const cache=new Map\(\)/);
+  assert.match(ambient, /function extract\(image\)/);
+  assert.match(ambient, /--ambient-d/);
+  assert.match(ambient, /cache\.size>120/);
+  assert.match(ambientCss, /ambient-cloud-drift/);
+  assert.match(ambientCss, /\.global-mini-player/);
+  assert.match(ambientCss, /\.mini-player-play/);
+  assert.match(ambientCss, /prefers-reduced-motion/);
+  assert.match(updater, /APP_VERSION = "1\.6\.0"/);
+  assert.match(installer, /Alice Control · 1\.6\.0/);
+  assert.match(app, /button\.id === "miniPlayPause"/);
+});
