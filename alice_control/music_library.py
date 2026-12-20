@@ -82,7 +82,7 @@ def _track_item(track: Any, feedback: str = "") -> dict[str, Any]:
         "albumId": str(album_id or ""),
         "title": str(_value(track, "title", default="Без названия") or "Без названия"),
         "artist": _artists(track),
-        "album": str(_value(track, "albums", default=[{}])[0].title if _value(track, "albums", default=[]) else ""),
+        "album": str(_value((_value(track, "albums", default=[]) or [{}])[0], "title", default="") or ""),
         "cover": _cover_uri(track),
         "feedback": feedback,
         "kind": "track",
