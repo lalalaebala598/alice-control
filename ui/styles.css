@@ -510,3 +510,23 @@ button:not(:disabled), .station-row { transition-property: transform,box-shadow,
 @media (prefers-reduced-motion: reduce) {
   .refresh-animated.is-refreshing svg, .scan-button.is-loading svg, .page.active.page-arriving { animation: none !important; }
 }
+
+
+/* Beta 30: layered, low-cost ambient stage visualisation. */
+.speaker-stage { --stage-depth: 1; background: radial-gradient(ellipse 58% 58% at 50% 52%, color-mix(in srgb,var(--cover-accent,#814ca5) 22%,transparent), transparent 72%), radial-gradient(ellipse at 50% 100%,rgba(0,0,0,.38),transparent 65%), linear-gradient(180deg,rgba(13,10,18,.18),rgba(7,6,10,.48)); }
+.speaker-stage::before, .speaker-stage::after { width: min(78%,310px); border-color: color-mix(in srgb,var(--cover-accent,#a560d9) 34%,transparent); filter: drop-shadow(0 0 10px color-mix(in srgb,var(--cover-accent,#a560d9) 25%,transparent)); }
+.speaker-stage.is-playing::before { animation-duration: 5.8s; }
+.speaker-stage.is-playing::after { animation-duration: 5.8s; }
+.stage-fx-canvas { position:absolute; z-index:0; inset:0; display:block; width:100%; height:100%; pointer-events:none; opacity:.92; }
+#speakerCanvas { z-index:1; }
+.stage-glow { width:56%; height:26%; bottom:8%; opacity:.42; filter:blur(48px); }
+.speaker-stage.is-playing .stage-glow { opacity:.78; filter:blur(43px); }
+.speaker-stage.is-playing .stage-orbit { border-color:color-mix(in srgb,var(--cover-accent,#a560d9) 24%,transparent); }
+.speaker-stage.is-playing .orbit-a { animation: stage-orbit-drift 17s linear infinite; }
+.speaker-stage.is-playing .orbit-b { animation: stage-orbit-drift 23s linear infinite reverse; }
+@keyframes stage-orbit-drift { from { rotate:0deg; } to { rotate:360deg; } }
+body { transition: background-color .7s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .speaker-stage.is-playing::before,.speaker-stage.is-playing::after,.speaker-stage.is-playing .stage-glow,.speaker-stage.is-playing .stage-orbit { animation:none !important; }
+}
+html.animations-off .stage-fx-canvas { opacity:.22; }
