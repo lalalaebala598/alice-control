@@ -322,3 +322,12 @@ test("validated Station artwork is remembered by normalized track identity", () 
   assert.match(app, /backend\.rememberCoverForTrack\(/);
   assert.match(app, /backend\.cancelCover\(activeCoverId\)/);
 });
+
+
+test("mini-player receives the same verified cover and ignores stale image events", () => {
+  const show = app.match(/function showCover\(dataUrl, options = \{\}\) \{[\s\S]*?\n\}/)?.[0] || "";
+  assert.match(show, /const miniCover = el\("miniPlayerCover"\)/);
+  assert.match(show, /miniCover\.src = dataUrl/);
+  assert.match(show, /renderId !== coverRenderSequence \|\| trackKey !== trackSignature\(currentState\)/);
+  assert.match(show, /miniCover\.removeAttribute\("src"\)/);
+});
