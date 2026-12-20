@@ -695,7 +695,13 @@ function renderTrackFeedback() {
     (normalize(item.title) === normalize(state.title) && normalize(item.artist) === normalize(state.artist));
   const liked = !!(musicLibrary?.likedTracks || []).some(matches);
   const disliked = !!(musicLibrary?.dislikedTracks || []).some(matches);
-  like.disabled = !authConnected || !hasTrack || feedbackBusy; dislike.disabled = !authConnected || !hasTrack || feedbackBusy;
+  const buttons = [like, dislike, el("overviewLikeButton"), el("overviewDislikeButton")].filter(Boolean);
+  buttons.forEach((button) => { button.disabled = !authConnected || !hasTrack || feedbackBusy; });
+  const overviewLike = el("overviewLikeButton"), overviewDislike = el("overviewDislikeButton");
+  if (overviewLike && overviewDislike) {
+    overviewLike.classList.toggle("selected", liked); overviewDislike.classList.toggle("selected", disliked);
+    overviewLike.setAttribute("aria-pressed", String(liked)); overviewDislike.setAttribute("aria-pressed", String(disliked));
+  }
   like.classList.toggle("selected", liked); dislike.classList.toggle("selected", disliked);
   like.setAttribute("aria-pressed", String(liked)); dislike.setAttribute("aria-pressed", String(disliked));
   el("trackFeedbackHint").textContent = !authConnected ? "Подключи аккаунт Яндекса." : !hasTrack ? "Включи трек, чтобы поставить отметку." : liked ? "Трек уже в твоих любимых." : disliked ? "Трек отмечен как нежелательный." : "Отметка сразу сохранится в Яндекс Музыке.";
@@ -714,12 +720,20 @@ function renderTrackFeedbackResult(raw) {
   feedbackBusy = false;
   if (!result.ok) { el("trackFeedbackHint").textContent = result.error || "Не удалось изменить отметку."; renderTrackFeedback(); toast(result.error || "Яндекс Музыка не подтвердила изменение."); return; }
   toast(result.feedback === "none" ? "Отметка снята." : result.feedback === "like" ? "Добавлено в «Мне нравится»." : "Добавлено в дизлайки.");
+  if (result.feedback === "like") {
+    for (const button of [el("trackLikeButton"), el("overviewLikeButton")].filter(Boolean)) {
+      button.classList.remove("heart-burst"); void button.offsetWidth; button.classList.add("heart-burst");
+      window.setTimeout(() => button.classList.remove("heart-burst"), 760);
+    }
+  }
   backend.loadMusicLibrary();
 }
 document.querySelectorAll("[data-library-tab]").forEach((button) => button.addEventListener("click", () => { activeLibraryTab = button.dataset.libraryTab; renderLibraryTab(); }));
 el("musicLibraryRefresh").addEventListener("click", () => { if (backend) backend.loadMusicLibrary(); });
 el("trackLikeButton").addEventListener("click", () => sendTrackFeedback("like"));
 el("trackDislikeButton").addEventListener("click", () => sendTrackFeedback("dislike"));
+el("overviewLikeButton")?.addEventListener("click", () => sendTrackFeedback("like"));
+el("overviewDislikeButton")?.addEventListener("click", () => sendTrackFeedback("dislike"));
 
 function updateSeekJumps(seekable) {
   const canSeek = !!(seekable && authConnected && selectedDevice()?.online && !seekPending && !playbackPending);
