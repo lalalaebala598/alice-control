@@ -23,3 +23,115 @@ body::after{content:none!important;animation:none!important;filter:none!importan
 .speaker-stage.is-playing .stage-orbit{animation:none}
 .global-mini-player{backdrop-filter:none;background:rgba(22,17,30,.96)}
 @media(prefers-reduced-motion:reduce){body::before,.stage-glow,.global-mini-player,.mini-player-button{transition:none!important;animation:none!important}}
+
+
+/* Alice Control 1.6.3: artwork-led cinematic ambient system.
+   Rich color comes from the active cover; effects are layered with gradients and
+   composited transforms rather than expensive full-window blur filters. */
+:root{
+ --ambient-glow-a:color-mix(in srgb,var(--ambient-a) 82%,transparent);
+ --ambient-glow-b:color-mix(in srgb,var(--ambient-b) 76%,transparent);
+ --ambient-glow-c:color-mix(in srgb,var(--ambient-c) 72%,transparent);
+ --ambient-glow-d:color-mix(in srgb,var(--ambient-d) 64%,transparent);
+ --ambient-transition:1.15s cubic-bezier(.2,.72,.18,1);
+}
+body::before{
+ content:"";position:fixed;inset:-8%;z-index:0;pointer-events:none;
+ opacity:.92;filter:none;transform:translate3d(0,0,0) scale(1);
+ background:
+  radial-gradient(ellipse 42% 34% at 12% 12%,color-mix(in srgb,var(--ambient-glow-a) 46%,transparent),transparent 74%),
+  radial-gradient(ellipse 44% 38% at 88% 18%,color-mix(in srgb,var(--ambient-glow-b) 42%,transparent),transparent 76%),
+  radial-gradient(ellipse 46% 40% at 72% 88%,color-mix(in srgb,var(--ambient-glow-c) 36%,transparent),transparent 78%),
+  radial-gradient(ellipse 36% 32% at 18% 82%,color-mix(in srgb,var(--ambient-glow-d) 32%,transparent),transparent 78%),
+  linear-gradient(135deg,#100d16 0%,#100d17 48%,#0b0a10 100%);
+ transition:opacity .8s ease;
+ animation:ambient-drift-a 26s ease-in-out infinite alternate;
+}
+body::after{
+ content:"";display:block!important;position:fixed;inset:-10%;z-index:0;pointer-events:none;
+ opacity:.52;filter:none;transform:translate3d(0,0,0);
+ background:
+  radial-gradient(ellipse 30% 26% at 52% 2%,color-mix(in srgb,var(--ambient-c) 34%,transparent),transparent 78%),
+  radial-gradient(ellipse 32% 28% at 96% 62%,color-mix(in srgb,var(--ambient-a) 30%,transparent),transparent 78%),
+  radial-gradient(ellipse 30% 26% at 2% 48%,color-mix(in srgb,var(--ambient-b) 26%,transparent),transparent 80%);
+ animation:ambient-drift-b 34s ease-in-out infinite alternate;
+}
+.app-shell,.main-content,.page,.sidebar,.global-mini-player{position:relative;z-index:1}
+html.music-playing body::before{opacity:1;animation:ambient-drift-a 22s ease-in-out infinite alternate}
+.surface,.sidebar{background-color:color-mix(in srgb,var(--surface,#191421) 88%,var(--ambient-b) 12%)}
+.player-surface,.music-surface,.music-page,.music-page-surface,.music-hero{
+ background-color:color-mix(in srgb,var(--surface,#191421) 86%,var(--ambient-a) 14%);
+}
+.music-page-surface{
+ background-image:
+  radial-gradient(ellipse 68% 48% at 94% 0%,color-mix(in srgb,var(--ambient-a) 30%,transparent),transparent 74%),
+  radial-gradient(ellipse 52% 46% at 0% 100%,color-mix(in srgb,var(--ambient-b) 22%,transparent),transparent 76%),
+  linear-gradient(145deg,rgba(28,22,37,.9),rgba(17,15,23,.94));
+}
+.music-hero{
+ border-color:color-mix(in srgb,var(--ambient-a) 28%,rgba(255,255,255,.09));
+ box-shadow:0 18px 58px rgba(0,0,0,.2),0 0 42px color-mix(in srgb,var(--ambient-a) 12%,transparent),inset 0 1px rgba(255,255,255,.055);
+}
+.cover-art.has-image{
+ box-shadow:
+  0 0 0 1px color-mix(in srgb,var(--ambient-a) 44%,rgba(255,255,255,.1)),
+  0 0 18px color-mix(in srgb,var(--ambient-a) 48%,transparent),
+  0 0 42px color-mix(in srgb,var(--ambient-b) 34%,transparent),
+  0 0 76px color-mix(in srgb,var(--ambient-c) 22%,transparent),
+  0 12px 30px rgba(0,0,0,.32);
+}
+.cover-art.has-image::before{
+ inset:-2px;opacity:.82;
+ background:
+  linear-gradient(135deg,color-mix(in srgb,var(--ambient-a) 42%,transparent),transparent 42%),
+  linear-gradient(315deg,color-mix(in srgb,var(--ambient-c) 32%,transparent),transparent 48%);
+}
+.cover-art.has-image::after{
+ content:"";position:absolute;inset:-12%;z-index:0;pointer-events:none;border-radius:inherit;
+ background:
+  radial-gradient(ellipse at 12% 12%,color-mix(in srgb,var(--ambient-a) 44%,transparent),transparent 54%),
+  radial-gradient(ellipse at 88% 88%,color-mix(in srgb,var(--ambient-b) 38%,transparent),transparent 56%);
+ opacity:.22;mix-blend-mode:screen;animation:cover-glow-breathe 7s ease-in-out infinite alternate;
+}
+.cover-art.has-image img{position:relative;z-index:1}
+.global-mini-player{
+ border-color:color-mix(in srgb,var(--ambient-a) 42%,rgba(255,255,255,.16));
+ background:
+  linear-gradient(115deg,color-mix(in srgb,var(--ambient-a) 20%,rgba(31,23,41,.96)),rgba(17,14,24,.97) 68%);
+ box-shadow:0 18px 58px rgba(0,0,0,.46),0 0 34px color-mix(in srgb,var(--ambient-a) 22%,transparent),inset 0 1px rgba(255,255,255,.09);
+}
+.mini-player-cover.is-loaded{
+ box-shadow:0 0 0 1px color-mix(in srgb,var(--ambient-a) 54%,transparent),0 0 20px color-mix(in srgb,var(--ambient-a) 50%,transparent),0 0 36px color-mix(in srgb,var(--ambient-b) 26%,transparent);
+}
+.mini-player-button.mini-player-play,.mini-player-button.mini-player-play:hover:not(:disabled){
+ background:linear-gradient(145deg,color-mix(in srgb,var(--ambient-c) 48%,#fff),color-mix(in srgb,var(--ambient-a) 82%,#7d55a0));
+ box-shadow:0 5px 20px color-mix(in srgb,var(--ambient-a) 44%,transparent),inset 0 1px rgba(255,255,255,.76);
+}
+.speaker-stage{
+ background:
+  radial-gradient(ellipse 70% 58% at 50% 70%,color-mix(in srgb,var(--ambient-a) 30%,transparent),transparent 74%),
+  radial-gradient(ellipse 50% 44% at 12% 14%,color-mix(in srgb,var(--ambient-b) 18%,transparent),transparent 78%),
+  linear-gradient(180deg,rgba(255,255,255,.035),rgba(7,6,10,.3));
+ border-color:color-mix(in srgb,var(--ambient-a) 22%,rgba(255,255,255,.08));
+ box-shadow:inset 0 1px rgba(255,255,255,.045),0 0 42px color-mix(in srgb,var(--ambient-a) 12%,transparent);
+}
+.stage-glow{
+ width:58%;height:28%;bottom:3%;opacity:.62;filter:none;
+ background:
+  radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--ambient-a) 68%,transparent) 0%,color-mix(in srgb,var(--ambient-b) 36%,transparent) 36%,transparent 74%);
+ transform:translate3d(0,0,0) scale(.92);
+ transition:opacity .7s ease,background 1s ease,transform 1.2s ease;
+}
+.speaker-stage.is-playing .stage-glow{
+ opacity:.9;animation:stage-glow-breathe 4.8s ease-in-out infinite alternate;
+}
+.stage-orbit{border-color:color-mix(in srgb,var(--ambient-a) 15%,rgba(255,255,255,.04))}
+.speaker-stage.is-playing .stage-orbit{animation:stage-orbit-breathe 16s linear infinite}
+@keyframes ambient-drift-a{0%{transform:translate3d(-1.5%,0,0) scale(1)}100%{transform:translate3d(1.5%,1%,0) scale(1.035)}}
+@keyframes ambient-drift-b{0%{transform:translate3d(1%,.5%,0) scale(1)}100%{transform:translate3d(-1%,-1%,0) scale(1.04)}}
+@keyframes cover-glow-breathe{0%{opacity:.12;transform:scale(.97)}100%{opacity:.34;transform:scale(1.035)}}
+@keyframes stage-glow-breathe{0%{transform:translate3d(0,0,0) scale(.9);opacity:.62}100%{transform:translate3d(0,-3px,0) scale(1.06);opacity:.94}}
+@keyframes stage-orbit-breathe{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){
+ body::before,body::after,.cover-art.has-image::after,.speaker-stage.is-playing .stage-glow,.speaker-stage.is-playing .stage-orbit{animation:none!important}
+}
