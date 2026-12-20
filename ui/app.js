@@ -106,7 +106,20 @@ function toast(message) {
   toastTimer = window.setTimeout(() => node.classList.remove("show"), 2800);
 }
 
-function applyTheme() {\n  const allowedThemes = new Set(["main", "dark", "light"]);\n  const theme = allowedThemes.has(appPreferences.theme) ? appPreferences.theme : "main";\n  appPreferences.theme = theme;\n  document.documentElement.dataset.theme = theme;\n  document.querySelectorAll("[data-theme-choice]").forEach((button) => {\n    const active = button.dataset.themeChoice === theme;\n    button.classList.toggle("selected", active);\n    button.setAttribute("aria-pressed", String(active));\n  });\n}\n\nfunction renderPreferences() {\n  applyTheme();
+function applyTheme() {
+  const allowedThemes = new Set(["main", "dark", "light"]);
+  const theme = allowedThemes.has(appPreferences.theme) ? appPreferences.theme : "main";
+  appPreferences.theme = theme;
+  document.documentElement.dataset.theme = theme;
+  document.querySelectorAll("[data-theme-choice]").forEach((button) => {
+    const active = button.dataset.themeChoice === theme;
+    button.classList.toggle("selected", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+}
+
+function renderPreferences() {
+  applyTheme();
   for (const [id, key] of [["notificationsToggle", "notifications"], ["animationsToggle", "animations"]]) {
     const button = el(id);
     const enabled = appPreferences[key] === true;
@@ -163,7 +176,13 @@ function loadPreferences() {
 
 let preferenceSaveTimer = 0;
 
-document.querySelectorAll("[data-theme-choice]").forEach((button) => button.addEventListener("click", () => {\n  appPreferences.theme = button.dataset.themeChoice;\n  renderPreferences();\n  persistPreferences();\n}));\n\nel("notificationsToggle").addEventListener("click", () => {
+document.querySelectorAll("[data-theme-choice]").forEach((button) => button.addEventListener("click", () => {
+  appPreferences.theme = button.dataset.themeChoice;
+  renderPreferences();
+  persistPreferences();
+}));
+
+el("notificationsToggle").addEventListener("click", () => {
   appPreferences.notifications = !appPreferences.notifications;
   renderPreferences();
   persistPreferences();
