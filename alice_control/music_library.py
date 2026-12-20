@@ -164,6 +164,14 @@ def _client(x_token: str):
         raise MusicLibraryError("Яндекс Музыка не приняла авторизацию. Переподключи аккаунт Яндекса.") from error
 
 
+def validate_x_token(x_token: str) -> bool:
+    """Exchange and initialize the authenticated Music client to verify a saved Yandex session."""
+    if not isinstance(x_token, str) or not x_token.strip():
+        raise MusicLibraryError("Токен Яндекс ID отсутствует.")
+    _client(x_token.strip())
+    return True
+
+
 def load_library(x_token: str) -> dict[str, Any]:
     client = _client(x_token)
     try:
