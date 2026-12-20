@@ -488,13 +488,18 @@ class Backend(QObject):
         if not device or not device.get("online", True):
             self.libraryPlaybackFinished.emit(json.dumps({"ok": False, "error": "Выбранная станция недоступна."}, ensure_ascii=False))
             return
+        with self._lock:
+            command_lock = self._command_locks.setdefault(device_key, threading.Lock())
+        if not command_lock.acquire(blocking=False):
+            self.libraryPlaybackFinished.emit(json.dumps({"ok": False, "error": "Для этой станции уже выполняется команда."}, ensure_ascii=False))
+            return
         threading.Thread(
             target=self._library_playback_worker,
-            args=(device_key, device, str(kind), str(item_id), str(title), str(artist)),
+            args=(device_key, device, str(kind), str(item_id), str(title), str(artist), command_lock),
             daemon=True,
         ).start()
 
-    def _library_playback_worker(self, device_key, device, kind, item_id, title, artist):
+    def _library_playback_worker(self, device_key, device, kind, item_id, title, artist, command_lock):
         try:
             target = prepare_library_playback(self.x_token, kind, item_id, title, artist)
             result = asyncio.run(self._send_and_verify_library_playback(device, target))
@@ -504,6 +509,8 @@ class Backend(QObject):
         except Exception as error:
             logger.info("Не удалось запустить элемент библиотеки: %s", type(error).__name__)
             result = {"ok": False, "error": "Не удалось запустить выбранный элемент. Проверь связь со станцией.", "device_key": device_key}
+        finally:
+            command_lock.release()
         self.libraryPlaybackFinished.emit(json.dumps(result, ensure_ascii=False))
 
     async def _send_and_verify_library_playback(self, device, target):
