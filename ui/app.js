@@ -2286,7 +2286,7 @@ function setupModelInput(canvas, scene) {
   canvas.addEventListener("wheel", (event) => { event.preventDefault(); scene.zoom = Math.max(2.5, Math.min(5.5, scene.zoom + event.deltaY * 0.003)); }, { passive: false });
 }
 
-function initStageFx() { /* Replaced by a lightweight CSS stage glow in 1.6.4. */ }
+function initStageFx() { /* Replaced by a lightweight CSS stage glow in 1.6.5. */ }
 
 function renderFrame(now) {
   if (!renderer || !renderer.meshes.length || !renderer.visible || document.hidden || renderer.resizing) {
