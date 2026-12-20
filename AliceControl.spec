@@ -7,7 +7,7 @@ datas = [
 ]
 binaries = []
 from PyInstaller.utils.hooks import collect_submodules
-hiddenimports = ["keyring.backends.Windows", "qrcode.image.pil"] + collect_submodules("yandex_music")
+hiddenimports = ["keyring.backends.Windows", "qrcode.image.pil"] + collect_submodules("yandex_music") + collect_submodules("PySide6.QtMultimedia")
 
 a = Analysis(
     ["main.py"],
