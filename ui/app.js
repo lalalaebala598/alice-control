@@ -41,7 +41,7 @@ let displayedCoverTrackKey = "";
 let failedCoverUrl = "";
 let authConnected = false;
 let toastTimer = 0;
-let refreshTimer = 0;
+let refreshTimer = 0;\nlet refreshAnimationTimer = 0;
 let discoveryTimer = 0;
 let scanTimer = 0;
 let recognition = null;
@@ -216,17 +216,19 @@ el("updateCheckButton").addEventListener("click", () => {
   backend.checkForUpdates(true);
 });
 
-// Give every refresh action the same short, clean rotation feedback.
-for (const id of ["refreshButton", "musicRefresh", "updateCheckButton"]) {
-  const button = el(id);
+// Keep refresh icons moving for the full request, then stop on response or timeout.
+const refreshButtons = ["refreshButton", "musicRefresh", "updateCheckButton"].map(el).filter(Boolean);
+function setRefreshBusy(busy) {
+  refreshButtons.forEach((button) => button.classList.toggle("is-refreshing", busy));
+}
+refreshButtons.forEach((button) => {
   button.classList.add("refresh-animated");
   button.addEventListener("click", () => {
-    button.classList.remove("is-refreshing");
-    void button.offsetWidth;
-    button.classList.add("is-refreshing");
-    window.setTimeout(() => button.classList.remove("is-refreshing"), 900);
+    setRefreshBusy(true);
+    window.clearTimeout(refreshAnimationTimer);
+    refreshAnimationTimer = window.setTimeout(() => setRefreshBusy(false), 6500);
   });
-}
+});
 
 
 el("updateAction").addEventListener("click", () => {
@@ -1558,7 +1560,7 @@ function initializeBackend() {
     backend.controlError.connect(handleError);
     backend.deviceError.connect(handleDeviceError);
     backend.getCatalog(fillCatalog);
-    backend.appVersion((version) => { el("updateStatus").textContent = `Версия приложения: ${version}`; });
+    backend.appVersion((version) => { const match = String(version || "").match(/beta[.-]?(\\d+)/i); const label = match ? `БЕТА ${match[1]}` : String(version || "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
     backend.authState();
     loadPreferences();
     backend.checkForUpdates(false);
