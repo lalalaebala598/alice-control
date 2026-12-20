@@ -142,7 +142,7 @@
             <div class="volume-block">
               <div class="volume-heading"><div><svg><use href="#i-volume"/></svg><b>Громкость</b></div><strong id="volumeValue">—</strong></div>
               <div class="equalizer-volume" data-equalizer-for="volume">
-                <div class="equalizer-bars" aria-hidden="true"><i style="--bar:22%"></i><i style="--bar:34%"></i><i style="--bar:48%"></i><i style="--bar:30%"></i><i style="--bar:58%"></i><i style="--bar:76%"></i><i style="--bar:42%"></i><i style="--bar:66%"></i><i style="--bar:88%"></i><i style="--bar:52%"></i><i style="--bar:72%"></i><i style="--bar:38%"></i><i style="--bar:61%"></i><i style="--bar:82%"></i><i style="--bar:45%"></i><i style="--bar:68%"></i><i style="--bar:29%"></i><i style="--bar:54%"></i></div>
+                <div class="equalizer-bars" aria-hidden="true"><i style="--bar:18%"></i><i style="--bar:27%"></i><i style="--bar:38%"></i><i style="--bar:23%"></i><i style="--bar:48%"></i><i style="--bar:66%"></i><i style="--bar:34%"></i><i style="--bar:56%"></i><i style="--bar:78%"></i><i style="--bar:42%"></i><i style="--bar:61%"></i><i style="--bar:30%"></i><i style="--bar:51%"></i><i style="--bar:72%"></i><i style="--bar:36%"></i><i style="--bar:58%"></i><i style="--bar:22%"></i><i style="--bar:44%"></i><i style="--bar:69%"></i><i style="--bar:32%"></i><i style="--bar:53%"></i><i style="--bar:82%"></i><i style="--bar:40%"></i><i style="--bar:63%"></i><i style="--bar:26%"></i><i style="--bar:47%"></i><i style="--bar:74%"></i><i style="--bar:35%"></i><i style="--bar:57%"></i><i style="--bar:20%"></i><i style="--bar:43%"></i><i style="--bar:67%"></i><i style="--bar:29%"></i><i style="--bar:50%"></i><i style="--bar:76%"></i><i style="--bar:38%"></i></div>
                 <input id="volume" class="range volume-range equalizer-input" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled>
               </div>
               <div class="range-marks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
@@ -194,7 +194,7 @@
           <div class="music-volume-block">
             <div class="volume-heading"><div><svg><use href="#i-volume"/></svg><b>Громкость станции</b></div><strong id="musicVolumeValue">—</strong></div>
             <div class="equalizer-volume" data-equalizer-for="musicVolume">
-                <div class="equalizer-bars" aria-hidden="true"><i style="--bar:22%"></i><i style="--bar:34%"></i><i style="--bar:48%"></i><i style="--bar:30%"></i><i style="--bar:58%"></i><i style="--bar:76%"></i><i style="--bar:42%"></i><i style="--bar:66%"></i><i style="--bar:88%"></i><i style="--bar:52%"></i><i style="--bar:72%"></i><i style="--bar:38%"></i><i style="--bar:61%"></i><i style="--bar:82%"></i><i style="--bar:45%"></i><i style="--bar:68%"></i><i style="--bar:29%"></i><i style="--bar:54%"></i></div>
+                <div class="equalizer-bars" aria-hidden="true"><i style="--bar:18%"></i><i style="--bar:27%"></i><i style="--bar:38%"></i><i style="--bar:23%"></i><i style="--bar:48%"></i><i style="--bar:66%"></i><i style="--bar:34%"></i><i style="--bar:56%"></i><i style="--bar:78%"></i><i style="--bar:42%"></i><i style="--bar:61%"></i><i style="--bar:30%"></i><i style="--bar:51%"></i><i style="--bar:72%"></i><i style="--bar:36%"></i><i style="--bar:58%"></i><i style="--bar:22%"></i><i style="--bar:44%"></i><i style="--bar:69%"></i><i style="--bar:32%"></i><i style="--bar:53%"></i><i style="--bar:82%"></i><i style="--bar:40%"></i><i style="--bar:63%"></i><i style="--bar:26%"></i><i style="--bar:47%"></i><i style="--bar:74%"></i><i style="--bar:35%"></i><i style="--bar:57%"></i><i style="--bar:20%"></i><i style="--bar:43%"></i><i style="--bar:67%"></i><i style="--bar:29%"></i><i style="--bar:50%"></i><i style="--bar:76%"></i><i style="--bar:38%"></i></div>
                 <input id="musicVolume" class="range volume-range equalizer-input" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled>
               </div>
             <div class="range-marks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
@@ -262,9 +262,9 @@
         <img class="mini-player-cover" id="miniPlayerCover" alt="">
         <div class="mini-player-meta"><strong id="miniPlayerTitle">Сейчас играет</strong><small id="miniPlayerArtist">Исполнитель</small></div>
         <div class="mini-player-controls">
-          <button class="mini-player-button" type="button" data-playback="previous" aria-label="Предыдущий трек">‹</button>
+          <button class="mini-player-button" type="button" data-playback="previous" aria-label="Предыдущий трек"><svg><use href="#i-prev"/></svg></button>
           <button class="mini-player-button mini-player-play" type="button" id="miniPlayPause" aria-label="Пауза"><svg><use href="#i-play"/></svg></button>
-          <button class="mini-player-button" type="button" data-playback="next" aria-label="Следующий трек">›</button>
+          <button class="mini-player-button" type="button" data-playback="next" aria-label="Следующий трек"><svg><use href="#i-next"/></svg></button>
         </div>
         <label class="mini-volume-control" title="Громкость"><svg><use href="#i-volume"/></svg><input id="miniVolume" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled></label>
       </aside>
