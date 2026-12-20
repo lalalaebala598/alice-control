@@ -704,7 +704,8 @@ function sendTrackFeedback(kind) {
   if (!backend || !currentState || feedbackBusy) return;
   const state = currentState, trackId = String(state.track_id || "");
   if (!trackId && !state.title) { toast("Не удалось определить текущий трек."); return; }
-  const existing = (musicLibrary?.[kind === "like" ? "likedTracks" : "dislikedTracks"] || []).some((item) => item.id === trackId || item.id === trackId.split(":")[0]);
+  const normalize = (value) => String(value || "").trim().toLocaleLowerCase().replace(/\s+/g, " ");
+  const existing = (musicLibrary?.[kind === "like" ? "likedTracks" : "dislikedTracks"] || []).some((item) => item.id === trackId || item.id === trackId.split(":")[0] || (normalize(item.title) === normalize(state.title) && normalize(item.artist) === normalize(state.artist)));
   feedbackBusy = true; renderTrackFeedback(); el("trackFeedbackHint").textContent = "Сохраняем отметку в Яндекс Музыке…";
   backend.setTrackFeedback(trackId, String(state.title || ""), String(state.artist || ""), kind, !existing);
 }
