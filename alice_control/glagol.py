@@ -385,7 +385,7 @@ class GlagolClient:
                 return None
 
     async def control(self, device: dict[str, Any], action: str, position: int | None = None) -> dict[str, Any] | None:
-        """Send transport commands and verify play/pause against a fresh station state."""
+        """Send a transport command without waiting for slow state confirmation."""
         commands = {
             "play": {"command": "play"},
             "pause": {"command": "pause"},
@@ -401,69 +401,23 @@ class GlagolClient:
             if command is None:
                 raise ValueError("Неизвестная команда плеера.")
 
-        expected_playing = True if action == "play" else False if action == "pause" else None
-        timeout = aiohttp.ClientTimeout(total=9)
-        command_sent = False
+        timeout = aiohttp.ClientTimeout(total=5)
         async with aiohttp.ClientSession(timeout=timeout) as session:
             token = await self._token(session, device)
-            try:
-                async with session.ws_connect(f"wss://{device['ip']}:{device['port']}", ssl=False, heartbeat=20) as ws:
-                    await ws.send_json(self._envelope(token, command))
-                    command_sent = True
-                    await asyncio.sleep(0.35)
-                    try:
-                        await ws.send_json(self._envelope(token, {"command": "getState"}))
-                    except (aiohttp.ClientError, RuntimeError):
-                        pass
-                    deadline = time.monotonic() + 2.2
-                    while time.monotonic() < deadline:
-                        try:
-                            message = await asyncio.wait_for(ws.receive(), timeout=max(0.1, deadline - time.monotonic()))
-                        except asyncio.TimeoutError:
-                            break
-                        if message.type == aiohttp.WSMsgType.TEXT:
-                            try:
-                                state = extract_state(json.loads(message.data), device)
-                            except (TypeError, ValueError):
-                                state = None
-                            # A play/pause command must not be considered successful
-                            # merely because the socket returned its pre-command snapshot.
-                            if state and expected_playing is None:
-                                return state
-                            if state and state.get("playing") is expected_playing:
-                                return state
-                        elif message.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR):
-                            break
-            except (aiohttp.ClientError, asyncio.TimeoutError):
-                if not command_sent:
-                    raise
-
-            if not command_sent:
-                return None
-
-            try:
-                # Poll several times: Station firmware can publish its state after
-                # the command acknowledgement rather than in the same websocket frame.
-                state = None
-                if expected_playing is not None:
-                    for _ in range(3):
-                        state = await self.read_state(device)
-                        if state and state.get("playing") is expected_playing:
-                            return state
-                        await asyncio.sleep(0.45)
-                    phrase = "Продолжи воспроизведение" if expected_playing else "Поставь музыку на паузу"
-                    await self.send_text(device, phrase)
-                    for _ in range(4):
-                        await asyncio.sleep(0.55)
-                        state = await self.read_state(device)
-                        if state and state.get("playing") is expected_playing:
-                            return state
-                    logger.warning("Playback %s was not confirmed by station %s", action, device.get("ip"))
-                    return state
-
-                return await self.read_state(device)
-            except (aiohttp.ClientError, asyncio.TimeoutError, RuntimeError):
-                logger.exception("Playback command %s failed for station %s", action, device.get("ip"))
+            async with session.ws_connect(f"wss://{device['ip']}:{device['port']}", ssl=False, heartbeat=20) as ws:
+                await ws.send_json(self._envelope(token, command))
+                # For play/pause, a successful websocket send is the acknowledgement.
+                # State is refreshed independently by the UI; do not block the button on polling.
+                if action in {"play", "pause"}:
+                    return None
+                await asyncio.sleep(0.15)
+                try:
+                    await ws.send_json(self._envelope(token, {"command": "getState"}))
+                    message = await asyncio.wait_for(ws.receive(), timeout=1.2)
+                    if message.type == aiohttp.WSMsgType.TEXT:
+                        return extract_state(json.loads(message.data), device)
+                except (asyncio.TimeoutError, aiohttp.ClientError, TypeError, ValueError):
+                    logger.debug("Transport state snapshot unavailable after %s", action)
                 return None
 
     async def set_volume(self, device: dict[str, Any], percent: int) -> dict[str, Any] | None:
