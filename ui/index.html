@@ -134,7 +134,6 @@
             </div>
 
             <div class="overview-feedback-pill" aria-label="Оценка текущего трека">
-              <span class="overview-feedback-label">ТВОЯ ОЦЕНКА</span>
               <button class="feedback-button like-feedback" id="overviewLikeButton" type="button" aria-label="Нравится" title="Мне нравится" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></button>
               <button class="feedback-button dislike-feedback" id="overviewDislikeButton" type="button" aria-label="Не нравится" title="Не рекомендовать" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2h8.26a2 2 0 0 1 1.6.8L20 7.5V14l-3.64 5.46A2 2 0 0 1 14.7 20h-3.25A2.5 2.5 0 0 1 9 17.5v.62Z"/></svg></button>
             </div>
@@ -181,8 +180,8 @@
           <div class="track-feedback" id="trackFeedback">
             <div><strong>Твоя оценка</strong><small id="trackFeedbackHint">Отметки синхронизируются с Яндекс Музыкой.</small></div>
             <div class="feedback-actions">
-              <button class="feedback-button like-feedback" id="trackLikeButton" type="button" aria-pressed="false" title="Мне нравится"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg><span>Нравится</span></button>
-              <button class="feedback-button dislike-feedback" id="trackDislikeButton" type="button" aria-pressed="false" title="Не рекомендовать"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2h8.26a2 2 0 0 1 1.6.8L20 7.5V14l-3.64 5.46A2 2 0 0 1 14.7 20h-3.25A2.5 2.5 0 0 1 9 17.5v.62Z"/></svg><span>Не нравится</span></button>
+              <button class="feedback-button like-feedback" id="trackLikeButton" type="button" aria-label="Нравится" aria-pressed="false" title="Мне нравится"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></button>
+              <button class="feedback-button dislike-feedback" id="trackDislikeButton" type="button" aria-label="Не нравится" aria-pressed="false" title="Не рекомендовать"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2h8.26a2 2 0 0 1 1.6.8L20 7.5V14l-3.64 5.46A2 2 0 0 1 14.7 20h-3.25A2.5 2.5 0 0 1 9 17.5v.62Z"/></svg></button>
             </div>
           </div>
           <div class="music-timeline"><div class="progress-times"><span id="musicPosition">—:—</span><span id="musicDuration">—:—</span></div><div class="progress-track"><div class="progress-fill" id="musicProgressFill"></div><input id="musicSeek" class="seek-range" type="range" min="0" max="100" value="0" step="1" aria-label="Позиция воспроизведения" hidden></div><p class="inline-note seek-hint" id="musicSeekHint" hidden>Перемотка появится, когда станция передаст позицию и длительность.</p></div>
