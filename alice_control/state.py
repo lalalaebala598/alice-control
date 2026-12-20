@@ -378,44 +378,35 @@ def extract_search_cover(data: Any, title: str, artist: str, album: str = "", du
             ranked.append((score, cover))
     return max(ranked, default=(0, None))[1]
 
-def extract_handler_cover(data: Any, title: str, artist: str, album: str = "") -> str | None:
-    """Select artwork from Yandex web-search handler response."""
+def extract_handler_cover(data: Any, title: str, artist: str, album: str = "", duration: Any = None) -> str | None:
+    """Select a matching result from Yandex web search with the same strict scoring."""
     if not isinstance(data, dict):
         return None
     tracks = _mapping(data.get("tracks"))
     candidates = tracks.get("items")
     if not isinstance(candidates, list):
         return None
-    wanted_title = _music_norm(title)
-    wanted_artists = _artist_names(artist)
-    wanted_album = _music_norm(album)
     ranked: list[tuple[int, str]] = []
     for item in candidates[:100]:
         track = _mapping(item)
         if track.get("type") not in (None, "music"):
             continue
-        candidate_title = _music_norm(track.get("title"))
-        if not _title_match(wanted_title, candidate_title):
-            continue
-        artist_items = track.get("artists") if isinstance(track.get("artists"), list) else []
-        names = {_music_norm(a.get("name")) for a in artist_items if isinstance(a, dict)}
-        if wanted_artists and not any(_artist_match(w, c) for w in wanted_artists for c in names):
-            continue
+        artists = track.get("artists") if isinstance(track.get("artists"), list) else []
+        candidate_artist = ", ".join(str(a.get("name", "")) for a in artists if isinstance(a, dict))
         albums = track.get("albums") if isinstance(track.get("albums"), list) else []
-        for album in albums[:5]:
-            if isinstance(album, dict):
-                cover = _cover_url(album.get("coverUri") or album.get("cover_uri") or album.get("ogImage"))
-                if cover:
-                    candidate_album = _music_norm(album.get("title") or album.get("name"))
-                    score = int(candidate_title == wanted_title) * 4
-                    if wanted_album and candidate_album:
-                        score += 6 if candidate_album == wanted_album else 2 if _title_match(wanted_album, candidate_album) else 0
-                    ranked.append((score, cover))
-        cover = _cover_url(track.get("coverUri") or track.get("cover_uri") or track.get("ogImage"))
-        if cover:
-            ranked.append((int(candidate_title == wanted_title) * 4, cover))
+        for album_item in albums[:5]:
+            if not isinstance(album_item, dict):
+                continue
+            candidate_album = str(album_item.get("title") or album_item.get("name") or "")
+            score = _candidate_score(
+                title, artist, album, duration,
+                str(track.get("title") or ""), candidate_artist, candidate_album,
+                track.get("durationMs") or track.get("duration_ms") or track.get("duration"),
+            )
+            cover = _cover_url(album_item.get("coverUri") or album_item.get("cover_uri") or album_item.get("ogImage"))
+            if score is not None and cover:
+                ranked.append((score + 5, cover))
     return max(ranked, default=(0, None))[1]
-
 
 def extract_itunes_cover(data: Any, title: str, artist: str, album: str = "", duration: Any = None) -> str | None:
     """Find a matching Apple Music track, rejecting conflicting versions and durations."""
