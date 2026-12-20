@@ -431,34 +431,31 @@ def extract_itunes_cover(data: Any, title: str, artist: str, album: str = "", du
             ranked.append((score, image))
     return max(ranked, default=(0, None))[1]
 
-def extract_deezer_cover(data: Any, title: str, artist: str, album: str = "") -> str | None:
-    """Find a close title/artist match in Deezer's public catalog."""
+def extract_deezer_cover(data: Any, title: str, artist: str, album: str = "", duration: Any = None) -> str | None:
+    """Find a matching Deezer result without substituting a remix or wrong release."""
     if not isinstance(data, dict):
         return None
-    wanted_title = _music_norm(title)
-    wanted_artists = _artist_names(artist)
-    wanted_album = _music_norm(album)
     results = data.get("data")
-    if not isinstance(results, list) or not wanted_title:
+    if not isinstance(results, list) or not _music_norm(title):
         return None
     ranked: list[tuple[int, str]] = []
     for item in results[:100]:
         if not isinstance(item, dict):
             continue
-        candidate_title = _music_norm(item.get("title"))
         artist_data = item.get("artist")
-        candidate_artist = _music_norm(artist_data.get("name") if isinstance(artist_data, dict) else artist_data)
-        if not _title_match(wanted_title, candidate_title):
-            continue
-        if wanted_artists and not any(_artist_match(w, candidate_artist) for w in wanted_artists):
-            continue
-        album = item.get("album")
-        image = album.get("cover_xl") or album.get("cover_big") or album.get("cover_medium") if isinstance(album, dict) else None
-        if isinstance(image, str) and image.startswith("https://"):
-            album_title = _music_norm(album.get("title")) if isinstance(album, dict) else ""
-            score = int(candidate_title == wanted_title) * 4 + int(bool(wanted_artists and candidate_artist in wanted_artists))
-            if wanted_album and album_title:
-                score += 6 if album_title == wanted_album else 2 if _title_match(wanted_album, album_title) else 0
+        candidate_artist = artist_data.get("name") if isinstance(artist_data, dict) else artist_data
+        album_data = item.get("album")
+        candidate_album = str(album_data.get("title") or "") if isinstance(album_data, dict) else ""
+        score = _candidate_score(
+            title, artist, album, duration,
+            str(item.get("title") or ""), str(candidate_artist or ""), candidate_album,
+            item.get("duration"),
+        )
+        image = (
+            album_data.get("cover_xl") or album_data.get("cover_big") or album_data.get("cover_medium")
+            if isinstance(album_data, dict) else None
+        )
+        if score is not None and isinstance(image, str) and image.startswith("https://"):
             ranked.append((score, image))
     return max(ranked, default=(0, None))[1]
 
