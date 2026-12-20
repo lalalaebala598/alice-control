@@ -472,3 +472,16 @@ test("Alice page uses the redesigned conversation workspace and animated respons
   assert.match(styles, /@keyframes alice-message-in/);
   assert.match(styles, /\.alice-typing-dots/);
 });
+
+
+test("Alice Control 1.6.14 integrates headphone playback across overview and music with local transport", () => {
+  const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
+  assert.match(html, /class="desktop-output-card music-output-card"/);
+  assert.match(html, /class="desktop-audio-output"/);
+  assert.match(app, /document\.querySelectorAll\('\.desktop-output-toggle'\)/);
+  assert.match(app, /backend\.pcPlayback\(action === "toggle" \? "toggle" : action\)/);
+  assert.match(app, /seekable: Number\(result\.duration\) > 0/);
+  assert.match(app, /backend\.seek\(selected, Math\.round\(position\)\)/);
+  assert.match(styles, /@keyframes output-glass-sheen/);
+  assert.match(styles, /\.desktop-output-card:has\(\.desktop-output-toggle\.is-active\)/);
+});
