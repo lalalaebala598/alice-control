@@ -15,7 +15,7 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 OAUTH_CLIENT_ID = "23cabbbdc6cd418abb4b39c32c41195d"
-OAUTH_CLIENT_SECRET = "53cabbbdc6f0c4d08a118e51fe9203300"
+OAUTH_CLIENT_SECRET = "53bc75238f0c4d08a118e51fe9203300"
 
 
 class MusicLibraryError(RuntimeError):
