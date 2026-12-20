@@ -247,9 +247,13 @@ class GlagolClient:
                         params={"text": query, "type": "track", "page": 0, "nocorrect": "true"},
                     ) as response:
                         response.raise_for_status()
-                        cover = extract_search_cover(
-                            await response.json(content_type=None), search_title, artist, album, duration
-                        )
+                        payload = await response.json(content_type=None)
+                        cover = extract_search_cover(payload, search_title, artist, album, duration)
+                        # Duration metadata from Station firmware is not always identical to
+                        # catalog runtimes (radio edits, silence padding, remasters). Retry
+                        # without duration, while retaining strict title/artist/version checks.
+                        if not cover and duration:
+                            cover = extract_search_cover(payload, search_title, artist, album, None)
                 logger.info("ARTWORK_DIAG provider=yandex_api outcome=%s query=%r",
                             "match" if cover else "miss", query[:120])
                 if cover:
@@ -268,9 +272,10 @@ class GlagolClient:
                             params={"text": query, "page": 0},
                         ) as response:
                             response.raise_for_status()
-                            cover = extract_handler_cover(
-                                await response.json(content_type=None), search_title, artist, album, duration
-                            )
+                            payload = await response.json(content_type=None)
+                            cover = extract_handler_cover(payload, search_title, artist, album, duration)
+                            if not cover and duration:
+                                cover = extract_handler_cover(payload, search_title, artist, album, None)
                     logger.info("ARTWORK_DIAG provider=yandex_web outcome=%s query=%r",
                                 "match" if cover else "miss", query[:120])
                     if cover:
@@ -293,9 +298,12 @@ class GlagolClient:
                                 params={"term": term, "entity": "song", "limit": 100, "country": country},
                             ) as response:
                                 response.raise_for_status()
-                                cover = extract_itunes_cover(
-                                    await response.json(content_type=None), search_title, artist, album, duration
-                                )
+                                payload = await response.json(content_type=None)
+                                cover = extract_itunes_cover(payload, search_title, artist, album, duration)
+                                if not cover and duration:
+                                    cover = extract_itunes_cover(payload, search_title, artist, album, None)
+                        logger.info("ARTWORK_DIAG provider=apple country=%s outcome=%s",
+                                    country, "match" if cover else "miss")
                         if cover:
                             break
                     except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
@@ -345,9 +353,10 @@ class GlagolClient:
                             params={"q": query, "limit": 100},
                         ) as response:
                             response.raise_for_status()
-                            cover = extract_deezer_cover(
-                                await response.json(content_type=None), search_title, artist, album, duration
-                            )
+                            payload = await response.json(content_type=None)
+                            cover = extract_deezer_cover(payload, search_title, artist, album, duration)
+                            if not cover and duration:
+                                cover = extract_deezer_cover(payload, search_title, artist, album, None)
                     logger.info("ARTWORK_DIAG provider=deezer outcome=%s", "match" if cover else "miss")
                     if cover:
                         break
