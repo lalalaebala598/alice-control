@@ -1600,7 +1600,7 @@ function initializeBackend() {
     backend.authStatus.connect(renderAuthStatus);
     backend.authDone.connect((message) => {
       el("qr").removeAttribute("src");
-      if (message) { renderAuthStatus(message); backend.loadMusicLibrary(); }
+      if (message) renderAuthStatus(message);
       else { renderAuthStatus("Аккаунт Яндекса не подключён."); musicLibrary = null; renderLibraryTab(); renderTrackFeedback(); }
     });
     backend.qrReady.connect((dataUrl) => {
