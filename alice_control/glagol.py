@@ -93,12 +93,14 @@ class GlagolClient:
     def _envelope(token: str, command: dict[str, Any]) -> dict[str, Any]:
         return {"conversationToken": token, "id": str(uuid.uuid4()), "payload": command, "sentTime": int(time.time() * 1000)}
 
-    async def send_text(self, device: dict[str, Any], text: str) -> str:
+    async def send_text(self, device: dict[str, Any], text: str, wait_for_response: bool = True) -> str:
         timeout = aiohttp.ClientTimeout(total=14)
         async with aiohttp.ClientSession(timeout=timeout) as session:
             token = await self._token(session, device)
             async with session.ws_connect(f"wss://{device['ip']}:{device['port']}", ssl=False, heartbeat=25) as ws:
                 await ws.send_json(self._envelope(token, {"command": "sendText", "text": text}))
+                if not wait_for_response:
+                    return "Команда отправлена Алисе."
                 deadline = time.monotonic() + 6
                 while time.monotonic() < deadline:
                     try:
@@ -403,6 +405,16 @@ class GlagolClient:
             command = commands.get(action)
             if command is None:
                 raise ValueError("Неизвестная команда плеера.")
+
+        if action in {"play", "pause"}:
+            # Use the same Alice text-command path as a spoken request. Native
+            # transport verbs are not consistently acted on by every Station model.
+            phrase = "Продолжи музыку" if action == "play" else "Поставь музыку на паузу"
+            try:
+                await self.send_text(device, phrase, wait_for_response=False)
+                return None
+            except (aiohttp.ClientError, asyncio.TimeoutError, RuntimeError) as error:
+                logger.warning("Alice text transport failed for %s; trying native command: %s", action, type(error).__name__)
 
         timeout = aiohttp.ClientTimeout(total=3.0, connect=1.5, sock_connect=1.5, sock_read=2.0)
         async with aiohttp.ClientSession(timeout=timeout) as session:
