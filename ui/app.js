@@ -1920,16 +1920,17 @@ el("saveAppearance").addEventListener("click", () => {
 function renderAudioOutputs(raw) {
   let devices = [];
   try { devices = JSON.parse(raw) || []; } catch { devices = []; }
-  const select = el("desktopAudioOutput");
-  const previous = select.value;
-  select.innerHTML = '<option value="">Системное устройство по умолчанию</option>';
-  for (const device of devices) {
-    const option = document.createElement("option");
-    option.value = device.id;
-    option.textContent = device.name + (device.default ? " · по умолчанию" : "");
-    select.appendChild(option);
-  }
-  if ([...select.options].some(option => option.value === previous)) select.value = previous;
+  document.querySelectorAll(".desktop-audio-output").forEach(select => {
+    const previous = select.value;
+    select.innerHTML = '<option value="">Системное устройство по умолчанию</option>';
+    for (const device of devices) {
+      const option = document.createElement("option");
+      option.value = device.id;
+      option.textContent = device.name + (device.default ? " · по умолчанию" : "");
+      select.appendChild(option);
+    }
+    if ([...select.options].some(option => option.value === previous)) select.value = previous;
+  });
 }
 
 function renderPcPlayback(raw) {
@@ -1937,10 +1938,9 @@ function renderPcPlayback(raw) {
   if (result.error) { toast(result.error); return; }
   if (result.mode === 'starting') { el('desktopOutputHint').textContent = 'Подключаем аудиопоток…'; return; }
   pcPlaybackMode = result.mode === 'pc'; pcPlaying = pcPlaybackMode && result.playing !== false;
-  el('desktopOutputTitle').textContent = pcPlaybackMode ? 'Воспроизведение на компьютере' : 'Слушать в наушниках';
-  el('desktopOutputHint').textContent = pcPlaybackMode ? 'Звук идёт через выбранное аудиоустройство.' : 'Перенести текущий трек со станции на выбранное аудиоустройство.';
-  el('desktopOutputToggle').querySelector('span').textContent = pcPlaybackMode ? 'Вернуться на станцию' : 'На наушники';
-  el('desktopOutputToggle').classList.toggle('is-active', pcPlaybackMode);
+  document.querySelectorAll('.desktop-output-title').forEach(n => n.textContent = pcPlaybackMode ? 'Воспроизведение на компьютере' : 'Слушать в наушниках');
+  document.querySelectorAll('.desktop-output-hint').forEach(n => n.textContent = pcPlaybackMode ? 'Звук идёт через выбранное аудиоустройство.' : 'Перенести текущий трек со станции на выбранное аудиоустройство.');
+  document.querySelectorAll('.desktop-output-toggle').forEach(btn => { btn.querySelector('span').textContent = pcPlaybackMode ? 'Вернуться на станцию' : 'На наушники'; btn.classList.toggle('is-active', pcPlaybackMode); });
   if (pcPlaybackMode) {
     currentState = { ...(currentState || {}), device_key: selected, track_id: result.trackId || '', title: result.title || '', artist: result.artist || '', album: result.album || '', playing: result.playing !== false, position: Number(result.position) || 0, duration: Number(result.duration) || 0, seekable: Number(result.duration) > 0 };
     statePosition = currentState.position; stateDuration = currentState.duration; stateReceivedAt = performance.now(); renderStateObject(currentState);
@@ -1950,27 +1950,23 @@ function renderPcPlayback(raw) {
   updateVolumeControls(); updatePlayButtons(pcPlaying);
 }
 function initializeDesktopOutput() {
-  el("desktopOutputToggle").addEventListener("click", () => {
+  const toggle = () => {
     if (!backend) return;
-    if (pcPlaybackMode) {
-      backend.switchToStation();
-      return;
-    }
+    if (pcPlaybackMode) { backend.switchToStation(); return; }
     if (!canControl()) return;
-    if (!stateHasTrack(currentState)) { toast("Сначала включи музыку на станции."); return; }
-    backend.switchToHeadphones(selected, String(currentState.track_id || ""), String(currentState.title || ""), String(currentState.artist || ""));
-    el("desktopOutputHint").textContent = "Получаем аудиопоток Яндекс Музыки…";
-  });
-  el("desktopAudioOutput").addEventListener("change", (event) => {
+    if (!stateHasTrack(currentState)) { toast('Сначала включи музыку на станции.'); return; }
+    backend.switchToHeadphones(selected, String(currentState.track_id || ''), String(currentState.title || ''), String(currentState.artist || ''));
+    document.querySelectorAll('.desktop-output-hint').forEach(n => n.textContent = 'Получаем аудиопоток Яндекс Музыки…');
+  };
+  document.querySelectorAll('.desktop-output-toggle').forEach(btn => btn.addEventListener('click', toggle));
+  document.querySelectorAll('.desktop-audio-output').forEach(select => select.addEventListener('change', event => {
     if (!backend) return;
-    backend.setAudioOutput(event.target.value, (raw) => {
-      let result;
-      try { result = JSON.parse(raw); } catch { result = { ok: false }; }
-      toast(result.ok ? "Вывод звука: " + result.name : (result.error || "Не удалось выбрать устройство."));
+    backend.setAudioOutput(event.target.value, raw => { let result; try { result = JSON.parse(raw); } catch { result = {ok:false}; }
+      if (result.ok) { document.querySelectorAll('.desktop-audio-output').forEach(item => item.value = event.target.value); toast('Вывод звука: ' + result.name); }
+      else toast(result.error || 'Не удалось выбрать устройство.');
     });
-  });
+  }));
 }
-
 function initializeBackend() {
   if (!(window.qt && window.QWebChannel)) {
     setNetworkStatus("Подключение интерфейса недоступно", false);
