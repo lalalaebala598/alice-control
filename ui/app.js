@@ -1426,10 +1426,54 @@ document.querySelectorAll("[data-seek-offset]").forEach((button) => button.addEv
 
 el("checkTimerButton").addEventListener("click", () => sendText("Сколько осталось до таймера?"));
 
+let aliceTypingTimer = null;
+
+function addAliceBubble(role, content) {
+  const conversation = el("aliceConversation");
+  if (!conversation) return null;
+  el("aliceWelcome")?.remove();
+  const bubble = document.createElement("article");
+  bubble.className = "alice-message " + (role === "user" ? "from-user" : "from-alice");
+  const avatar = document.createElement("span");
+  avatar.className = "alice-message-avatar";
+  avatar.textContent = role === "user" ? "Я" : "A";
+  const body = document.createElement("div");
+  body.className = "alice-message-body";
+  const label = document.createElement("small");
+  label.textContent = role === "user" ? "ТЫ" : "АЛИСА";
+  const textNode = document.createElement("p");
+  textNode.className = "alice-message-text";
+  textNode.textContent = String(content || "");
+  body.append(label, textNode);
+  bubble.append(avatar, body);
+  conversation.append(bubble);
+  conversation.scrollTop = conversation.scrollHeight;
+  return textNode;
+}
+
+function revealAliceAnswer(node, answer) {
+  const value = String(answer || "");
+  if (!node) return;
+  if (aliceTypingTimer !== null) window.clearInterval(aliceTypingTimer);
+  let index = 0;
+  const step = Math.max(2, Math.ceil(value.length / 95));
+  aliceTypingTimer = window.setInterval(() => {
+    index = Math.min(value.length, index + step);
+    node.textContent = value.slice(0, index);
+    const conversation = el("aliceConversation");
+    if (conversation) conversation.scrollTop = conversation.scrollHeight;
+    if (index >= value.length) {
+      window.clearInterval(aliceTypingTimer);
+      aliceTypingTimer = null;
+    }
+  }, 24);
+}
+
 function sendText(text, resultTarget = "aliceResult") {
   const command = String(text || "").trim();
   if (!command) return;
   if (!canControl()) return;
+  if (aliceTypingTimer !== null) { window.clearInterval(aliceTypingTimer); aliceTypingTimer = null; }
   if (/сколько осталось.*таймер|таймер.*осталось/i.test(command)) {
     timerQuestionPending = true;
     window.clearTimeout(timerQuestionTimer);
@@ -1440,6 +1484,13 @@ function sendText(text, resultTarget = "aliceResult") {
       }
     }, 16000);
   }
+  addAliceBubble("user", command);
+  const conversation = el("aliceConversation");
+  const pending = document.createElement("article");
+  pending.className = "alice-message from-alice alice-pending";
+  pending.innerHTML = '<span class="alice-message-avatar">A</span><div class="alice-message-body"><small>АЛИСА</small><p class="alice-message-text"><span class="alice-typing-dots"><i></i><i></i><i></i></span> Станция думает…</p></div>';
+  conversation?.append(pending);
+  if (conversation) conversation.scrollTop = conversation.scrollHeight;
   el(resultTarget).textContent = "Отправляем команду. Ждём ответа станции…";
   setAliceState("Обрабатывает команду", true);
   backend.sendText(selected, command);
@@ -1682,6 +1733,17 @@ function renderCommandResult(raw) {
   const message = `${result.device}: ${text}`;
   el("quickResult").textContent = message;
   el("aliceResult").textContent = message;
+  const conversation = el("aliceConversation");
+  const pending = conversation?.querySelector(".alice-pending");
+  let answerNode;
+  if (pending) {
+    pending.classList.remove("alice-pending");
+    answerNode = pending.querySelector(".alice-message-text");
+    answerNode.textContent = "";
+  } else {
+    answerNode = addAliceBubble("alice", "");
+  }
+  revealAliceAnswer(answerNode, text);
   if (timerQuestionPending && /сколько осталось.*таймер|таймер.*осталось/i.test(String(result.text || ""))) {
     timerQuestionPending = false;
     window.clearTimeout(timerQuestionTimer);
@@ -1698,6 +1760,13 @@ function renderCommandResult(raw) {
 function handleError(message) {
   el("quickResult").textContent = message;
   el("aliceResult").textContent = message;
+  const pending = el("aliceConversation")?.querySelector(".alice-pending");
+  if (pending) {
+    pending.classList.remove("alice-pending");
+    const text = pending.querySelector(".alice-message-text");
+    if (text) text.textContent = message;
+  }
+  if (aliceTypingTimer !== null) { window.clearInterval(aliceTypingTimer); aliceTypingTimer = null; }
   if (volumePending) {
     if (volumeTimer !== null) window.clearTimeout(volumeTimer);
     volumeTimer = null;

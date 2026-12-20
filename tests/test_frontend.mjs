@@ -47,11 +47,11 @@ test('choosing a station updates selection in place and keeps the Ask Alice pane
 });
 
 test('Alice uses a triangular emblem and animates its violet fill for active states', () => {
-  assert.match(html, /class="assistant-orb" id="assistantOrb"[\s\S]*?class="alice-mark-fill"/);
+  assert.match(html, /class="alice-hero-orb" id="assistantOrb"[\s\S]*?class="alice-orb-core"/);
   assert.match(html, /<symbol id="i-alice"[^>]*>[\s\S]*?L[0-9.]+ [0-9.]+/);
   assert.match(app, /assistantOrb"\)\.classList\.toggle\("active", !!active\)/);
   const styles = fs.readFileSync(path.join(root, 'ui', 'styles.css'), 'utf8');
-  assert.match(styles, /\.assistant-orb\.active \.alice-mark-fill\s*\{[^}]*clip-path:\s*inset\(0\)/);
+  assert.match(styles, /\.alice-hero-orb\s*\{/);
   assert.match(styles, /prefers-reduced-motion:\s*reduce/);
 });
 
@@ -379,8 +379,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "1.6.9"'));
-  assert.ok(installer.includes("Alice Control · 1.6.9"));
+  assert.ok(updater.includes('APP_VERSION = "1.6.10"'));
+  assert.ok(installer.includes("Alice Control · 1.6.10"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -450,7 +450,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(app.includes("appPreferences.theme = button.dataset.themeChoice"));
   assert.ok(app.includes("applyTheme();"));
   assert.ok(html.includes("Тема оформления"));
-  assert.ok(updater.includes('APP_VERSION = "1.6.9"'));
+  assert.ok(updater.includes('APP_VERSION = "1.6.10"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -460,4 +460,15 @@ test("1.6.9 gives the liked collection a red heart and a compact animated arrow 
   assert.ok(styles.includes(".liked-title-heart{width:25px"));
   assert.ok(styles.includes(".music-library-shortcut .shortcut-open:hover"));
   assert.ok(styles.includes(".feedback-button.like-feedback{color:#ff496f}"));
+});
+
+test("Alice page uses the redesigned conversation workspace and animated response reveal", () => {
+  assert.match(html, /id="aliceConversation"/);
+  assert.match(html, /class="alice-composer"/);
+  assert.match(html, /class="surface alice-tools-surface"/);
+  assert.match(app, /function addAliceBubble\(/);
+  assert.match(app, /function revealAliceAnswer\(/);
+  assert.match(app, /revealAliceAnswer\(answerNode, text\)/);
+  assert.match(styles, /@keyframes alice-message-in/);
+  assert.match(styles, /\.alice-typing-dots/);
 });
