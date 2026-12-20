@@ -97,6 +97,7 @@ class Backend(QObject):
         self.glagol = GlagolClient(lambda: self.x_token)
         self._scan_busy = False
         self._auth_busy = False
+        self._auth_validation_generation = 0
         self._command_locks: dict[str, threading.Lock] = {}
         self._state_busy: set[str] = set()
         self._volume_locks: dict[str, threading.Lock] = {}
@@ -261,7 +262,9 @@ class Backend(QObject):
 
     def _save_token(self, token: str):
         keyring.set_password(KEYRING_SERVICE, KEYRING_USER, token)
-        self.x_token = token
+        with self._lock:
+            self._auth_validation_generation += 1
+            self.x_token = token
         with self.glagol._cache_lock:
             self.glagol._token_cache.clear()
 
@@ -592,20 +595,28 @@ class Backend(QObject):
 
     @Slot()
     def authState(self):
-        if not self.x_token:
+        with self._lock:
+            token = self.x_token
+            self._auth_validation_generation += 1
+            generation = self._auth_validation_generation
+        if not token:
             self.authStatus.emit("Аккаунт Яндекса не подключён.")
             return
         self.authStatus.emit("Проверяем сессию Яндекс ID…")
-        threading.Thread(target=self._validate_saved_token_worker, daemon=True).start()
+        threading.Thread(target=self._validate_saved_token_worker, args=(token, generation), daemon=True).start()
 
-    def _validate_saved_token_worker(self):
+    def _validate_saved_token_worker(self, token: str, generation: int):
         try:
             from alice_control.music_library import validate_x_token
-            validate_x_token(self.x_token)
-            self.authStatus.emit("Аккаунт Яндекса подключён.")
+            validate_x_token(token)
+            message = "Аккаунт Яндекса подключён."
         except Exception as error:
             logger.info("Сохранённая сессия Яндекс ID недействительна: %s", type(error).__name__)
-            self.authStatus.emit("Сессия Яндекса истекла или недействительна. Подключи аккаунт заново.")
+            message = "Сессия Яндекса истекла или недействительна. Подключи аккаунт заново."
+        with self._lock:
+            if generation != self._auth_validation_generation or token != self.x_token:
+                return
+        self.authStatus.emit(message)
 
     @Slot()
     def logout(self):
@@ -617,7 +628,9 @@ class Backend(QObject):
             logger.warning("Не удалось удалить токен из хранилища Windows: %s", type(error).__name__)
             self.authStatus.emit("Не удалось отключить аккаунт. Токен остался в защищённом хранилище Windows.")
             return
-        self.x_token = None
+        with self._lock:
+            self._auth_validation_generation += 1
+            self.x_token = None
         with self.glagol._cache_lock:
             self.glagol._token_cache.clear()
         self.authStatus.emit("Аккаунт отключён.")
