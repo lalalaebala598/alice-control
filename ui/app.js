@@ -1885,7 +1885,7 @@ function createRenderer(canvas) {
       }
       float spec=pow(max(dot(reflect(-light,n),normalize(vec3(0.0,0.0,1.5)-vView)),0.0),uSurface<1.5?10.0:34.0);
       float fill=max(dot(n,normalize(vec3(0.58,0.28,0.76))),0.0);
-      vec3 color=base*(0.42+0.56*diffuse+0.10*fill)+vec3(0.19,0.10,0.28)*rim*0.32+vec3(spec*0.16);
+      vec3 color=base*(0.48+0.48*diffuse+0.08*fill)+vec3(0.12,0.10,0.16)*rim*0.16+vec3(spec*0.10);
       float ambientBounce=(0.10+0.22*diffuse+0.18*rim)*uAmbientStrength;
       color+=uAmbientTint*base*ambientBounce;
       if(uSurface>3.5 && uSurface<5.5){
@@ -1894,18 +1894,18 @@ function createRenderer(canvas) {
           float hue=fract(vUv.x+uTime*0.09);
           vec3 rainbow=clamp(abs(mod(hue*6.0+vec3(0.0,4.0,2.0),6.0)-3.0)-1.0,0.0,1.0);
           rainbow=rainbow*rainbow*(3.0-2.0*rainbow);
-          color+=rainbow*(0.42+0.34*pulse);
+          color+=rainbow*(0.12+0.10*pulse);
         } else if(uMidiRing>0.5 && uMode>1.5 && uMode<2.5){
           float sweep=exp(-pow(abs(fract(vUv.x-uTime*0.32+0.5)-0.5)*7.0,2.0));
-          color+=vec3(0.62,0.18,1.0)*(0.16+0.78*sweep);
+          color+=vec3(0.62,0.18,1.0)*(0.05+0.18*sweep);
         } else if(uMidiRing>0.5 && uMode>3.5){
           float sweep=0.5+0.5*sin(vUv.x*12.566-uTime*5.0);
           color+=mix(vec3(0.58,0.12,1.0),vec3(0.22,0.48,1.0),sweep)*0.82;
         } else if(uMidiRing>0.5 && uMode>2.5 && uMode<3.5){
           float shimmer=0.4+0.6*abs(sin(vUv.x*21.0+uTime*4.0));
-          color+=vec3(0.68,0.25,1.0)*(0.18+0.72*shimmer);
+          color+=vec3(0.68,0.25,1.0)*(0.06+0.16*shimmer);
         } else {
-          color+=uColor.rgb*(0.28+0.48*pulse)*(uMode>0.5?1.0:0.22);
+          color+=uColor.rgb*(0.10+0.16*pulse)*(uMode>0.5?1.0:0.18);
         }
       }
       if(uSurface>5.5 && uSurface<6.5){ color+=uColor.rgb*0.3; }
@@ -2511,7 +2511,7 @@ async function loadModel(name) {
       bounds.max[axis]=Math.max(bounds.max[axis],mesh.positions[i+axis]);
     }
     renderer.modelCenter = bounds.min.map((value, axis) => (value + bounds.max[axis]) * 0.5);
-    renderer.modelScale = 1.82 / Math.max(...bounds.max.map((value, axis) => value - bounds.min[axis]));
+    renderer.modelScale = 1.68 / Math.max(...bounds.max.map((value, axis) => value - bounds.min[axis]));
     renderer.angle = 0;
     renderer.tilt = -0.14;
     disposeModel({ gl: renderer.gl, meshes: renderer.meshes });
