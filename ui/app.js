@@ -1404,8 +1404,8 @@ function renderAuthStatus(message) {
   updatePlayButtons(currentState && currentState.playing);
   updateVolumeControls();
   if (wasConnected !== authConnected) {
-    if (authConnected) refresh();
-    else clearPlayerState();
+    if (authConnected) { refresh(); backend?.loadMusicLibrary(); }
+    else { clearPlayerState(); musicLibrary = null; renderLibraryTab(); renderTrackFeedback(); }
   }
 }
 
