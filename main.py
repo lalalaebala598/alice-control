@@ -106,6 +106,7 @@ class Backend(QObject):
         self._cover_inflight: set[str] = set()
         self._cover_cancelled: set[str] = set()
         self._cover_identity_cache = self._load_cover_identity_cache()
+        self._cover_request_identity: dict[str, str] = {}
         self._update_busy = False
         self._download_busy = False
         self._latest_update: dict | None = None
@@ -891,6 +892,21 @@ class Backend(QObject):
             except OSError:
                 logger.debug("Не удалось сохранить индекс обложек", exc_info=True)
 
+
+    def _forget_cover_identity(self, request_id):
+        with self._lock:
+            key = self._cover_request_identity.pop(request_id, "")
+            if not key:
+                return
+            self._cover_identity_cache.pop(key, None)
+            try:
+                target = COVER_DIR / "track-index.json"
+                temporary = target.with_name(target.name + "." + uuid.uuid4().hex + ".tmp")
+                temporary.write_text(json.dumps(self._cover_identity_cache, ensure_ascii=False), encoding="utf-8")
+                temporary.replace(target)
+            except OSError:
+                logger.debug("Не удалось обновить индекс обложек", exc_info=True)
+
     @Slot(str)
     def cancelCover(self, request_id: str):
         if not request_id:
@@ -934,6 +950,8 @@ class Backend(QObject):
                 with self._lock:
                     self._cover_inflight.discard(request_id)
                 self._remember_cover_identity(identity_key, url)
+                with self._lock:
+                    self._cover_request_identity[request_id] = identity_key
                 logger.info("Каталог вернул обложку: %s", urlparse(url).hostname or "unknown host")
                 self.coverDiagnostic.emit(json.dumps({"id": request_id, "stage": "found", "message": "Обложка найдена, загружаем изображение…"}, ensure_ascii=False))
                 self.loadCover(request_id, url)
@@ -1038,6 +1056,7 @@ class Backend(QObject):
                 self.coverDiagnostic.emit(json.dumps({"id": request_id, "stage": "downloaded", "message": "Изображение скачано и декодировано. Передаём в интерфейс…"}, ensure_ascii=False))
                 self.coverReady.emit(json.dumps({"id": request_id, "data": data_url}, ensure_ascii=False))
         except Exception as error:
+            self._forget_cover_identity(request_id)
             logger.exception("Не удалось загрузить изображение обложки")
             with self._lock:
                 cancelled = request_id in self._cover_cancelled
@@ -1048,6 +1067,7 @@ class Backend(QObject):
             with self._lock:
                 self._cover_inflight.discard(request_id)
                 self._cover_cancelled.discard(request_id)
+                self._cover_request_identity.pop(request_id, None)
 
 
 class MainWindow(QMainWindow):
