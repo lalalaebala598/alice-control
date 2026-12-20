@@ -192,7 +192,7 @@ function setNetworkStatus(message, online = null) {
   const side = document.querySelector(".status-pulse");
   dot.classList.toggle("playing", online === true);
   dot.classList.toggle("offline", online === false);
-  side.classList.toggle("online", online === true);
+  side?.classList.toggle("online", online === true);
 }
 
 function scan() {
