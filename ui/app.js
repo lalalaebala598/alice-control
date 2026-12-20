@@ -58,10 +58,10 @@ let previousOnlineState = new Map();
 
 const pageNames = {
   overview: ["Твоя экосистема", "ОБЗОР"],
-  stations: ["Мои станции", "УСТРОЙСТВА"],
-  music: ["Музыка", "ПЛЕЕР"],
-  alice: ["Алиса", "АССИСТЕНТ"],
-  settings: ["Настройки", "ПРИЛОЖЕНИЕ"],
+  stations: ["Мои станции", "МОИ СТАНЦИИ"],
+  music: ["Музыка", "МУЗЫКА"],
+  alice: ["Алиса", "АЛИСА"],
+  settings: ["Настройки", "НАСТРОЙКИ"],
 };
 
 const palette = {
@@ -187,8 +187,7 @@ function go(page) {
 document.querySelectorAll(".nav-item[data-page]").forEach((button) => button.addEventListener("click", () => go(button.dataset.page)));
 
 function setNetworkStatus(message, online = null) {
-  el("network").textContent = message;
-  el("sideNetwork").textContent = message;
+  // Network discovery runs quietly; status is intentionally not shown in the UI.
   const dot = el("networkDot");
   const side = document.querySelector(".status-pulse");
   dot.classList.toggle("playing", online === true);
@@ -202,7 +201,6 @@ function scan() {
   controls.forEach((button) => button.classList.add("scan-button", "is-loading"));
   window.clearTimeout(scanTimer);
   scanTimer = window.setTimeout(() => controls.forEach((button) => button.classList.remove("is-loading")), 8000);
-  setNetworkStatus("Ищем станции…");
   backend.scan();
 }
 
@@ -570,7 +568,7 @@ function renderStateObject(state) {
   el("musicTitle").textContent = title || (hasTrack ? "Без названия" : waiting ? "Сейчас ничего не играет" : "Название трека не передано");
   el("musicArtist").textContent = state.artist || (waiting ? "Можно попросить Алису включить музыку" : "Исполнитель не передан станцией");
   el("musicAlbum").textContent = state.album || "";
-  el("lastUpdate").textContent = waiting ? "Станция в режиме ожидания" : state.updated ? `Обновлено: ${new Date(state.updated * 1000).toLocaleTimeString()}` : "Станция ответила";
+  el("lastUpdate").textContent = "";
   const duration = hasTrack && Number.isFinite(state.duration) && state.duration > 0 ? state.duration : null;
   let position = duration && Number.isFinite(state.position) ? Math.min(duration, Math.max(0, state.position)) : null;
   if (seekOptimisticPosition !== null) {
@@ -1038,6 +1036,13 @@ function renderTransportFinished(raw) {
   window.setTimeout(refresh, completedAction === "seek" ? 350 : 300);
   window.setTimeout(refresh, 1000);
   window.setTimeout(refresh, 2200);
+  window.setTimeout(() => {
+    if (playbackPending && pendingPlaybackAction === completedAction) {
+      playbackPending = false;
+      pendingPlaybackAction = "";
+      updatePlayButtons(currentState && currentState.playing);
+    }
+  }, 5200);
 }
 
 function previewSeek(range) {
@@ -1314,7 +1319,7 @@ function setupMicrophone() {
 function renderAuthStatus(message) {
   el("authText").textContent = message;
   const wasConnected = authConnected;
-  authConnected = /успешна|аккаунт яндекса подключён/i.test(message) && !/не подключён/i.test(message);
+  authConnected = /аккаунт яндекса подключён/i.test(message) && !/не подключён|отключён/i.test(message);
   el("loginButton").hidden = authConnected;
   el("logoutButton").hidden = !authConnected;
   el("qrRow").hidden = authConnected;
@@ -1509,7 +1514,6 @@ function initializeBackend() {
     backend = channel.objects.backend;
     backend.stationsFound.connect(renderDevices);
     backend.scanStatus.connect((message) => {
-      setNetworkStatus(message, message.includes("в сети") && !message.endsWith(": 0"));
       if (message.includes("сохранено")) toast(message);
     });
     backend.authStatus.connect(renderAuthStatus);
@@ -1970,16 +1974,33 @@ function matScale(scale) { return new Float32Array([scale,0,0,0, 0,scale,0,0, 0,
 function matTranslate(x, y, z) { const out=matIdentity(); out[12]=x || 0; out[13]=y || 0; out[14]=z || 0; return out; }
 
 function setupModelInput(canvas, scene) {
-  canvas.addEventListener("pointerdown", (event) => { scene.dragging = true; scene.lastX=event.clientX; scene.lastY=event.clientY; canvas.setPointerCapture(event.pointerId); });
-  canvas.addEventListener("pointermove", (event) => {
-    if (!scene.dragging) return;
-    scene.angle += (event.clientX-scene.lastX)*0.008;
-    scene.tilt = Math.max(-0.48, Math.min(0.42, scene.tilt+(event.clientY-scene.lastY)*0.006));
-    scene.lastX=event.clientX; scene.lastY=event.clientY;
+  let pointer = null;
+  canvas.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY, moved: false };
+    scene.dragging = false;
+    canvas.setPointerCapture(event.pointerId);
   });
-  const release = () => { scene.dragging = false; };
-  canvas.addEventListener("pointerup", release); canvas.addEventListener("pointercancel", release);
-  canvas.addEventListener("wheel", (event) => { event.preventDefault(); scene.zoom=Math.max(2.5,Math.min(5.5,scene.zoom+event.deltaY*0.003)); }, {passive:false});
+  canvas.addEventListener("pointermove", (event) => {
+    if (!pointer || pointer.id !== event.pointerId) return;
+    const dx = event.clientX - pointer.lastX;
+    const dy = event.clientY - pointer.lastY;
+    if (!pointer.moved && Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) < 4) return;
+    pointer.moved = true;
+    scene.dragging = true;
+    scene.angle += dx * 0.008;
+    scene.tilt = Math.max(-0.48, Math.min(0.42, scene.tilt + dy * 0.006));
+    pointer.lastX = event.clientX;
+    pointer.lastY = event.clientY;
+  });
+  const release = (event) => {
+    if (pointer && (!event || event.pointerId === pointer.id)) pointer = null;
+    scene.dragging = false;
+  };
+  canvas.addEventListener("pointerup", release);
+  canvas.addEventListener("pointercancel", release);
+  canvas.addEventListener("lostpointercapture", release);
+  canvas.addEventListener("wheel", (event) => { event.preventDefault(); scene.zoom = Math.max(2.5, Math.min(5.5, scene.zoom + event.deltaY * 0.003)); }, { passive: false });
 }
 
 function renderFrame(now) {
@@ -1999,8 +2020,8 @@ function renderFrame(now) {
     const elapsed=(now-renderer.start)/1000;
     const motionReduced = appPreferences.animations !== true || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Slowly turn the station at rest; dragging always takes over immediately.
-    const idleSway = !renderer.dragging && !motionReduced ? Math.sin(elapsed * 0.22) * 0.035 : 0;
-    const idleTurn = !renderer.dragging && !motionReduced ? elapsed * 0.06 : 0;
+    const idleSway = 0;
+    const idleTurn = 0;
     const bob = motionReduced ? 0 : renderer.mode===2 ? Math.sin(elapsed*3.1)*0.035 : renderer.mode===3 ? Math.sin(elapsed*2.2)*0.026 : 0;
     const rotation=matMultiply(matRotationY(renderer.angle + idleTurn + idleSway),matRotationX(renderer.tilt));
     const center = renderer.modelCenter || [0,0,0];
