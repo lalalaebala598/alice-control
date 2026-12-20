@@ -101,6 +101,7 @@ class Backend(QObject):
         self._command_locks: dict[str, threading.Lock] = {}
         self._state_busy: set[str] = set()
         self._volume_locks: dict[str, threading.Lock] = {}
+        self._volume_pending: dict[str, int] = {}
         self._cover_inflight: set[str] = set()
         self._update_busy = False
         self._download_busy = False
@@ -719,29 +720,41 @@ class Backend(QObject):
         with self._lock:
             lock = self._volume_locks.setdefault(device_key, threading.Lock())
             if not lock.acquire(blocking=False):
-                self.deviceError.emit(device_key, "Громкость этой станции уже меняется. Подожди подтверждения.")
+                # Coalesce rapid slider changes: the worker finishes the current
+                # request, then applies only the latest requested value.
+                self._volume_pending[device_key] = requested
                 return
         threading.Thread(target=self._volume_worker, args=(device_key, device, requested, lock), daemon=True).start()
 
     def _volume_worker(self, key, device, requested, lock):
         try:
-            state = asyncio.run(self.glagol.set_volume(device, requested))
-            actual = state.get("volume") if state else None
-            confirmed = actual is not None and abs(actual - requested) <= 1
-            if state:
-                self.stateUpdated.emit(json.dumps(state, ensure_ascii=False))
-            self.volumeResult.emit(json.dumps({
-                "device_key": key, "requested": requested, "actual": actual,
-                "confirmed": confirmed,
-            }, ensure_ascii=False))
+            while True:
+                state = asyncio.run(self.glagol.set_volume(device, requested))
+                actual = state.get("volume") if state else None
+                confirmed = actual is not None and abs(actual - requested) <= 1
+                if state:
+                    self.stateUpdated.emit(json.dumps(state, ensure_ascii=False))
+                self.volumeResult.emit(json.dumps({
+                    "device_key": key, "requested": requested, "actual": actual,
+                    "confirmed": confirmed,
+                }, ensure_ascii=False))
+                with self._lock:
+                    next_requested = self._volume_pending.pop(key, None)
+                    if next_requested is None:
+                        lock.release()
+                        return
+                requested = next_requested
         except Exception as error:
             logger.info("Не удалось изменить громкость станции %s: %s", device.get("ip"), type(error).__name__)
+            with self._lock:
+                self._volume_pending.pop(key, None)
             self.volumeResult.emit(json.dumps({
                 "device_key": key, "requested": requested, "actual": None, "confirmed": False,
             }, ensure_ascii=False))
             self.deviceError.emit(key, "Не удалось изменить громкость. Проверь сеть и повтори попытку.")
         finally:
-            lock.release()
+            if lock.locked():
+                lock.release()
 
     @Slot(str, str)
     def playback(self, device_key, action):
