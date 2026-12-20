@@ -364,7 +364,7 @@ test("ambient palette drives smooth background and real WebGL material light", (
 });
 
 
-test("Alice Control 1.6.1 fixes a multi-color artwork palette and premium mini-player states", () => {
+test("Alice Control 1.6.2 fixes a multi-color artwork palette and premium mini-player states", () => {
   const ambient = fs.readFileSync(path.join(root, "ui", "ambient.js"), "utf8");
   const ambientCss = fs.readFileSync(path.join(root, "ui", "ambient.css"), "utf8");
   const updater = fs.readFileSync(path.join(root, "alice_control", "updater.py"), "utf8");
