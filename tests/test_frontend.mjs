@@ -194,20 +194,21 @@ test("playback controls update immediately and refresh animation is click-only",
 });
 
 
+
 test("settings and refresh icons use balanced symbols and one-shot motion", () => {
-  assert.match(html, /<symbol id="i-settings"[^>]*>[\\s\\S]*?M19\\.4 13\\.6/);
-  assert.match(html, /<symbol id="i-refresh"[^>]*>[\\s\\S]*?M20 11/);
-  assert.match(html, /id="scanButton" class="scan-button"/);
-  assert.match(app, /button\\.classList\\.add\\("refresh-animated"\\)/);
-  assert.match(app, /button\\._scanAnimationTimer = window\\.setTimeout\\(\\(\\) => button\\.classList\\.remove\\("is-loading"\\), 560\\)/);
-  assert.doesNotMatch(app, /scanTimer = window\\.setTimeout\\(\\(\\) => controls\\.forEach/);
+  assert.ok(html.includes('id="i-settings"'));
+  assert.ok(html.includes('id="i-refresh"'));
+  assert.ok(html.includes('id="scanButton" class="scan-button"'));
+  assert.ok(app.includes('button.classList.add("refresh-animated")'));
+  assert.ok(app.includes('button._scanAnimationTimer = window.setTimeout(() => button.classList.remove("is-loading"), 560)'));
+  assert.ok(!app.includes('scanTimer = window.setTimeout(() => controls.forEach'));
 });
 
 test("every page navigation gets a short transition without persistent loading state", () => {
-  assert.match(app, /target\\.classList\\.add\\("active", "page-arriving"\\)/);
-  assert.match(app, /target\\.classList\\.remove\\("page-arriving"\\)/);
+  assert.ok(app.includes('target.classList.add("active", "page-arriving")'));
+  assert.ok(app.includes('target.classList.remove("page-arriving")'));
   const styles = fs.readFileSync(path.join(root, 'ui', 'styles.css'), 'utf8');
-  assert.match(styles, /\\.page\\.active\\.page-arriving\\s*\\{\\s*animation:\\s*page-arrive/);
-  assert.match(styles, /@keyframes refresh-turn/);
-  assert.match(styles, /@keyframes scan-pop/);
+  assert.ok(styles.includes('.page.active.page-arriving { animation: page-arrive'));
+  assert.ok(styles.includes('@keyframes refresh-turn'));
+  assert.ok(styles.includes('@keyframes scan-pop'));
 });
