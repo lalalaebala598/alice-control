@@ -55,8 +55,8 @@ test('Alice uses a triangular emblem and animates its violet fill for active sta
 
 test('3D preview opens on the front and keeps the clock visible until the user rotates it', () => {
   assert.match(app, /mode:\s*0,\s*angle:\s*0,\s*tilt:\s*-0\.14/);
-  assert.match(app, /const idleSway = motionReduced \? 0 : Math\.sin\(elapsed \* 0\.42\) \* 0\.035/);
-  assert.match(app, /const idleTurn = motionReduced \? 0 : elapsed \* 0\.18/);
+  assert.match(app, /const idleSway = motionReduced \? 0 : Math\.sin\(elapsed \* 0\.32\) \* 0\.018/);
+  assert.match(app, /const idleTurn = motionReduced \? 0 : elapsed \* 0\.12/);
   assert.match(app, /renderer\.angle = 0;/);
   assert.doesNotMatch(app, /renderer\.angle \+= frameDelta/);
   assert.match(app, /base\*=0\.985\+0\.012\*warp\*weft\+0\.004\*grain/);
@@ -228,24 +228,21 @@ test("pause and resume use Alice voice-command transport without waiting for a s
 });
 
 test("3D station models resume gentle idle rotation and sway", () => {
-  assert.match(app, /const idleTurn = motionReduced \? 0 : elapsed \* 0\.18/);
-  assert.match(app, /const idleSway = motionReduced \? 0 : Math\.sin\(elapsed \* 0\.42\) \* 0\.035/);
+  assert.match(app, /const idleTurn = motionReduced \? 0 : elapsed \* 0\.12/);
+  assert.match(app, /const idleSway = motionReduced \? 0 : Math\.sin\(elapsed \* 0\.32\) \* 0\.018/);
 });
 
-test("Beta 31 fluid stage field eases playback changes and drives a full-app album-colour atmosphere", () => {
+test("1.6.2 stage lighting avoids a second animated canvas loop", () => {
+  const ambientCss = fs.readFileSync(path.join(root, "ui", "ambient.css"), "utf8");
   assert.match(html, /id="stageFxCanvas" class="stage-fx-canvas"/);
   assert.match(app, /function initStageFx\(\)/);
-  assert.match(app, /energy \+= \(target-energy\)/);
-  assert.match(app, /const ribbons = Array.from\(\{ length: 5 \}/);
-  assert.match(app, /context.createLinearGradient/);
-  assert.doesNotMatch(app.match(/function initStageFx\(\)[\s\S]*?\n\}/)?.[0] || "", /for\(let ring = 0/);
-  assert.match(app, /matchMedia\("\(prefers-reduced-motion: reduce\)"\)/);
+  assert.match(app, /initStageFx\(\);/);
+  assert.doesNotMatch(app.match(/function initStageFx\(\)[\s\S]*?\n\}/)?.[0] || "", /requestAnimationFrame/);
+  assert.match(ambientCss, /stage-fx-canvas/);
   assert.match(app, /new IntersectionObserver\(/);
-  assert.match(app, /cancelAnimationFrame\(frame\)/);
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
-  assert.match(styles, /body::after/); assert.match(styles, /ambient-drift/);
+  assert.match(styles, /speaker-stage/);
   assert.match(styles, /transition:background 2s cubic-bezier/);
-  assert.match(styles, /mix-blend-mode:screen/);
 });
 
 
