@@ -32,7 +32,7 @@ def _music_oauth_token(x_token: str) -> str:
     request = urllib.request.Request(
         "https://oauth.mobile.yandex.net/1/token",
         data=payload,
-        headers={"User-Agent": "AliceControl/1.0", "Content-Type": "application/x-www-form-urlencoded"},
+        headers={"User-Agent": "AliceControl/1.1", "Content-Type": "application/x-www-form-urlencoded"},
     )
     try:
         with urllib.request.urlopen(request, timeout=12) as response:
