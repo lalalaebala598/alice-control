@@ -35,6 +35,7 @@ namespace AliceControlSetup
         private readonly ProgressTrack progress;
         private readonly CheckBox desktopShortcut;
         private readonly FlatButton actionButton;
+        private readonly FlatButton cancelButton;
         private bool completed;
         private bool installing;
         private bool createDesktopShortcut;
@@ -129,7 +130,7 @@ namespace AliceControlSetup
             close.TextAlign = ContentAlignment.MiddleCenter;
             close.SetBounds(666, 18, 38, 38);
             close.Cursor = Cursors.Hand;
-            close.Click += delegate { Close(); };
+            close.Click += delegate { if (!installing) Close(); };
             header.Controls.Add(close);
 
             Label eyebrow = MakeLabel("УСТАНОВКА ПРИЛОЖЕНИЯ", 32, 104, 300, 17, 8F, Color.FromArgb(163, 139, 184), true);
@@ -178,9 +179,9 @@ namespace AliceControlSetup
             progress.SetBounds(32, 472, 658, 5);
             Controls.Add(progress);
 
-            FlatButton cancelButton = new FlatButton("Закрыть", false);
+            cancelButton = new FlatButton("Закрыть", false);
             cancelButton.SetBounds(468, 394, 102, 38);
-            cancelButton.Click += delegate { Close(); };
+            cancelButton.Click += delegate { if (!installing) Close(); };
             Controls.Add(cancelButton);
 
             actionButton = new FlatButton(updateMode ? "Обновить" : "Установить", true);
@@ -256,6 +257,7 @@ namespace AliceControlSetup
             installing = true;
             createDesktopShortcut = desktopShortcut.Checked;
             actionButton.Enabled = false;
+            cancelButton.Enabled = false;
             status.Text = updateMode ? "Закрываем Alice Control и готовим обновление…" : "Устанавливаем Alice Control…";
             progress.Value = 2;
             ThreadPool.QueueUserWorkItem(delegate { InstallWorker(); });
@@ -311,6 +313,7 @@ namespace AliceControlSetup
                     status.Text = "Alice Control успешно установлен.";
                     actionButton.Text = updateMode ? "Запустить" : "Открыть приложение";
                     actionButton.Enabled = true;
+                    cancelButton.Enabled = true;
                     if (updateMode) { LaunchInstalledApp(); Close(); }
                 });
             }
@@ -325,6 +328,7 @@ namespace AliceControlSetup
                     progressLabel.Text = error.GetType().Name;
                     actionButton.Text = "Повторить";
                     actionButton.Enabled = true;
+                    cancelButton.Enabled = true;
                 });
             }
         }
