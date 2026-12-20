@@ -135,7 +135,8 @@ test("track artwork lookup runs both when station omits a cover URL and when ima
   assert.match(app, /displayedCoverTrackKey = trackKey/);
   const ready = app.match(/function renderCoverReady\(raw\) \{[\s\S]*?\n\}/)?.[0] || '';
   assert.doesNotMatch(ready, /displayedCoverTrackKey = requestTrackKey/);
-  assert.match(app, /backend\.resolveCover\(fallbackId, title, artist, album, String\(state\.duration \|\| ""\), String\(state\.version \|\| ""\)\)/);\n  assert.match(app, /backend\.cancelCover\(activeCoverId\)/);
+  assert.match(app, /backend\.resolveCover\(fallbackId, title, artist, album, String\(state\.duration \|\| ""\), String\(state\.version \|\| ""\)\)/);
+  assert.match(app, /backend\.cancelCover\(activeCoverId\)/);
   assert.match(app, /function requestCover\(url, trackKey\)/);
 });
 
