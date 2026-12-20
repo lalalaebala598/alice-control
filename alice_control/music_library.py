@@ -170,17 +170,6 @@ def load_library(x_token: str) -> dict[str, Any]:
         liked = _track_list(client.users_likes_tracks())
         disliked = _track_list(client.users_dislikes_tracks())
         albums = [_album_item(_like_data(item)) for item in (client.users_likes_albums() or [])]
-        liked_playlists = [_playlist_item(_like_data(item)) for item in (client.users_likes_playlists() or [])]
-        own_playlists = [_playlist_item(item) for item in (client.users_playlists_list() or [])]
-        artists = []
-        for item in (client.users_likes_artists() or []):
-            artist = _like_data(item)
-            artists.append({
-                "id": str(_value(artist, "id", default="") or ""),
-                "title": str(_value(artist, "name", "title", default="Без названия") or "Без названия"),
-                "cover": _cover_uri(artist),
-                "kind": "artist",
-            })
         liked_tracks = [_track_item(_hydrate_track(client, track), "like") for track in liked]
         disliked_tracks = [_track_item(_hydrate_track(client, track), "dislike") for track in disliked]
         return {
@@ -189,13 +178,9 @@ def load_library(x_token: str) -> dict[str, Any]:
             "likedTracks": liked_tracks,
             "dislikedTracks": disliked_tracks,
             "albums": albums,
-            "likedPlaylists": liked_playlists,
-            "playlists": own_playlists,
-            "artists": artists,
             "counts": {
                 "likedTracks": len(liked_tracks), "dislikedTracks": len(disliked_tracks),
-                "albums": len(albums), "likedPlaylists": len(liked_playlists),
-                "playlists": len(own_playlists), "artists": len(artists),
+                "albums": len(albums),
             },
         }
     except MusicLibraryError:
