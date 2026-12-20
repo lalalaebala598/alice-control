@@ -146,10 +146,10 @@
             </div>
 
             <div class="desktop-output-card" id="desktopOutputCard">
-              <div class="desktop-output-copy"><span class="eyebrow">ЗВУК НА КОМПЬЮТЕРЕ</span><strong id="desktopOutputTitle">Слушать в наушниках</strong><small id="desktopOutputHint">Перенести текущий трек со станции на выбранное аудиоустройство.</small></div>
+              <div class="desktop-output-copy"><span class="eyebrow">ЗВУК НА КОМПЬЮТЕРЕ</span><strong class="desktop-output-title" id="desktopOutputTitle">Слушать в наушниках</strong><small class="desktop-output-hint" id="desktopOutputHint">Перенести текущий трек со станции на выбранное аудиоустройство.</small></div>
               <div class="desktop-output-actions">
-                <select id="desktopAudioOutput" aria-label="Устройство вывода звука"><option value="">Системное устройство по умолчанию</option></select>
-                <button class="button quiet" id="desktopOutputToggle" type="button"><svg><use href="#i-volume"/></svg><span>На наушники</span></button>
+                <select class="desktop-audio-output" id="desktopAudioOutput" aria-label="Устройство вывода звука"><option value="">Системное устройство по умолчанию</option></select>
+                <button class="button quiet" class="button quiet desktop-output-toggle" id="desktopOutputToggle" type="button"><svg><use href="#i-volume"/></svg><span>На наушники</span></button>
               </div>
             </div>
             <div class="volume-block">
@@ -194,6 +194,10 @@
             </div>
           </div>
           <div class="music-timeline"><div class="progress-times"><span id="musicPosition">—:—</span><span id="musicDuration">—:—</span></div><div class="progress-track"><div class="progress-fill" id="musicProgressFill"></div><input id="musicSeek" class="seek-range" type="range" min="0" max="100" value="0" step="1" aria-label="Позиция воспроизведения" hidden></div><p class="inline-note seek-hint" id="musicSeekHint" hidden>Перемотка появится, когда станция передаст позицию и длительность.</p></div>
+          <div class="desktop-output-card music-output-card">
+            <div class="desktop-output-copy"><span class="eyebrow">ВЫХОД ЗВУКА</span><strong class="desktop-output-title">Слушать в наушниках</strong><small class="desktop-output-hint">Перенеси музыку со станции на компьютер.</small></div>
+            <div class="desktop-output-actions"><select class="desktop-audio-output" aria-label="Устройство вывода звука"><option value="">Системное устройство по умолчанию</option></select><button class="button quiet desktop-output-toggle" type="button"><svg><use href="#i-volume"/></svg><span>На наушники</span></button></div>
+          </div>
           <div class="music-controls">
             <button class="button quiet seek-jump" type="button" data-seek-offset="-30" aria-label="Назад на 30 секунд" disabled>−30</button>
             <button class="button quiet seek-jump" type="button" data-seek-offset="-10" aria-label="Назад на 10 секунд" disabled>−10</button>
