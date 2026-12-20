@@ -54,6 +54,9 @@ let timerQuestionTimer = 0;
 let availableUpdate = null;
 let downloadedInstaller = "";
 let appPreferences = { animations: true, graphics: "balanced", notifications: true };
+let musicLibrary = null;
+let activeLibraryTab = "likedTracks";
+let feedbackBusy = false;
 let hasDeviceSnapshot = false;
 let previousOnlineState = new Map();
 
@@ -655,7 +658,63 @@ function renderStateObject(state) {
     el("volumeHint").textContent = "Станция не передала значение громкости.";
   }
   updateVolumeControls();
+  renderTrackFeedback();
 }
+
+function libraryItemCover(item) { return String(item.cover || "").replace(/^http:\/\//i, "https://"); }
+function renderMusicLibrary(raw) {
+  let result; try { result = typeof raw === "string" ? JSON.parse(raw) : raw; } catch { result = null; }
+  if (!result || !result.ok) { el("libraryStatus").textContent = result?.error || "Не удалось загрузить библиотеку."; el("musicLibraryGrid").innerHTML = '<div class="empty-state">Библиотека временно недоступна. Попробуй обновить.</div>'; return; }
+  musicLibrary = result; const counts = result.counts || {};
+  el("libraryStatus").textContent = result.user ? `Аккаунт: ${result.user} · ${counts.likedTracks || 0} треков с лайком` : "Синхронизировано с Яндекс Музыкой";
+  renderLibraryTab(); renderTrackFeedback();
+}
+function renderLibraryTab() {
+  const grid = el("musicLibraryGrid"); if (!grid) return;
+  document.querySelectorAll("[data-library-tab]").forEach((button) => button.classList.toggle("active", button.dataset.libraryTab === activeLibraryTab));
+  if (!musicLibrary) { grid.innerHTML = '<div class="empty-state">Подключи аккаунт Яндекса, чтобы увидеть библиотеку.</div>'; return; }
+  const items = musicLibrary[activeLibraryTab] || []; grid.replaceChildren();
+  if (!items.length) { const empty = document.createElement("div"); empty.className = "empty-state"; empty.textContent = "В этом разделе пока ничего нет."; grid.append(empty); return; }
+  for (const item of items) {
+    const card = document.createElement("article"); card.className = "library-card";
+    const image = document.createElement("div"); image.className = "library-cover";
+    if (libraryItemCover(item)) { const img = document.createElement("img"); img.loading = "lazy"; img.alt = ""; img.src = libraryItemCover(item); img.onerror = () => { img.remove(); image.classList.add("no-cover"); }; image.append(img); } else image.classList.add("no-cover");
+    const copy = document.createElement("div"); copy.className = "library-card-copy";
+    const title = document.createElement("strong"); title.textContent = item.title || "Без названия";
+    const subtitle = document.createElement("small"); subtitle.textContent = item.artist || (item.trackCount ? `${item.trackCount} треков` : item.kind === "playlist" ? "Плейлист" : item.kind === "album" ? "Альбом" : "");
+    copy.append(title, subtitle); card.append(image, copy); grid.append(card);
+  }
+}
+function renderTrackFeedback() {
+  const like = el("trackLikeButton"), dislike = el("trackDislikeButton"); if (!like || !dislike) return;
+  const state = currentState || {}, trackId = String(state.track_id || "");
+  const hasTrack = !!(state.title || state.artist) && (!!trackId || !!state.title);
+  const liked = !!(musicLibrary?.likedTracks || []).some((item) => item.id === trackId || item.id === trackId.split(":")[0]);
+  const disliked = !!(musicLibrary?.dislikedTracks || []).some((item) => item.id === trackId || item.id === trackId.split(":")[0]);
+  like.disabled = !authConnected || !hasTrack || feedbackBusy; dislike.disabled = !authConnected || !hasTrack || feedbackBusy;
+  like.classList.toggle("selected", liked); dislike.classList.toggle("selected", disliked);
+  like.setAttribute("aria-pressed", String(liked)); dislike.setAttribute("aria-pressed", String(disliked));
+  el("trackFeedbackHint").textContent = !authConnected ? "Подключи аккаунт Яндекса." : !hasTrack ? "Включи трек, чтобы поставить отметку." : liked ? "Трек уже в твоих любимых." : disliked ? "Трек отмечен как нежелательный." : "Отметка сразу сохранится в Яндекс Музыке.";
+}
+function sendTrackFeedback(kind) {
+  if (!backend || !currentState || feedbackBusy) return;
+  const state = currentState, trackId = String(state.track_id || "");
+  if (!trackId && !state.title) { toast("Не удалось определить текущий трек."); return; }
+  const existing = (musicLibrary?.[kind === "like" ? "likedTracks" : "dislikedTracks"] || []).some((item) => item.id === trackId || item.id === trackId.split(":")[0]);
+  feedbackBusy = true; renderTrackFeedback(); el("trackFeedbackHint").textContent = "Сохраняем отметку в Яндекс Музыке…";
+  backend.setTrackFeedback(trackId, String(state.title || ""), String(state.artist || ""), kind, !existing);
+}
+function renderTrackFeedbackResult(raw) {
+  let result; try { result = JSON.parse(raw); } catch { result = { ok: false, error: "Не удалось прочитать ответ Яндекс Музыки." }; }
+  feedbackBusy = false;
+  if (!result.ok) { el("trackFeedbackHint").textContent = result.error || "Не удалось изменить отметку."; renderTrackFeedback(); toast(result.error || "Яндекс Музыка не подтвердила изменение."); return; }
+  toast(result.feedback === "none" ? "Отметка снята." : result.feedback === "like" ? "Добавлено в «Мне нравится»." : "Добавлено в дизлайки.");
+  backend.loadMusicLibrary();
+}
+document.querySelectorAll("[data-library-tab]").forEach((button) => button.addEventListener("click", () => { activeLibraryTab = button.dataset.libraryTab; renderLibraryTab(); }));
+el("musicLibraryRefresh").addEventListener("click", () => { if (backend) backend.loadMusicLibrary(); });
+el("trackLikeButton").addEventListener("click", () => sendTrackFeedback("like"));
+el("trackDislikeButton").addEventListener("click", () => sendTrackFeedback("dislike"));
 
 function updateSeekJumps(seekable) {
   const canSeek = !!(seekable && authConnected && selectedDevice()?.online && !seekPending && !playbackPending);
@@ -1537,8 +1596,8 @@ function initializeBackend() {
     backend.authStatus.connect(renderAuthStatus);
     backend.authDone.connect((message) => {
       el("qr").removeAttribute("src");
-      if (message) renderAuthStatus(message);
-      else renderAuthStatus("Аккаунт Яндекса не подключён.");
+      if (message) { renderAuthStatus(message); backend.loadMusicLibrary(); }
+      else { renderAuthStatus("Аккаунт Яндекса не подключён."); musicLibrary = null; renderLibraryTab(); renderTrackFeedback(); }
     });
     backend.qrReady.connect((dataUrl) => {
       const qr = el("qr");
@@ -1555,6 +1614,8 @@ function initializeBackend() {
     backend.updateCheckFinished.connect(renderUpdateCheck);
     backend.updateDownloadProgress.connect(renderUpdateProgress);
     backend.updateDownloadFinished.connect(renderUpdateDownload);
+    backend.musicLibraryUpdated.connect(renderMusicLibrary);
+    backend.musicActionFinished.connect(renderTrackFeedbackResult);
     backend.profileSaved.connect((raw) => {
       let profile;
       try { profile = JSON.parse(raw); } catch { profile = null; }
@@ -1563,7 +1624,7 @@ function initializeBackend() {
     backend.controlError.connect(handleError);
     backend.deviceError.connect(handleDeviceError);
     backend.getCatalog(fillCatalog);
-    backend.appVersion((version) => { const match = String(version || "").match(/beta[.-]?(\\d+)/i); const label = match ? `БЕТА ${match[1]}` : String(version || "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
+    backend.appVersion((version) => { const label = String(version || "1.0.0").replace(/\\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
     backend.authState();
     loadPreferences();
     backend.checkForUpdates(false);
