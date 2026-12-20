@@ -350,3 +350,15 @@ test('dynamic ambient lighting shares a cached cover palette across the app', ()
   assert.match(styles, /\.speaker-stage\.is-playing \.stage-glow/);
   assert.match(styles, /prefers-reduced-motion/);
 });
+
+
+test("ambient palette drives smooth background and real WebGL material light", () => {
+  const ambient = fs.readFileSync(path.join(root, "ui", "ambient.js"), "utf8");
+  const styles = fs.readFileSync(path.join(root, "ui", "ambient.css"), "utf8");
+  assert.match(styles, /@property --ambient-a/);
+  assert.match(app, /uniform vec3 uAmbientTint/);
+  assert.match(app, /uniform float uAmbientStrength/);
+  assert.match(app, /gl\\.uniform3fv\\(locations\\.ambientTint,renderer\\.ambientTint\\)/);
+  assert.match(app, /color\\+=uAmbientTint\\*base\\*ambientBounce/);
+  assert.match(ambient, /cache\\.set\\(key,colors\\)/);
+});
