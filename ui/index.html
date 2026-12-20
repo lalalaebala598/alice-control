@@ -50,7 +50,7 @@
         <button class="nav-item" data-page="alice"><img class="nav-alice-icon" src="../assets/alice-control-icon.png" alt=""><span>Алиса</span></button>
       </nav>
       <div class="sidebar-bottom">
-        <div class="network-indicator"><span class="status-pulse"></span><span id="sideNetwork">Ожидаем поиск</span></div>
+        <div class="network-indicator" hidden aria-hidden="true"></div>
         <div class="rail-label">ПРИЛОЖЕНИЕ</div>
         <button class="nav-item" data-page="settings"><svg><use href="#i-settings"/></svg><span>Настройки</span></button>
         <p>Локальное управление колонками в домашней сети.</p>
@@ -64,7 +64,7 @@
           <h1 id="pageTitle">Твоя экосистема</h1>
         </div>
         <div class="top-actions">
-          <span class="network-pill"><span class="tiny-dot" id="networkDot"></span><span id="network">Поиск станций</span></span>
+          <span class="network-pill" hidden aria-hidden="true"></span>
           <button class="button primary" id="scanButton"><svg><use href="#i-search"/></svg><span>Найти станции</span></button>
         </div>
       </header>
@@ -225,8 +225,8 @@
           <div class="settings-row"><div><strong>Качество 3D</strong><p>Более высокое качество использует больше ресурсов видеокарты.</p></div><div class="quality-options" role="group" aria-label="Качество трёхмерной графики"><button class="quality-option" type="button" data-graphics-quality="economy">Эконом</button><button class="quality-option" type="button" data-graphics-quality="balanced">Баланс</button><button class="quality-option" type="button" data-graphics-quality="high">Высокое</button></div></div>
           <p class="settings-feedback" id="preferencesStatus" role="status" aria-live="polite"></p>
           <div class="settings-row update-settings-row"><div><strong>Обновления <span class="inline-beta">БЕТА</span></strong><p id="updateStatus">Версия приложения: проверяем…</p></div><div class="update-settings-actions"><small id="updateCheckStatus">Проверка при запуске включена</small><button class="button quiet" id="updateCheckButton"><svg><use href="#i-refresh"/></svg><span>Проверить обновления</span></button></div></div>
-          <div class="settings-row qr-row" id="qrRow"><div><strong>QR-код авторизации</strong><p>Отсканируй код приложением Яндекса и подтверди вход.</p></div><img id="qr" alt="QR-код авторизации Яндекса"></div>
-          <div class="settings-row"><div><strong>Сведения о протоколе</strong><p>Alice Control использует неофициальный локальный Glagol. Доступность статуса, обложек и команд зависит от модели и прошивки.</p></div></div>
+          <div class="settings-row qr-row" id="qrRow" hidden><div><strong>QR-код авторизации</strong><p>Отсканируй код приложением Яндекса и подтверди вход.</p></div><img id="qr" alt="QR-код авторизации Яндекса"></div>
+          
           <div class="settings-row"><div><strong>Данные приложения</strong><p>Токен хранится в защищённом хранилище Windows. Профили и кэш обложек находятся в локальных данных пользователя.</p></div></div>
           <div class="settings-row"><div><strong>Удалить приложение</strong><p>Удалит Alice Control, ярлыки, локальные настройки и кэш приложения. Действие потребует подтверждения.</p></div><button class="button danger" id="uninstallButton" type="button">Удалить приложение</button></div>
         </section>
