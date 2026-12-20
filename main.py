@@ -538,6 +538,9 @@ class Backend(QObject):
             return False
         norm = lambda value: " ".join(str(value or "").strip().casefold().split())
         if target["kind"] == "track":
+            station_track_id = str(state.get("track_id") or "").split(":", 1)[0].strip()
+            if station_track_id and station_track_id == str(target.get("trackId") or "").strip():
+                return True
             return norm(state.get("title")) == norm(target.get("title")) and (
                 not target.get("artist") or norm(state.get("artist")) == norm(target.get("artist"))
             )
