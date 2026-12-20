@@ -629,3 +629,50 @@ body.mini-player-open .main-content{padding-bottom:150px}
 .library-card:active:not(:disabled){transform:scale(.985)}
 .library-card:disabled{opacity:.62;cursor:progress}
 .library-card.is-playing-request{border-color:rgba(193,139,234,.58);background:rgba(174,123,220,.1)}
+
+
+/* Alice Control quality pass: compact dock and higher-resolution volume meter. */
+.global-mini-player{
+  grid-template-columns:52px minmax(110px,1fr) auto auto;
+  gap:13px;width:min(470px,calc(100vw - 48px));padding:12px 15px;
+  border-color:rgba(210,181,239,.25);
+  background:linear-gradient(145deg,rgba(34,25,45,.94),rgba(17,14,24,.92));
+  box-shadow:0 20px 60px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.09);
+}
+.mini-player-cover{width:52px;height:52px;border-radius:13px;box-shadow:0 5px 16px rgba(0,0,0,.3)}
+.mini-player-meta{gap:6px}
+.mini-player-meta strong{font-size:12px;font-weight:680;letter-spacing:-.01em}
+.mini-player-meta small{font-size:10px}
+.mini-player-controls{gap:6px;padding:3px;border:1px solid rgba(255,255,255,.055);border-radius:999px;background:rgba(0,0,0,.12)}
+.mini-player-button{width:32px;height:32px;color:#c7b9d1}
+.mini-player-button svg{width:13px;height:13px}
+.mini-player-play{width:36px;height:36px;background:linear-gradient(145deg,#e4caff,#b17bdc);box-shadow:0 4px 14px rgba(177,123,220,.25)}
+.mini-volume-control{gap:8px;padding-left:9px;border-left:1px solid rgba(255,255,255,.08)}
+.mini-volume-control input{width:64px;opacity:.72}
+.mini-volume-control:hover input,.mini-volume-control:focus-within input{width:82px;opacity:1}
+.equalizer-volume{height:48px;padding:0 3px}
+.equalizer-bars{gap:clamp(2px,.45vw,5px)}
+.equalizer-bars i{width:clamp(2px,.42vw,5px);min-height:3px;border-radius:999px;transition:background .16s ease,filter .2s ease,transform .2s ease,opacity .2s ease}
+.equalizer-bars i.filled{filter:drop-shadow(0 0 5px rgba(181,128,222,.32))}
+.equalizer-volume:hover .equalizer-bars i{transform:scaleX(1.18)}
+html.music-playing .equalizer-bars i.filled{animation:eq-breathe 1.8s ease-in-out infinite alternate}
+html.music-playing .equalizer-bars i:nth-child(3n){animation-delay:-.55s}
+html.music-playing .equalizer-bars i:nth-child(4n){animation-delay:-1.05s}
+@keyframes eq-breathe{from{filter:drop-shadow(0 0 2px rgba(181,128,222,.18));opacity:.88}to{filter:drop-shadow(0 0 6px rgba(181,128,222,.42));opacity:1}}
+.library-card{min-height:76px;padding:11px 12px;border-radius:15px;background:linear-gradient(145deg,rgba(255,255,255,.035),rgba(255,255,255,.015))}
+.library-cover{width:58px;height:58px;flex-basis:58px;border-radius:11px;box-shadow:0 5px 14px rgba(0,0,0,.2)}
+.library-card-copy strong{font-size:12px;line-height:1.35}
+.library-card-copy small{font-size:10px;line-height:1.35}
+.library-grid{gap:12px}
+.library-tab{transition:color .18s ease,border-color .18s ease,background .18s ease,transform .18s ease}
+.library-tab:hover{transform:translateY(-1px);color:var(--text)}
+@media(max-width:620px){
+  .global-mini-player{grid-template-columns:42px minmax(0,1fr) auto;width:calc(100vw - 24px);gap:9px;padding:10px}
+  .mini-player-cover{width:42px;height:42px}
+  .mini-player-controls{gap:2px}
+  .mini-player-button{width:29px;height:29px}
+  .mini-player-play{width:34px;height:34px}
+  .mini-volume-control{grid-column:1/-1;justify-self:stretch;width:100%;justify-content:flex-end;padding:7px 3px 0;border-left:0;border-top:1px solid rgba(255,255,255,.07)}
+  .mini-volume-control input{width:min(180px,55vw);opacity:1}
+}
+@media(prefers-reduced-motion:reduce){html.music-playing .equalizer-bars i.filled{animation:none!important}}
