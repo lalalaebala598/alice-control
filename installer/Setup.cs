@@ -114,7 +114,7 @@ namespace AliceControlSetup
             header.Controls.Add(brand);
 
             Label beta = new Label();
-            beta.Text = "1.0";
+            beta.Text = "1.1";
             beta.AutoSize = true;
             beta.Font = new Font("Segoe UI Semibold", 7.5F, FontStyle.Bold);
             beta.ForeColor = Lavender;
