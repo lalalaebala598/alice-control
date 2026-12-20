@@ -705,7 +705,7 @@ function renderLibraryTab() {
     card.addEventListener("click", () => {
       if (!backend || !selected || card.disabled) return;
       card.disabled = true; card.classList.add("is-playing-request");
-      backend.playLibraryItem(selected, item.kind, String(item.id || ""), String(item.title || ""), String(item.artist || ""));
+      backend.playLibraryItem(selected, item.kind, String(item.kind === "track" && item.albumId ? item.id + ":" + item.albumId : item.id || ""), String(item.title || ""), String(item.artist || ""));
     });
     grid.append(card);
   }
