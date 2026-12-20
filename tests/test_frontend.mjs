@@ -232,12 +232,12 @@ test("3D station models resume gentle idle rotation and sway", () => {
   assert.match(app, /const idleSway = motionReduced \? 0 : Math\.sin\(elapsed \* 0\.32\) \* 0\.018/);
 });
 
-test("1.6.2 stage lighting avoids a second animated canvas loop", () => {
+test("1.6.3 stage lighting avoids a second animated canvas loop", () => {
   const ambientCss = fs.readFileSync(path.join(root, "ui", "ambient.css"), "utf8");
   assert.match(html, /id="stageFxCanvas" class="stage-fx-canvas"/);
   assert.match(app, /function initStageFx\(\)/);
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
-  assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow in 1.6.2. */ }"));
+  assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow in 1.6.3. */ }"));
   assert.match(ambientCss, /stage-fx-canvas/);
   assert.match(app, /new IntersectionObserver\(/);
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
@@ -361,7 +361,7 @@ test("ambient palette drives smooth background and real WebGL material light", (
 });
 
 
-test("Alice Control 1.6.2 restores square artwork and uses the new lightweight stage", () => {
+test("Alice Control 1.6.3 restores square artwork and uses the new lightweight stage", () => {
   const ambientCss = fs.readFileSync(path.join(root, "ui", "ambient.css"), "utf8");
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
   const updater = fs.readFileSync(path.join(root, "alice_control", "updater.py"), "utf8");
@@ -371,8 +371,8 @@ test("Alice Control 1.6.2 restores square artwork and uses the new lightweight s
   assert.ok(ambientCss.includes("stage-fx-canvas"));
   assert.ok(ambientCss.includes("content:none!important"));
   assert.ok(!ambientCss.includes("blur("));
-  assert.ok(updater.includes('APP_VERSION = "1.6.2"'));
-  assert.ok(installer.includes("Alice Control · 1.6.2"));
+  assert.ok(updater.includes('APP_VERSION = "1.6.3"'));
+  assert.ok(installer.includes("Alice Control · 1.6.3"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
