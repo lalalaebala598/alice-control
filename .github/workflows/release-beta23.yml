@@ -14,6 +14,7 @@ on:
       - "requirements.txt"
       - "build_windows.ps1"
       - "models/**"
+      - "tests/**"
 
 permissions:
   contents: write
@@ -70,7 +71,7 @@ jobs:
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AliceControlSetup-Beta25
+          name: AliceControlSetup-Beta26
           path: |
             artifacts/AliceControlSetup.exe
             artifacts/AliceControlSetup.exe.sha256
