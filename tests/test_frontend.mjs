@@ -77,11 +77,11 @@ test('settings expose saved animation, graphics, notification, and autostart con
 
 
 
-test('playback refresh is fast and transport acknowledgements trigger a fresh state read', () => {
+test('playback refresh stays fast and transport commands do not wait for repeated state reads', () => {
   assert.match(app, /refreshTimer = window\.setInterval\(\(\) => \{ if \(!document\.hidden && selected\) refresh\(\); \}, 2500\)/);
-  assert.match(app, /window\.setTimeout\(refresh, completedAction === "seek" \? 350 : 300\)/);
-  assert.match(app, /window\.setTimeout\(refresh, 1000\)/);
-  assert.match(app, /window\.setTimeout\(refresh, 2200\)/);
+  assert.match(app, /window\.setTimeout\(refresh, completedAction === "seek" \? 250 : 450\)/);
+  assert.doesNotMatch(app, /window\.setTimeout\(refresh, 1000\)/);
+  assert.doesNotMatch(app, /window\.setTimeout\(refresh, 2200\)/);
   assert.match(app, /1000 \/ 30/);
   assert.match(app, /preserveDrawingBuffer: false/);
 });
