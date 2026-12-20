@@ -122,6 +122,9 @@ class Backend(QObject):
         self._pc_player.setAudioOutput(self._pc_audio)
         self._pc_player.playbackStateChanged.connect(self._on_pc_playback_state)
         self._pc_player.errorOccurred.connect(self._on_pc_error)
+        self._pc_player.positionChanged.connect(self._on_pc_position)
+        self._pc_player.durationChanged.connect(self._on_pc_duration)
+        self._pc_duration_ms = 0
         self._pc_station_key: str | None = None
         self._pc_mode = False
         self.pcStreamReady.connect(self._apply_pc_stream)
@@ -857,6 +860,7 @@ class Backend(QObject):
             return
         self._pc_station_key = str(result.get("device_key") or "")
         self._pc_track = {key: result.get(key, "") for key in ("title", "artist", "album", "trackId")}
+        self._pc_duration_ms = 0
         self._pc_player.setSource(QUrl(result["url"]))
         self._pc_player.play()
         self.pcPlaybackChanged.emit(json.dumps({"mode": "starting", **self._pc_track}, ensure_ascii=False))
@@ -866,6 +870,50 @@ class Backend(QObject):
         self.pcPlaybackChanged.emit(json.dumps({
             "error": "Не удалось воспроизвести аудио на выбранном устройстве. Проверь устройство вывода и попробуй ещё раз."
         }, ensure_ascii=False))
+
+    def _on_pc_position(self, position):
+        if self._pc_mode:
+            self._emit_pc_state()
+
+    def _on_pc_duration(self, duration):
+        self._pc_duration_ms = max(0, int(duration))
+        if self._pc_mode:
+            self._emit_pc_state()
+
+    def _emit_pc_state(self):
+        track = getattr(self, "_pc_track", {})
+        self.pcPlaybackChanged.emit(json.dumps({
+            "mode": "pc",
+            "playing": self._pc_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState,
+            "position": max(0, self._pc_player.position()) // 1000,
+            "duration": self._pc_duration_ms // 1000,
+            **track,
+        }, ensure_ascii=False))
+
+    def _pc_skip_worker(self, action):
+        device = self._device(self._pc_station_key)
+        if not device:
+            self.pcPlaybackChanged.emit(json.dumps({"error": "Станция, с которой началось воспроизведение, не найдена."}, ensure_ascii=False))
+            return
+        try:
+            state = asyncio.run(self.glagol.control(device, action))
+            if not state:
+                state = asyncio.run(self.glagol.read_state(device))
+            if not state:
+                raise MusicLibraryError("Не удалось получить следующий трек от станции.")
+            track_id = str(state.get("track_id") or state.get("trackId") or "")
+            title = str(state.get("title") or "")
+            artist = str(state.get("artist") or "")
+            if not track_id or not title:
+                raise MusicLibraryError("Станция не передала данные следующего трека.")
+            result = resolve_track_stream(self.x_token, track_id, title, artist)
+            result.update({"ok": True, "device_key": self._pc_station_key, "preserve_mode": True})
+            self.pcStreamReady.emit(json.dumps(result, ensure_ascii=False))
+        except Exception as error:
+            logger.info("PC track skip failed (%s): %s", type(error).__name__, str(error)[:200])
+            self.pcPlaybackChanged.emit(json.dumps({
+                "error": "Не удалось переключить трек. Проверь очередь на станции и попробуй ещё раз."
+            }, ensure_ascii=False))
 
     def _on_pc_playback_state(self, state):
         if state == QMediaPlayer.PlaybackState.PlayingState:
@@ -923,6 +971,9 @@ class Backend(QObject):
     def seek(self, device_key, position):
         if position < 0 or position > 86400:
             self.controlError.emit("Позиция трека вне допустимого диапазона.")
+            return
+        if self._pc_mode:
+            self._pc_player.setPosition(int(position) * 1000)
             return
         self._start_transport(device_key, "seek", position)
 

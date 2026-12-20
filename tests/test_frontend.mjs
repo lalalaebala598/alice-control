@@ -379,8 +379,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "1.6.13"'));
-  assert.ok(installer.includes("Alice Control · 1.6.13"));
+  assert.ok(updater.includes('APP_VERSION = "1.6.14"'));
+  assert.ok(installer.includes("Alice Control · 1.6.14"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -450,7 +450,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(app.includes("appPreferences.theme = button.dataset.themeChoice"));
   assert.ok(app.includes("applyTheme();"));
   assert.ok(html.includes("Тема оформления"));
-  assert.ok(updater.includes('APP_VERSION = "1.6.13"'));
+  assert.ok(updater.includes('APP_VERSION = "1.6.14"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -471,4 +471,17 @@ test("Alice page uses the redesigned conversation workspace and animated respons
   assert.match(app, /revealAliceAnswer\(answerNode, text\)/);
   assert.match(styles, /@keyframes alice-message-in/);
   assert.match(styles, /\.alice-typing-dots/);
+});
+
+
+test("Alice Control 1.6.14 integrates headphone playback across overview and music with local transport", () => {
+  const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
+  assert.match(html, /class="desktop-output-card music-output-card"/);
+  assert.match(html, /class="desktop-audio-output"/);
+  assert.match(app, /document\.querySelectorAll\('\.desktop-output-toggle'\)/);
+  assert.match(app, /backend\.pcPlayback\(action === "toggle" \? "toggle" : action\)/);
+  assert.match(app, /seekable: Number\(result\.duration\) > 0/);
+  assert.match(app, /backend\.seek\(selected, Math\.round\(position\)\)/);
+  assert.match(styles, /@keyframes output-glass-sheen/);
+  assert.match(styles, /\.desktop-output-card:has\(\.desktop-output-toggle\.is-active\)/);
 });
