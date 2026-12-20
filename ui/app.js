@@ -307,7 +307,7 @@ function renderUpdateCheck(raw) {
   try { result = JSON.parse(raw); } catch { result = { available: false, error: "Не удалось прочитать ответ GitHub." }; }
   el("updateCheckButton").disabled = false;
   el("updateCheckButton").querySelector("span").textContent = "Проверить обновления";
-  const currentVersion = result.currentVersion || "1.6.6";
+  const currentVersion = result.currentVersion || "1.6.7";
   if (!result.available) {
     availableUpdate = null;
     downloadedInstaller = "";
@@ -717,58 +717,71 @@ function requestLibraryCover(image, item) {
 }
 function renderMusicLibrary(raw) {
   let result; try { result = typeof raw === "string" ? JSON.parse(raw) : raw; } catch { result = null; }
+  el("likedLibraryRefresh")?.classList.remove("is-loading");
   if (!result || !result.ok) {
-    el("libraryStatus").textContent = result?.error || "Не удалось загрузить библиотеку.";
-    el("musicLibraryGrid").innerHTML = '<div class="empty-state">Библиотека временно недоступна. Твои сохранённые данные не удалены. Попробуй синхронизировать ещё раз.</div>';
-    return;
+    el("likedSyncStatus").textContent = result?.error || "Не удалось загрузить любимые треки.";
+    el("likedTracksGrid").innerHTML = '<div class="empty-state">Музыкальная библиотека временно недоступна. Попробуй синхронизировать ещё раз.</div>';
+    el("likedArtistsGrid").innerHTML = '<div class="empty-state">Не удалось загрузить исполнителей.</div>'; return;
   }
-  musicLibrary = result; const counts = result.counts || {};
-  el("libraryStatus").textContent = result.user ? `Аккаунт: ${result.user} · ${counts.likedTracks || 0} треков · ${counts.albums || 0} альбомов` : "Синхронизировано с Яндекс Музыкой";
-  document.querySelector('[data-library-tab="likedTracks"]').dataset.count = String(counts.likedTracks || 0);
-  document.querySelector('[data-library-tab="albums"]').dataset.count = String(counts.albums || 0);
-  renderLibraryTab(); renderTrackFeedback();
+  musicLibrary=result; renderLikedPage(); renderTrackFeedback();
 }
-function renderLibraryTab() {
-  const grid = el("musicLibraryGrid"); if (!grid) return;
-  document.querySelectorAll("[data-library-tab]").forEach((button) => button.classList.toggle("active", button.dataset.libraryTab === activeLibraryTab));
-  if (!musicLibrary) { grid.innerHTML = '<div class="empty-state">Подключи аккаунт Яндекса, чтобы увидеть библиотеку.</div>'; return; }
-  const items = musicLibrary[activeLibraryTab] || [];
-  const query = String(el("musicLibrarySearch")?.value || "").trim().toLocaleLowerCase();
-  const filtered = query ? items.filter(item => `${item.title || ""} ${item.artist || ""} ${item.album || ""}`.toLocaleLowerCase().includes(query)) : items;
-  grid.replaceChildren();
-  if (!filtered.length) { const empty = document.createElement("div"); empty.className = "empty-state"; empty.textContent = query ? "Ничего не найдено. Попробуй изменить запрос." : "В этом разделе пока ничего нет."; grid.append(empty); return; }
-  for (const requestId of libraryCoverRequests.keys()) backend?.cancelCover(requestId);
-  libraryCoverRequests.clear();
-  for (const item of filtered) {
-    const card = document.createElement("button"); card.type = "button"; card.className = "library-card"; card.setAttribute("aria-label", "Воспроизвести " + (item.title || (item.kind === "album" ? "альбом" : "трек")));
-    const image = document.createElement("div"); image.className = "library-cover no-cover";
-    const img = document.createElement("img"); img.loading = "lazy"; img.alt = ""; img.decoding = "async";
-    img.onerror = () => { img.remove(); image.classList.add("no-cover"); };
-    image.append(img);
-    if (backend && item.kind !== "playlist") requestLibraryCover(img, item);
-    else if (libraryItemCover(item) && backend) requestLibraryCover(img, item);
-    const copy = document.createElement("div"); copy.className = "library-card-copy";
-    const title = document.createElement("strong"); title.textContent = item.title || "Без названия";
-    const subtitle = document.createElement("small"); subtitle.textContent = item.artist || (item.trackCount ? `${item.trackCount} треков` : item.kind === "playlist" ? "Плейлист" : item.kind === "album" ? "Альбом" : "");
-    const play = document.createElement("span"); play.className = "library-card-play"; play.textContent = "▶";
-    copy.append(title, subtitle); card.append(image, copy, play);
-    card.addEventListener("click", () => {
-      if (!backend || !selected || card.disabled) return;
-      card.disabled = true; card.classList.add("is-playing-request");
-      backend.playLibraryItem(selected, item.kind, String(item.kind === "track" && item.albumId ? item.id + ":" + item.albumId : item.id || ""), String(item.title || ""), String(item.artist || ""));
-    });
-    grid.append(card);
-  }
+function createLibraryCover(item,className="library-cover") {
+  const box=document.createElement("div");box.className=className+(item.cover?"":" no-cover");
+  if(item.cover || item.kind==="track"){const img=document.createElement("img");img.loading="lazy";img.decoding="async";img.alt="";img.onerror=()=>{img.remove();box.classList.add("no-cover");};box.append(img);if(backend)requestLibraryCover(img,item);}
+  else{const fallback=document.createElement("span");fallback.textContent=(item.name||item.title||"♪").trim().slice(0,1).toUpperCase();box.append(fallback);}
+  return box;
 }
-function renderLibraryPlaybackResult(raw) {
-  let result; try { result = JSON.parse(raw); } catch { result = { ok: false, error: "Не удалось прочитать ответ станции." }; }
-  document.querySelectorAll(".library-card.is-playing-request").forEach((card) => {
-    card.disabled = false;
-    card.classList.remove("is-playing-request");
-  });
-  if (!result.ok) { toast(result.error || "Станция не подтвердила запуск."); return; }
-  toast(result.kind === "album" ? "Запущен альбом «" + result.title + "»." : "Запущен трек «" + result.title + "».");
-  window.setTimeout(refresh, 900);
+function renderLikedTrackList(container,tracks){
+  if(!container)return;container.replaceChildren();
+  if(!tracks.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="Здесь пока нет любимых треков.";container.append(empty);return;}
+  for(const item of tracks){const card=document.createElement("button");card.type="button";card.className="library-card";card.setAttribute("aria-label","Воспроизвести "+(item.title||"трек"));
+    const cover=createLibraryCover(item),copy=document.createElement("div");copy.className="library-card-copy";
+    const title=document.createElement("strong");title.textContent=item.title||"Без названия";const subtitle=document.createElement("small");subtitle.textContent=item.artist||"Исполнитель не указан";
+    const play=document.createElement("span");play.className="library-card-play";play.textContent="▶";copy.append(title,subtitle);card.append(cover,copy,play);card.addEventListener("click",()=>playLikedTrack(item,card));container.append(card);}
+}
+function renderLikedPage(){
+  if(!musicLibrary)return;const tracks=musicLibrary.likedTracks||[],artists=musicLibrary.artists||[];
+  el("likedCount").textContent=String(tracks.length);el("likedSyncStatus").textContent=musicLibrary.user?`Аккаунт: ${musicLibrary.user} · синхронизировано с Яндекс Музыкой`:"Синхронизировано с Яндекс Музыкой";
+  el("likedArtistCount").textContent=`${artists.length} ${artists.length===1?"исполнитель":"исполнителей"}`;
+  el("likedPlayAll").disabled=!tracks.length||!authConnected||!selectedDevice()?.online;
+  const grid=el("likedArtistsGrid");grid.replaceChildren();
+  if(!artists.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="Исполнители появятся здесь, когда в любимых треках будет доступна информация об артистах.";grid.append(empty);}
+  else for(const artist of artists){const card=document.createElement("button");card.type="button";card.className="artist-card";const cover=createLibraryCover({name:artist.name,cover:artist.cover},"artist-card-cover");
+    const copy=document.createElement("span");copy.className="artist-card-copy";const name=document.createElement("strong");name.textContent=artist.name;const count=document.createElement("small");count.textContent=`${artist.trackCount||0} треков`;
+    copy.append(name,count);card.append(cover,copy);card.addEventListener("click",()=>openLikedArtist(artist));grid.append(card);}
+  const query=String(el("likedSearch")?.value||"").trim().toLocaleLowerCase();renderLikedTrackList(el("likedTracksGrid"),query?tracks.filter(item=>`${item.title||""} ${item.artist||""}`.toLocaleLowerCase().includes(query)):tracks);
+  if(selectedLikedArtist){const updated=artists.find(a=>a.id===selectedLikedArtist.id||a.name===selectedLikedArtist.name);if(updated)renderLikedArtistDetail(updated);}
+}
+function playLikedTrack(item,card=null){
+  if(!backend||!selected||!authConnected||!selectedDevice()?.online){toast("Выбери доступную станцию и подключи аккаунт Яндекса.");return;}
+  if(card){card.disabled=true;card.classList.add("is-playing-request");}
+  backend.playLibraryItem(selected,"track",String(item.id||"")+(item.albumId?":"+item.albumId:""),String(item.title||""),String(item.artist||""));
+}
+function startLikedQueue(tracks){
+  if(!tracks.length){toast("В «Мне нравится» пока нет треков.");return;}
+  if(!backend||!selected||!authConnected||!selectedDevice()?.online){toast("Выбери доступную станцию и подключи аккаунт Яндекса.");return;}
+  likedPlayQueue=tracks.slice();likedPlayQueueIndex=0;playNextLikedQueueTrack();
+}
+function playNextLikedQueueTrack(){
+  if(!likedPlayQueue)return;
+  if(likedPlayQueueIndex>=likedPlayQueue.length){likedPlayQueue=null;el("likedPlayAll").disabled=false;el("likedPlayAll").querySelector("span").textContent="Включить всё";toast("Все любимые треки проиграны по очереди. ❤️");return;}
+  const item=likedPlayQueue[likedPlayQueueIndex];el("likedPlayAll").disabled=true;el("likedPlayAll").querySelector("span").textContent=`${likedPlayQueueIndex+1} / ${likedPlayQueue.length}`;
+  backend.playLibraryItem(selected,"track",String(item.id||"")+(item.albumId?":"+item.albumId:""),String(item.title||""),String(item.artist||""));
+}
+function openLikedArtist(artist){selectedLikedArtist=artist;el("likedLibraryHome").hidden=true;el("likedArtistDetail").hidden=false;renderLikedArtistDetail(artist);}
+function likedArtistTracks(artist){return(musicLibrary?.likedTracks||[]).filter(item=>(artist.id&&(item.artistIds||[]).includes(String(artist.id)))||(!artist.id&&String(item.artist||"").split(",").map(v=>v.trim()).includes(artist.name)));}
+function renderLikedArtistDetail(artist){
+  if(!artist||!musicLibrary)return;selectedLikedArtist=artist;const tracks=likedArtistTracks(artist);el("likedArtistName").textContent=artist.name;el("likedArtistMeta").textContent=`${tracks.length} треков в твоих любимых`;
+  const hero=el("likedArtistCover");hero.replaceChildren();if(artist.cover){const img=document.createElement("img");img.alt=artist.name;img.src=libraryItemCover(artist);img.onerror=()=>{hero.replaceChildren();const f=document.createElement("span");f.textContent=artist.name.slice(0,1).toUpperCase();hero.append(f);};hero.append(img);}else{const f=document.createElement("span");f.textContent=artist.name.slice(0,1).toUpperCase();hero.append(f);}
+  el("likedArtistPlay").disabled=!tracks.length||!authConnected||!selectedDevice()?.online;renderLikedTrackList(el("likedArtistTracks"),tracks);
+}
+el("likedArtistBack")?.addEventListener("click",()=>{selectedLikedArtist=null;el("likedArtistDetail").hidden=true;el("likedLibraryHome").hidden=false;});
+el("likedArtistPlay")?.addEventListener("click",()=>{if(selectedLikedArtist)startLikedQueue(likedArtistTracks(selectedLikedArtist));});
+function renderLibraryPlaybackResult(raw){
+  let result;try{result=JSON.parse(raw);}catch{result={ok:false,error:"Не удалось прочитать ответ станции."};}
+  document.querySelectorAll(".library-card.is-playing-request").forEach(card=>{card.disabled=false;card.classList.remove("is-playing-request");});
+  if(likedPlayQueue){if(!result.ok){likedPlayQueue=null;el("likedPlayAll").disabled=false;el("likedPlayAll").querySelector("span").textContent="Включить всё";toast(result.error||"Не удалось продолжить очередь.");return;}likedPlayQueueIndex+=1;playNextLikedQueueTrack();return;}
+  if(!result.ok){toast(result.error||"Станция не подтвердила запуск.");return;}toast("Запущен трек «"+result.title+"».");window.setTimeout(refresh,900);
 }
 
 function renderTrackFeedback() {
@@ -842,6 +855,7 @@ function sendTrackFeedback(kind, sourceButton = null) {
   if (enabled) musicLibrary[target].unshift(entry);
   feedbackBusy = true;
   renderTrackFeedback();
+  renderLikedPage();
   el("trackFeedbackHint").textContent = enabled ? "Отметка обновлена. Синхронизируем с Яндекс Музыкой…" : "Снимаем отметку…";
   if (enabled && kind === "like") playHeartBurst(sourceButton || el("trackLikeButton"));
   backend.setTrackFeedback(trackId, String(state.title || ""), String(state.artist || ""), kind, enabled);
@@ -850,12 +864,13 @@ function renderTrackFeedbackResult(raw) {
   let result; try { result = JSON.parse(raw); } catch { result = { ok: false, error: "Не удалось прочитать ответ Яндекс Музыки." }; }
   feedbackBusy = false;
   if (!result.ok) { backend.loadMusicLibrary(); el("trackFeedbackHint").textContent = result.error || "Не удалось изменить отметку."; renderTrackFeedback(); toast(result.error || "Яндекс Музыка не подтвердила изменение."); return; }
+  renderTrackFeedback();
+  renderLikedPage();
   toast(result.feedback === "none" ? "Отметка снята." : result.feedback === "like" ? "Добавлено в «Мне нравится»." : "Добавлено в дизлайки.");
-  backend.loadMusicLibrary();
 }
-document.querySelectorAll("[data-library-tab]").forEach((button) => button.addEventListener("click", () => { activeLibraryTab = button.dataset.libraryTab; renderLibraryTab(); }));
-el("musicLibraryRefresh").addEventListener("click", () => { if (backend) { el("libraryStatus").textContent = "Синхронизируем библиотеку…"; backend.loadMusicLibrary(); } });
-el("musicLibrarySearch")?.addEventListener("input", renderLibraryTab);
+el("likedLibraryRefresh")?.addEventListener("click",()=>{if(!backend||!authConnected){toast("Сначала подключи аккаунт Яндекса.");return;}el("likedSyncStatus").textContent="Синхронизируем любимые треки…";el("likedLibraryRefresh").classList.add("is-loading");backend.loadMusicLibrary();});
+el("likedSearch")?.addEventListener("input",renderLikedPage);
+el("likedPlayAll")?.addEventListener("click",()=>startLikedQueue(musicLibrary?.likedTracks||[]));
 el("trackLikeButton").addEventListener("click", (event) => sendTrackFeedback("like", event.currentTarget));
 el("trackDislikeButton").addEventListener("click", (event) => sendTrackFeedback("dislike", event.currentTarget));
 el("overviewLikeButton")?.addEventListener("click", (event) => sendTrackFeedback("like", event.currentTarget));
@@ -1619,7 +1634,7 @@ function renderAuthStatus(message) {
   updateVolumeControls();
   if (wasConnected !== authConnected) {
     if (authConnected) { refresh(); backend?.loadMusicLibrary(); }
-    else { clearPlayerState(); musicLibrary = null; renderLibraryTab(); renderTrackFeedback(); }
+    else { clearPlayerState(); musicLibrary = null; likedPlayQueue = null; el("likedSyncStatus").textContent = "Подключи аккаунт Яндекса, чтобы увидеть любимые треки."; renderLikedTrackList(el("likedTracksGrid"), []); el("likedArtistsGrid").innerHTML = '<div class="empty-state">Подключи аккаунт Яндекса, чтобы увидеть исполнителей.</div>'; renderTrackFeedback(); }
   }
 }
 
@@ -1811,7 +1826,7 @@ function initializeBackend() {
     backend.authDone.connect((message) => {
       el("qr").removeAttribute("src");
       if (message) renderAuthStatus(message);
-      else { renderAuthStatus("Аккаунт Яндекса не подключён."); musicLibrary = null; renderLibraryTab(); renderTrackFeedback(); }
+      else { renderAuthStatus("Аккаунт Яндекса не подключён."); musicLibrary = null; renderLikedTrackList(el("likedTracksGrid"), []); renderLikedPage(); renderTrackFeedback(); }
     });
     backend.qrReady.connect((dataUrl) => {
       const qr = el("qr");
@@ -1839,7 +1854,7 @@ function initializeBackend() {
     backend.controlError.connect(handleError);
     backend.deviceError.connect(handleDeviceError);
     backend.getCatalog(fillCatalog);
-    backend.appVersion((version) => { const label = String(version || "1.6.6").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
+    backend.appVersion((version) => { const label = String(version || "1.6.7").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
     backend.authState();
     loadPreferences();
     backend.checkForUpdates(false);

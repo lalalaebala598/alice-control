@@ -5,15 +5,20 @@ A short-lived Music OAuth token is exchanged on demand and never persisted.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
+import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any
 
 logger = logging.getLogger(__name__)
+_OAUTH_CACHE: dict[str, tuple[str, float]] = {}
+_OAUTH_CACHE_LOCK = threading.Lock()
 
 OAUTH_CLIENT_ID = "23cabbbdc6cd418abb4b39c32c41195d"
 OAUTH_CLIENT_SECRET = "53bc75238f0c4d08a118e51fe9203300"
@@ -28,6 +33,11 @@ class MusicAuthError(MusicLibraryError):
 
 
 def _music_oauth_token(x_token: str) -> str:
+    cache_key = hashlib.sha256(x_token.encode("utf-8")).hexdigest()
+    with _OAUTH_CACHE_LOCK:
+        cached = _OAUTH_CACHE.get(cache_key)
+        if cached and cached[1] > time.monotonic():
+            return cached[0]
     payload = urllib.parse.urlencode({
         "client_secret": OAUTH_CLIENT_SECRET,
         "client_id": OAUTH_CLIENT_ID,
@@ -56,6 +66,9 @@ def _music_oauth_token(x_token: str) -> str:
         if oauth_error in {"invalid_grant", "invalid_token", "unauthorized", "invalid_request"}:
             raise MusicAuthError("Яндекс отклонил токен авторизации.")
         raise MusicLibraryError("Яндекс не выдал временный токен музыкальной библиотеки.")
+    expires_in = int(data.get("expires_in", 3600) or 3600)
+    with _OAUTH_CACHE_LOCK:
+        _OAUTH_CACHE[cache_key] = (str(token), time.monotonic() + max(60, expires_in - 120))
     return str(token)
 
 
@@ -68,7 +81,7 @@ def _value(obj: Any, *names: str, default: Any = None) -> Any:
 
 
 def _cover_uri(obj: Any) -> str:
-    uri = _value(obj, "cover_uri", "coverUri", default="") or ""
+    uri = _value(obj, "cover_uri", "coverUri", "og_image", "ogImage", default="") or ""
     if not uri:
         albums = _value(obj, "albums", default=[]) or []
         if albums:
@@ -84,10 +97,19 @@ def _cover_uri(obj: Any) -> str:
     return "https://" + uri.lstrip("/")
 
 
+def _artist_objects(obj: Any) -> list[Any]:
+    return list(_value(obj, "artists", default=[]) or [])
+
+
 def _artists(obj: Any) -> str:
-    artists = _value(obj, "artists", default=[]) or []
-    names = [str(_value(item, "name", default=item) or "").strip() for item in artists]
+    names = [str(_value(item, "name", default=item) or "").strip() for item in _artist_objects(obj)]
     return ", ".join(name for name in names if name)
+
+
+def _artist_item(artist: Any) -> dict[str, Any]:
+    return {"id": str(_value(artist, "id", default="") or ""),
+            "name": str(_value(artist, "name", default="Исполнитель") or "Исполнитель"),
+            "cover": _cover_uri(artist), "kind": "artist"}
 
 
 def _hydrate_track(client: Any, track: Any) -> Any:
@@ -123,6 +145,7 @@ def _track_item(track: Any, feedback: str = "") -> dict[str, Any]:
         "albumId": str(album_id or ""),
         "title": str(_value(track, "title", default="Без названия") or "Без названия"),
         "artist": _artists(track),
+        "artistIds": [str(_value(item, "id", default="") or "") for item in _artist_objects(track) if _value(item, "id", default="")],
         "album": str(_value((_value(track, "albums", default=[]) or [{}])[0], "title", default="") or ""),
         "cover": _cover_uri(track),
         "feedback": feedback,
@@ -188,23 +211,30 @@ def validate_x_token(x_token: str) -> bool:
 
 
 def load_library(x_token: str) -> dict[str, Any]:
+    """Load liked tracks and artist data; skip the unreliable albums endpoint."""
     client = _client(x_token)
     try:
         liked = _track_list(client.users_likes_tracks())
         disliked = _track_list(client.users_dislikes_tracks())
-        albums = [_album_item(_like_data(item)) for item in (client.users_likes_albums() or [])]
         liked_tracks = [_track_item(_hydrate_track(client, track), "like") for track in liked]
         disliked_tracks = [_track_item(_hydrate_track(client, track), "dislike") for track in disliked]
+        artist_map: dict[str, dict[str, Any]] = {}
+        for track in liked:
+            for artist in _artist_objects(track):
+                item = _artist_item(artist)
+                key = item["id"] or item["name"].casefold()
+                if not key:
+                    continue
+                current = artist_map.setdefault(key, {**item, "trackCount": 0})
+                current["trackCount"] += 1
+                if not current.get("cover") and item.get("cover"):
+                    current["cover"] = item["cover"]
+        artists = sorted(artist_map.values(), key=lambda item: item["name"].casefold())
         return {
             "ok": True,
             "user": str(_value(_value(client.me, "account", default=None), "display_name", "first_name", default="Яндекс Музыка") or "Яндекс Музыка"),
-            "likedTracks": liked_tracks,
-            "dislikedTracks": disliked_tracks,
-            "albums": albums,
-            "counts": {
-                "likedTracks": len(liked_tracks), "dislikedTracks": len(disliked_tracks),
-                "albums": len(albums),
-            },
+            "likedTracks": liked_tracks, "dislikedTracks": disliked_tracks, "artists": artists,
+            "counts": {"likedTracks": len(liked_tracks), "dislikedTracks": len(disliked_tracks), "artists": len(artists)},
         }
     except MusicLibraryError:
         raise

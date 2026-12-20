@@ -246,10 +246,11 @@ test("1.6.5 stage lighting avoids a second animated canvas loop", () => {
 });
 
 
-test("Alice Control 1.1 exposes only liked tracks and saved albums in the library", () => {
-  assert.match(html, /data-library-tab="likedTracks"/);
-  assert.match(html, /data-library-tab="albums"/);
-  assert.doesNotMatch(html, /data-library-tab="(?:dislikedTracks|likedPlaylists|playlists|artists)"/);
+test("Alice Control 1.6.7 moves liked tracks into a dedicated collection and removes album tabs", () => {
+  assert.match(html, /id="likedTracksGrid"/);
+  assert.match(html, /id="likedArtistsGrid"/);
+  assert.doesNotMatch(html, /data-library-tab="albums"/);
+  assert.match(html, /data-page="liked"/);
 });
 
 test("global mini player uses the existing station transport and shared volume state", () => {
@@ -276,7 +277,7 @@ test("volume sliders retain range input while rendering animated equalizer bars"
 });
 
 test("saved library cards call the backend and require playback confirmation", () => {
-  assert.match(app, /backend\.playLibraryItem\(selected, item\.kind/);
+  assert.match(app, /backend\.playLibraryItem\(selected,"track"/);
   assert.match(app, /function renderLibraryPlaybackResult\(raw\)/);
   assert.match(app, /libraryPlaybackFinished\.connect\(renderLibraryPlaybackResult\)/);
   const backend = fs.readFileSync(path.join(root, "main.py"), "utf8");
@@ -285,12 +286,12 @@ test("saved library cards call the backend and require playback confirmation", (
   assert.match(backend, /Ничего случайного не считаем успешным запуском/);
 });
 
-test("Alice Control 1.3 Music page exposes search, live player and collection counts", () => {
-  assert.match(html, /ALICE CONTROL 1\.3/);
-  assert.match(html, /id="musicLibrarySearch"/);
-  assert.match(app, /function renderLibraryTab\(\)/);
+test("Alice Control 1.6.7 Music page keeps the live player and the liked page provides collection search", () => {
+  assert.match(html, /id="page-music"/);
+  assert.match(html, /id="likedSearch"/);
+  assert.match(app, /function renderLikedPage\(\)/);
   assert.match(app, /toLocaleLowerCase\(\)\.includes\(query\)/);
-  assert.match(app, /dataset\.count/);
+  assert.match(app, /likedArtistCount/);
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
   assert.match(styles, /\.music-page-heading/);
   assert.match(styles, /\.library-search/);
@@ -361,7 +362,7 @@ test("ambient palette drives smooth background and real WebGL material light", (
 });
 
 
-test("Alice Control 1.6.6 restores vivid artwork ambience and keeps the mini-player docked", () => {
+test("Alice Control 1.6.7 restores vivid artwork ambience and keeps the mini-player docked", () => {
   const ambientCss = fs.readFileSync(path.join(root, "ui", "ambient.css"), "utf8");
   const ambientJs = fs.readFileSync(path.join(root, "ui", "ambient.js"), "utf8");
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
@@ -376,8 +377,8 @@ test("Alice Control 1.6.6 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "1.6.6"'));
-  assert.ok(installer.includes("Alice Control · 1.6.6"));
+  assert.ok(updater.includes('APP_VERSION = "1.6.7"'));
+  assert.ok(installer.includes("Alice Control · 1.6.7"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -409,7 +410,7 @@ test("1.6.5 smoothly interpolates artwork colors and allows hiding/restoring the
   assert.match(styles, /\.overview-grid\.stage-hidden \.player-surface/);
 });
 
-test("1.6.6 uses consistent SVG rating icons and a floating multi-heart like animation", () => {
+test("1.6.7 uses consistent SVG rating icons and a floating multi-heart like animation", () => {
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
   assert.match(html, /id="overviewLikeButton"[^>]*>\s*<svg[^>]*viewBox="0 0 24 24"/s);
   assert.match(html, /id="overviewDislikeButton"[^>]*>\s*<svg[^>]*viewBox="0 0 24 24"/s);
@@ -420,4 +421,16 @@ test("1.6.6 uses consistent SVG rating icons and a floating multi-heart like ani
   assert.match(app, /playHeartBurst\(sourceButton \|\| el\("trackLikeButton"\)\)/);
   assert.match(styles, /@keyframes heart-particle-flight/);
   assert.match(styles, /prefers-reduced-motion:reduce/);
+});
+
+test("1.6.7 has dedicated liked tracks, artist details and sequential play-all", () => {
+  assert.ok(html.indexOf('data-page="music"') < html.indexOf('data-page="stations"'));
+  assert.ok(html.indexOf('data-page="liked"') < html.indexOf('data-page="settings"'));
+  assert.match(html, /id="likedPlayAll"/);
+  assert.match(html, /id="likedArtistsGrid"/);
+  assert.match(html, /id="likedArtistDetail"/);
+  assert.match(app, /function startLikedQueue\(tracks\)/);
+  assert.match(app, /function openLikedArtist\(artist\)/);
+  assert.match(app, /function playNextLikedQueueTrack\(\)/);
+  assert.doesNotMatch(html, /data-library-tab="albums"/);
 });

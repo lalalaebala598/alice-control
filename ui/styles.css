@@ -812,3 +812,23 @@ html.music-playing .equalizer-bars i:nth-child(4n){animation-delay:-1.05s}
  .stage-visibility-toggle{padding:6px 8px;font-size:10px}
  .overview-grid.stage-hidden .now-playing{grid-template-columns:minmax(96px,132px) minmax(0,1fr)}
 }
+
+/* 1.6.7 liked library and artist views */
+.music-library-shortcut{display:flex;align-items:center;gap:14px;margin-top:30px;padding:17px 19px;border:1px solid rgba(195,145,235,.16);border-radius:17px;background:linear-gradient(115deg,rgba(161,105,207,.12),rgba(255,255,255,.025));box-shadow:0 10px 34px rgba(96,48,128,.08),inset 0 1px rgba(255,255,255,.04)}
+.music-library-shortcut>svg{width:24px;height:24px;flex:0 0 auto;fill:none;stroke:#d9b2f3;stroke-width:1.6;filter:drop-shadow(0 0 9px rgba(197,139,239,.5))}
+.music-library-shortcut>div{display:grid;gap:5px;flex:1;min-width:0}.music-library-shortcut strong{font-size:13px}.music-library-shortcut small{font-size:10px;color:#a89bb4}
+.liked-page-surface{padding:27px 29px;overflow:hidden}.liked-page-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:5px 0 24px;border-bottom:1px solid rgba(255,255,255,.075)}
+.liked-page-heading h2{display:flex;align-items:center;gap:12px;margin:7px 0;font-size:clamp(27px,3vw,38px);letter-spacing:-1.1px}.liked-page-heading p{margin:0;color:#9e91a9;font-size:11px}
+.liked-count{display:inline-grid;place-items:center;min-width:27px;height:27px;padding:0 8px;border:1px solid rgba(208,159,246,.2);border-radius:10px;background:rgba(182,126,222,.12);color:#e4c8fa;font-size:12px;letter-spacing:0}
+.liked-heading-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.liked-play-all{min-width:142px;box-shadow:0 7px 24px rgba(156,102,202,.22)}
+.liked-section{margin-top:27px}.liked-section-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}.liked-section-heading h3{margin:5px 0 0;font-size:20px;letter-spacing:-.4px}.liked-section-heading>small{font-size:10px;color:#95899e}
+.artist-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:12px}.artist-card{display:flex;align-items:center;gap:11px;min-width:0;padding:10px;border:1px solid rgba(255,255,255,.07);border-radius:15px;background:linear-gradient(135deg,rgba(255,255,255,.045),rgba(255,255,255,.018));color:inherit;text-align:left;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
+.artist-card:hover{transform:translateY(-2px);border-color:rgba(202,151,240,.3);box-shadow:0 9px 24px rgba(118,67,153,.13)}
+.artist-card-cover{display:grid;place-items:center;width:49px;height:49px;flex:0 0 49px;overflow:hidden;border-radius:50%;background:radial-gradient(circle at 30% 20%,rgba(211,165,248,.5),rgba(91,55,119,.7) 65%,#21172b);color:#f2dfff;font-size:18px;font-weight:700}.artist-card-cover img{width:100%;height:100%;object-fit:cover}
+.artist-card-copy{display:grid;gap:5px;min-width:0}.artist-card-copy strong{overflow:hidden;color:#eee6f4;font-size:11px;text-overflow:ellipsis;white-space:nowrap}.artist-card-copy small{color:#9a8da4;font-size:9px}
+.liked-search{width:min(270px,48%)}.liked-track-grid{grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:10px}
+.artist-hero{display:flex;align-items:center;gap:24px;margin:22px 0 30px;padding:24px;border:1px solid rgba(201,150,240,.16);border-radius:20px;background:radial-gradient(ellipse at 18% 30%,rgba(175,117,220,.19),transparent 58%),linear-gradient(125deg,rgba(255,255,255,.045),rgba(255,255,255,.012))}
+.artist-hero-cover{display:grid;place-items:center;width:142px;height:142px;flex:0 0 142px;overflow:hidden;border:1px solid rgba(255,255,255,.12);border-radius:50%;background:radial-gradient(circle at 30% 20%,#b58bd5,#4c345f 70%,#1d1525);box-shadow:0 10px 40px rgba(155,102,197,.22);color:#f4e3ff;font-size:48px;font-weight:700}.artist-hero-cover img{width:100%;height:100%;object-fit:cover}
+.artist-hero h2{margin:8px 0;font-size:clamp(27px,4vw,42px);letter-spacing:-1px}.artist-hero p{margin:0 0 16px;color:#a99bb5;font-size:11px}.liked-back-button{margin-top:22px}
+@media(max-width:700px){.liked-page-surface{padding:19px 15px}.liked-page-heading{align-items:flex-start;flex-direction:column}.liked-heading-actions{width:100%}.liked-heading-actions button{flex:1}.liked-section-heading{align-items:flex-start;flex-direction:column}.liked-search{width:100%}.artist-hero{align-items:flex-start;flex-direction:column;padding:17px}.artist-hero-cover{width:112px;height:112px;flex-basis:112px}.music-library-shortcut{align-items:flex-start;flex-wrap:wrap}.music-library-shortcut .button{width:100%}}
+@media(prefers-reduced-motion:reduce){.artist-card{transition:none}.artist-card:hover{transform:none}}
