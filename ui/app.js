@@ -84,7 +84,7 @@ function stateHasTrack(state) {
 }
 function trackSignature(state) {
   if (!stateHasTrack(state)) return "";
-  const metadata = [state.title, state.artist, state.album]
+  const metadata = [state.title, state.artist, state.album, state.version, state.duration]
     .map((part) => String(part || "").trim().toLowerCase().replace(/\s+/g, " "));
   // Glagol may expose a request/session ID that changes between state polls.
   // Artwork requests must remain attached to the playing track, not that transient ID.
@@ -589,6 +589,7 @@ function renderStateObject(state) {
   const hasTrack = stateHasTrack(state);
   const trackKey = trackSignature(state);
   if (trackKey !== coverTrackKey) {
+    if (activeCoverId && backend) backend.cancelCover(activeCoverId);
     coverTrackKey = trackKey;
     coverFallbackAttempted.delete(trackKey);
     pendingCoverUrl = "";
@@ -1091,7 +1092,7 @@ function startCoverFallback(state) {
   pendingCoverKind = "fallback";
   pendingCoverTrackKey = stateKey;
   pendingCoverSourceUrl = "";
-  backend.resolveCover(fallbackId, title, artist, album);
+  backend.resolveCover(fallbackId, title, artist, album, String(state.duration || ""), String(state.version || ""));
   return true;
 }
 
