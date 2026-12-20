@@ -32,6 +32,7 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 
 from alice_control.devices import guess_station_model
 from alice_control.glagol import GlagolClient
+from alice_control.music_library import MusicLibraryError, load_library, set_track_feedback
 from alice_control.storage import COVER_DIR, load_preferences, load_profiles, save_preferences, save_profiles
 from alice_control.state import is_allowed_cover_host
 from alice_control.updater import APP_VERSION, UpdateError, check_for_update, download_verified_update
@@ -83,6 +84,8 @@ class Backend(QObject):
     updateDownloadFinished = Signal(str)
     requestClose = Signal()
     notificationRequested = Signal(str, str)
+    musicLibraryUpdated = Signal(str)
+    musicActionFinished = Signal(str)
 
     def __init__(self):
         super().__init__()
@@ -457,6 +460,46 @@ class Backend(QObject):
             self._save_token(x_token)
             self.authDone.emit("Аккаунт Яндекса подключён. Токен хранится в защищённом хранилище Windows.")
             self.authStatus.emit("Авторизация успешна.")
+
+    @Slot()
+    def loadMusicLibrary(self):
+        if not self.x_token:
+            self.musicLibraryUpdated.emit(json.dumps({"ok": False, "error": "Подключи аккаунт Яндекса в настройках."}, ensure_ascii=False))
+            return
+        threading.Thread(target=self._music_library_worker, daemon=True).start()
+
+    def _music_library_worker(self):
+        try:
+            result = load_library(self.x_token)
+        except MusicLibraryError as error:
+            result = {"ok": False, "error": str(error)}
+        except Exception as error:
+            logger.info("Не удалось загрузить музыкальную библиотеку: %s", type(error).__name__)
+            result = {"ok": False, "error": "Не удалось загрузить музыкальную библиотеку."}
+        self.musicLibraryUpdated.emit(json.dumps(result, ensure_ascii=False))
+
+    @Slot(str, str, str, str, bool)
+    def setTrackFeedback(self, track_id, title, artist, feedback, enabled):
+        if not self.x_token:
+            self.musicActionFinished.emit(json.dumps({"ok": False, "error": "Подключи аккаунт Яндекса."}, ensure_ascii=False))
+            return
+        threading.Thread(
+            target=self._track_feedback_worker,
+            args=(str(track_id or ""), str(title or ""), str(artist or ""), str(feedback or ""), bool(enabled)),
+            daemon=True,
+        ).start()
+
+    def _track_feedback_worker(self, track_id, title, artist, feedback, enabled):
+        try:
+            result = set_track_feedback(self.x_token, track_id, title, artist, feedback, enabled)
+            result["title"] = title
+            result["artist"] = artist
+        except MusicLibraryError as error:
+            result = {"ok": False, "error": str(error)}
+        except Exception as error:
+            logger.info("Не удалось изменить отметку трека: %s", type(error).__name__)
+            result = {"ok": False, "error": "Не удалось изменить отметку в Яндекс Музыке."}
+        self.musicActionFinished.emit(json.dumps(result, ensure_ascii=False))
 
     @Slot()
     def authState(self):
