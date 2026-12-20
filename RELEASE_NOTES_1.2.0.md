@@ -15,6 +15,7 @@
 - Refresh animations remain short click acknowledgements rather than indefinite request spinners.
 
 ## Yandex ID
+- Fixed QR session exchange to rely on the Passport session cookies set by `get_session`, rather than assuming that endpoint returns a stable JSON body.
 - Tightened QR login validation: session confirmation, session cookies, OAuth token and Yandex Music client initialization are checked before the token is saved.
 - Corrected the connected-status wording so the frontend recognizes a successful login.
 - Added protection against stale session-validation workers overwriting a newer login or logout.
