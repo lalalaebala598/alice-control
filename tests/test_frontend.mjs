@@ -373,7 +373,7 @@ test("Alice Control 1.6.2 restores square artwork and uses the new lightweight s
   assert.ok(styles.includes("object-fit:contain"));
   assert.ok(ambientCss.includes("stage-fx-canvas"));
   assert.ok(ambientCss.includes("content:none!important"));
-  assert.ok(!ambientCss.includes("filter:blur("));
+  assert.ok(!ambientCss.includes("blur("));
   assert.ok(updater.includes('APP_VERSION = "1.6.2"'));
   assert.ok(installer.includes("Alice Control · 1.6.2"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
