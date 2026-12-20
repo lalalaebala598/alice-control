@@ -24,6 +24,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Compile branded Windows installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $csc = Join-Path $env:WINDIR "Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe"
+          if (!(Test-Path $csc)) { $csc = Join-Path $env:WINDIR "Microsoft.NET\\Framework\\v4.0.30319\\csc.exe" }
+          if (!(Test-Path $csc)) { throw "C# compiler was not found." }
+          & $csc /nologo /target:winexe /platform:anycpu /optimize+ /out:"$env:TEMP\\AliceControlSetup-check.exe" /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll installer\\Setup.cs
+          if ($LASTEXITCODE -ne 0) { throw "Installer source did not compile." }
       - name: Run complete quality suite (fail fast)
         shell: pwsh
         run: |
