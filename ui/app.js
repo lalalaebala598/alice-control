@@ -1933,39 +1933,22 @@ function renderAudioOutputs(raw) {
 }
 
 function renderPcPlayback(raw) {
-  let result;
-  try { result = JSON.parse(raw); } catch { return; }
+  let result; try { result = JSON.parse(raw); } catch { return; }
   if (result.error) { toast(result.error); return; }
-  if (result.mode === "starting") {
-    el("desktopOutputHint").textContent = "Подключаем аудиопоток…";
-    return;
-  }
-  pcPlaybackMode = result.mode === "pc";
-  pcPlaying = pcPlaybackMode && result.playing !== false;
-  const button = el("desktopOutputToggle");
-  const title = el("desktopOutputTitle");
-  const hint = el("desktopOutputHint");
+  if (result.mode === 'starting') { el('desktopOutputHint').textContent = 'Подключаем аудиопоток…'; return; }
+  pcPlaybackMode = result.mode === 'pc'; pcPlaying = pcPlaybackMode && result.playing !== false;
+  el('desktopOutputTitle').textContent = pcPlaybackMode ? 'Воспроизведение на компьютере' : 'Слушать в наушниках';
+  el('desktopOutputHint').textContent = pcPlaybackMode ? 'Звук идёт через выбранное аудиоустройство.' : 'Перенести текущий трек со станции на выбранное аудиоустройство.';
+  el('desktopOutputToggle').querySelector('span').textContent = pcPlaybackMode ? 'Вернуться на станцию' : 'На наушники';
+  el('desktopOutputToggle').classList.toggle('is-active', pcPlaybackMode);
   if (pcPlaybackMode) {
-    if (result.title) el("trackTitle").textContent = result.title;
-    if (result.artist) el("trackArtist").textContent = result.artist;
-    title.textContent = "Воспроизведение на компьютере";
-    hint.textContent = "Звук идёт через выбранное аудиоустройство.";
-    button.querySelector("span").textContent = "Вернуться на станцию";
-    button.classList.add("is-active");
-    el("playStatus").textContent = result.playing === false ? "На паузе · наушники" : "Наушники · воспроизведение";
-    el("playDot").className = "tiny-dot " + (result.playing === false ? "" : "playing");
-    el("volumeHint").textContent = "Громкость наушников управляется здесь.";
-  } else {
-    title.textContent = "Слушать в наушниках";
-    hint.textContent = "Перенести текущий трек со станции на выбранное аудиоустройство.";
-    button.querySelector("span").textContent = "На наушники";
-    button.classList.remove("is-active");
-    refresh();
-  }
-  updateVolumeControls();
-  updatePlayButtons(pcPlaybackMode ? result.playing === true : currentState?.playing);
+    currentState = { ...(currentState || {}), device_key: selected, track_id: result.trackId || '', title: result.title || '', artist: result.artist || '', album: result.album || '', playing: result.playing !== false, position: Number(result.position) || 0, duration: Number(result.duration) || 0, seekable: Number(result.duration) > 0 };
+    statePosition = currentState.position; stateDuration = currentState.duration; stateReceivedAt = performance.now(); renderStateObject(currentState);
+    el('playStatus').textContent = result.playing === false ? 'На паузе · наушники' : 'Наушники · воспроизведение'; el('musicPlayStatus').textContent = el('playStatus').textContent;
+    el('volumeHint').textContent = 'Громкость наушников управляется здесь.';
+  } else { refresh(); }
+  updateVolumeControls(); updatePlayButtons(pcPlaying);
 }
-
 function initializeDesktopOutput() {
   el("desktopOutputToggle").addEventListener("click", () => {
     if (!backend) return;
