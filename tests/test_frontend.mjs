@@ -285,7 +285,7 @@ test("saved library cards call the backend and require playback confirmation", (
 });
 
 test("Alice Control 1.3 Music page exposes search, live player and collection counts", () => {
-  assert.match(html, /ALICE CONTROL 1\.2/);
+  assert.match(html, /ALICE CONTROL 1\.3/);
   assert.match(html, /id="musicLibrarySearch"/);
   assert.match(app, /function renderLibraryTab\(\)/);
   assert.match(app, /toLocaleLowerCase\(\)\.includes\(query\)/);
