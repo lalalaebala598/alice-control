@@ -542,7 +542,7 @@ class Backend(QObject):
             )
         album_name = norm(target.get("title"))
         current_album = norm(state.get("album"))
-        if current_album and current_album == album_name:
+        if current_album and current_album == album_name and (not target.get("artist") or norm(state.get("artist")) == norm(target.get("artist"))):
             return True
         return norm(state.get("title")) in {norm(value) for value in target.get("trackTitles", []) if value} and (not target.get("artist") or norm(state.get("artist")) == norm(target.get("artist")))
 
