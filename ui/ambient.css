@@ -21,5 +21,5 @@ body::after{content:none!important;animation:none!important;filter:none!importan
 .speaker-stage.is-playing .stage-glow{opacity:.52;animation:none}
 .stage-orbit{border-color:rgba(255,255,255,.035)}
 .speaker-stage.is-playing .stage-orbit{animation:none}
-.global-mini-player{backdrop-filter:blur(12px)}
+.global-mini-player{backdrop-filter:none;background:rgba(22,17,30,.96)}
 @media(prefers-reduced-motion:reduce){body::before,.stage-glow,.global-mini-player,.mini-player-button{transition:none!important;animation:none!important}}
