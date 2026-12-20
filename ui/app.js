@@ -176,6 +176,16 @@ el("autoStartToggle").addEventListener("click", () => {
   });
 });
 
+function updateMiniPlayerVisibility(page) {
+  const player = el("globalMiniPlayer");
+  if (!player) return;
+  const hasTrack = stateHasTrack(currentState);
+  const shouldShow = page !== "overview" && page !== "music" && hasTrack;
+  player.hidden = !shouldShow;
+  player.classList.toggle("is-visible", shouldShow);
+}
+el("miniPlayPause")?.addEventListener("click", () => performPlayback("toggle"));
+
 function go(page) {
   if (!pageNames[page]) return;
   const target = el(`page-${page}`);
@@ -192,6 +202,7 @@ function go(page) {
   });
   el("pageTitle").textContent = pageNames[page][0];
   el("crumb").textContent = pageNames[page][1];
+  updateMiniPlayerVisibility(page);
 }
 
 document.querySelectorAll(".nav-item[data-page]").forEach((button) => button.addEventListener("click", () => go(button.dataset.page)));
@@ -481,6 +492,7 @@ function renderDevicesStateForSelected() {
 }
 
 function clearPlayerState() {
+  updateMiniPlayerVisibility(document.querySelector(".page.active")?.id?.replace("page-", "") || "overview");
   currentState = null;
   coverTrackKey = "";
   el("trackTitle").textContent = "Сейчас ничего не играет";
@@ -593,6 +605,8 @@ function renderStateObject(state) {
   el("musicPlayStatus").textContent = statusText;
   el("playDot").className = `tiny-dot ${playing === true ? "playing" : playing === false ? "" : "unknown"}`;
   el("musicPlayDot").className = `tiny-dot ${playing === true ? "playing" : playing === false ? "" : "unknown"}`;
+  el("miniPlayerTitle").textContent = title || (hasTrack ? "Без названия" : "Сейчас ничего не играет");
+  el("miniPlayerArtist").textContent = state.artist || state.album || "Яндекс Станция";
   el("trackTitle").textContent = title || (hasTrack ? "Без названия" : waiting ? "Сейчас ничего не играет" : "Название трека не передано");
   el("trackArtist").textContent = state.artist || (waiting ? "Попроси Алису включить музыку" : "Исполнитель не передан станцией");
   el("trackAlbum").textContent = state.album || "";
@@ -788,7 +802,7 @@ function updatePlayButtons(playing) {
   const label = playing === true ? "Пауза" : hasTrack ? "Продолжить" : "Включить музыку";
   const icon = playing === true ? "#i-pause" : "#i-play";
   const device = selectedDevice();
-  for (const button of [el("playPause"), ...document.querySelectorAll("[data-music-toggle]")]) {
+  for (const button of [el("playPause"), el("miniPlayPause"), ...document.querySelectorAll("[data-music-toggle]")].filter(Boolean)) {
     button.innerHTML = `<svg><use href="${icon}"/></svg><span>${label}</span>`;
     button.disabled = !device || !device.online || !authConnected;
   }
@@ -831,7 +845,7 @@ function showCover(dataUrl, options = {}) {
     } else {
       document.documentElement.style.removeProperty("--cover-accent");
     }
-    for (const imageId of ["cover", "musicCover"]) {
+    for (const imageId of ["cover", "musicCover", "miniPlayerCover"]) {
       const image = el(imageId);
       const frame = image.closest(".cover-art");
       const placeholder = frame.querySelector(".cover-placeholder");
@@ -1272,12 +1286,11 @@ function sendVolume() {
 }
 
 function mirrorVolumeSlider(source) {
-  const target = source.id === "volume" ? el("musicVolume") : el("volume");
-  if (!target) return;
-  target.value = source.value;
-  target.style.setProperty("--volume-progress", `${source.value}%`);
-  el("volumeValue").textContent = `${source.value}%`;
-  el("musicVolumeValue").textContent = `${source.value}%`;
+  for (const target of [el("volume"), el("musicVolume"), el("miniVolume")].filter(Boolean)) {
+    if (target !== source) { target.value = source.value; target.style.setProperty("--volume-progress", String(source.value) + "%"); }
+  }
+  el("volumeValue").textContent = String(source.value) + "%";
+  el("musicVolumeValue").textContent = String(source.value) + "%";
 }
 function previewAnyVolume(event) {
   if (volumePending) return;
@@ -1288,15 +1301,18 @@ function previewAnyVolume(event) {
 }
 el("volume").addEventListener("input", previewAnyVolume);
 el("musicVolume").addEventListener("input", previewAnyVolume);
-for (const slider of [el("volume"), el("musicVolume")]) slider.addEventListener("change", () => { if (volumeTimer !== null) sendVolume(); });
+for (const slider of [el("volume"), el("musicVolume"), el("miniVolume")]) slider.addEventListener("change", () => { if (volumeTimer !== null) sendVolume(); });
 
 function updateVolumeControls() {
   const online = !!selectedDevice()?.online;
   const slider = el("volume");
   slider.disabled = !online || !authConnected || volumePending;
   slider.style.setProperty("--volume-progress", `${Math.max(0, Math.min(100, Number(slider.value) || 0))}%`);
-  const musicSlider = el("musicVolume");
-  if (musicSlider) { musicSlider.disabled = slider.disabled; musicSlider.value = slider.value; musicSlider.style.setProperty("--volume-progress", `${slider.value}%`); }
+  const musicSlider = el("musicVolume"), miniSlider = el("miniVolume");
+  for (const mirror of [musicSlider, miniSlider].filter(Boolean)) {
+    mirror.disabled = slider.disabled; mirror.value = slider.value;
+    mirror.style.setProperty("--volume-progress", String(slider.value) + "%");
+  }
   slider.classList.toggle("is-changing", volumeDragging || volumePending);
   el("quickVolumeButton").disabled = !online || !authConnected || volumePending;
 }
