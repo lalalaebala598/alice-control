@@ -1843,7 +1843,7 @@ function createRenderer(canvas) {
   `;
   const fragmentSource = `
     precision mediump float;
-    uniform vec4 uColor; uniform float uSurface; uniform float uTime; uniform float uMode; uniform vec3 uTint; uniform float uMidiRing;
+    uniform vec4 uColor; uniform float uSurface; uniform float uTime; uniform float uMode; uniform vec3 uTint; uniform float uMidiRing; uniform vec3 uAmbientTint; uniform float uAmbientStrength;
     uniform sampler2D uMap; uniform float uHasMap; uniform float uAlphaMode; uniform float uTintStrength;
     varying vec3 vNormal; varying vec2 vUv; varying vec3 vView;
     void main(){
@@ -1863,7 +1863,7 @@ function createRenderer(canvas) {
       }
       float spec=pow(max(dot(reflect(-light,n),normalize(vec3(0.0,0.0,1.5)-vView)),0.0),uSurface<1.5?10.0:34.0);
       float fill=max(dot(n,normalize(vec3(0.58,0.28,0.76))),0.0);
-      vec3 color=base*(0.42+0.56*diffuse+0.10*fill)+vec3(0.19,0.10,0.28)*rim*0.32+vec3(spec*0.16);
+      vec3 color=base*(0.42+0.56*diffuse+0.10*fill)+vec3(0.19,0.10,0.28)*rim*0.32+vec3(spec*0.16);\n      float ambientBounce=(0.10+0.22*diffuse+0.18*rim)*uAmbientStrength;\n      color+=uAmbientTint*base*ambientBounce;
       if(uSurface>3.5 && uSurface<5.5){
         float pulse=0.55+0.45*sin(uTime*(uMode>1.5?3.7:2.1)+vUv.x*8.0);
         if(uMidiRing>0.5 && uMode>0.5 && uMode<1.5){
@@ -1899,14 +1899,14 @@ function createRenderer(canvas) {
   const locations = {
     position: gl.getAttribLocation(program, "aPosition"), normal: gl.getAttribLocation(program, "aNormal"), uv: gl.getAttribLocation(program, "aUv"),
     mvp: gl.getUniformLocation(program, "uMvp"), model: gl.getUniformLocation(program, "uModel"), color: gl.getUniformLocation(program, "uColor"),
-    surface: gl.getUniformLocation(program, "uSurface"), time: gl.getUniformLocation(program, "uTime"), mode: gl.getUniformLocation(program, "uMode"), tint: gl.getUniformLocation(program, "uTint"),
+    surface: gl.getUniformLocation(program, "uSurface"), time: gl.getUniformLocation(program, "uTime"), mode: gl.getUniformLocation(program, "uMode"), tint: gl.getUniformLocation(program, "uTint"), ambientTint: gl.getUniformLocation(program, "uAmbientTint"), ambientStrength: gl.getUniformLocation(program, "uAmbientStrength"),
     midiRing: gl.getUniformLocation(program, "uMidiRing"), map: gl.getUniformLocation(program, "uMap"),
     hasMap: gl.getUniformLocation(program, "uHasMap"), alphaMode: gl.getUniformLocation(program, "uAlphaMode"), tintStrength: gl.getUniformLocation(program, "uTintStrength"),
   };
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-  const result = { gl, program, locations, uintIndexExtension, meshes: [], tint: hexRgb(palette[currentColor] || "#90909b"), mode: 0, angle: 0, tilt: -0.14, zoom: 3.65, dragging: false, visible: true, lastFrameAt: 0, lastX: 0, lastY: 0, start: performance.now() };
+  const result = { gl, program, locations, uintIndexExtension, meshes: [], tint: hexRgb(palette[currentColor] || "#90909b"), ambientTint: hexRgb("#806b98"), ambientUpdatedAt: 0, mode: 0, angle: 0, tilt: -0.14, zoom: 3.65, dragging: false, visible: true, lastFrameAt: 0, lastX: 0, lastY: 0, start: performance.now() };
   let resizeTimer = 0;
   const resizeCanvas = () => {
     window.clearTimeout(resizeTimer);
@@ -2338,7 +2338,7 @@ function renderFrame(now) {
     const projection=matPerspective(0.66,width/height,0.1,30);
     const mvp=matMultiply(projection,matMultiply(view,model));
     gl.uniformMatrix4fv(locations.mvp,false,mvp); gl.uniformMatrix4fv(locations.model,false,model);
-    gl.uniform3fv(locations.tint,renderer.tint); gl.uniform1f(locations.time,motionReduced?0:elapsed); gl.uniform1f(locations.mode,renderer.mode);
+    gl.uniform3fv(locations.tint,renderer.tint);\n    const ambientHex=getComputedStyle(document.documentElement).getPropertyValue("--ambient-a").trim();\n    const ambientTarget=hexRgb(/^#[\\da-f]{6}$/i.test(ambientHex)?ambientHex:"#806b98");\n    const ambientBlend=1-Math.exp(-Math.min(0.08,Math.max(0,now-renderer.ambientUpdatedAt))/650);\n    renderer.ambientTint=renderer.ambientTint.map((value,index)=>value+(ambientTarget[index]-value)*ambientBlend);\n    renderer.ambientUpdatedAt=now;\n    gl.uniform3fv(locations.ambientTint,renderer.ambientTint);\n    gl.uniform1f(locations.ambientStrength,renderer.mode===0?0.72:0.9);\n    gl.uniform1f(locations.time,motionReduced?0:elapsed); gl.uniform1f(locations.mode,renderer.mode);
     const materialSurface={fabric:1,plastic:2,panel:3,display:4,light:5,pixel:5,lens:6,imported:7};
     const digits = [
       {a:1,b:1,c:1,d:1,e:1,f:1,g:0}, {a:0,b:1,c:1,d:0,e:0,f:0,g:0},
