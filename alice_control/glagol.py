@@ -14,6 +14,9 @@ import aiohttp
 
 logger = logging.getLogger(__name__)
 
+# Keep the station token warm between playback clicks to avoid two remote HTTPS requests.
+_GLAGOL_TOKEN_CACHE_TTL = 300.0
+
 from urllib.parse import urlparse
 
 from .state import (
@@ -83,7 +86,7 @@ class GlagolClient:
         if not token:
             raise RuntimeError("Яндекс не выдал временный токен станции.")
         with self._cache_lock:
-            self._token_cache[key] = (time.monotonic() + 20, token)
+            self._token_cache[key] = (time.monotonic() + _GLAGOL_TOKEN_CACHE_TTL, token)
         return token
 
     @staticmethod
@@ -401,7 +404,7 @@ class GlagolClient:
             if command is None:
                 raise ValueError("Неизвестная команда плеера.")
 
-        timeout = aiohttp.ClientTimeout(total=5)
+        timeout = aiohttp.ClientTimeout(total=3.0, connect=1.5, sock_connect=1.5, sock_read=2.0)
         async with aiohttp.ClientSession(timeout=timeout) as session:
             token = await self._token(session, device)
             async with session.ws_connect(f"wss://{device['ip']}:{device['port']}", ssl=False, heartbeat=20) as ws:
