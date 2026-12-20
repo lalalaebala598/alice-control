@@ -128,7 +128,7 @@ namespace AliceControlSetup
             releaseCard.SetBounds(28, 218, 564, 66);
             releaseCard.BackColor = Surface;
             Controls.Add(releaseCard);
-            Label releaseTitle = MakeLabel("Alice Control · 1.0", 15, 13, 280, 18, 10F, TextColor, true);
+            Label releaseTitle = MakeLabel("Alice Control · 1.1", 15, 13, 280, 18, 10F, TextColor, true);
             releaseCard.Controls.Add(releaseTitle);
             Label releaseDescription = MakeLabel("Подключение, оформление и управление станцией на твоём компьютере.", 15, 35, 520, 17, 8.5F, Muted, false);
             releaseCard.Controls.Add(releaseDescription);
@@ -356,7 +356,7 @@ namespace AliceControlSetup
                 string executable = Path.Combine(installDirectory, "AliceControl.exe");
                 string uninstaller = Path.Combine(installDirectory, "Uninstall Alice Control.exe");
                 key.SetValue("DisplayName", "Alice Control", RegistryValueKind.String);
-                key.SetValue("DisplayVersion", "1.0.0", RegistryValueKind.String);
+                key.SetValue("DisplayVersion", "1.1.0", RegistryValueKind.String);
                 key.SetValue("Publisher", "Alice Control", RegistryValueKind.String);
                 key.SetValue("InstallLocation", installDirectory, RegistryValueKind.String);
                 key.SetValue("DisplayIcon", executable, RegistryValueKind.String);
