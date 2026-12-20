@@ -360,3 +360,13 @@ class CoverMatchPrecisionTests(unittest.TestCase):
              "albums": [{"title": "ОПГ Сити", "coverUri": "avatars.mds.yandex.net/wrong/%%"}]},
         ]}}}
         self.assertIsNone(extract_search_cover(payload, "В Горах", "OG Buda", "ОПГ Сити", 198))
+
+
+class TrackVersionMetadataTests(unittest.TestCase):
+    def test_station_version_metadata_is_exposed(self):
+        state = extract_state({"state": {"playerState": {
+            "title": "Track", "artist": "Artist", "version": "Remastered 2024",
+            "duration": 215, "extra": {"coverUri": "avatars.mds.yandex.net/test/%%"},
+        }}}, {"device_id": "device-1", "ip": "192.168.1.50"})
+        self.assertEqual(state["version"], "Remastered 2024")
+        self.assertEqual(state["duration"], 215)
