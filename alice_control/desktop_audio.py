@@ -17,7 +17,7 @@ def resolve_track_stream(x_token: str, track_id: str, title: str, artist: str = 
 
     client = _client(x_token)
     candidate = str(track_id or "").strip()
-    match = re.fullmatch(r"(\\d+)(?::(\\d+))?", candidate)
+    match = re.fullmatch(r"(\d+)(?::(\d+))?", candidate)
     # Keep the album component: Yandex Music identifies a playable recording
     # by the pair track_id:album_id when that context is available.
     resolved_id = candidate if match else _resolve_track_id(client, candidate, title, artist)
