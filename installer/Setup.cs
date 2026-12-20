@@ -79,7 +79,7 @@ namespace AliceControlSetup
             Region = Region.FromHrgn(CreateRoundRectRgn(0, 0, Width + 1, Height + 1, 24, 24));
             Shown += delegate
             {
-                Timer entrance = new Timer();
+                System.Windows.Forms.Timer entrance = new System.Windows.Forms.Timer();
                 entrance.Interval = 16;
                 entrance.Tick += delegate
                 {
