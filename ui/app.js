@@ -492,7 +492,6 @@ function renderDevicesStateForSelected() {
 }
 
 function clearPlayerState() {
-  updateMiniPlayerVisibility(document.querySelector(".page.active")?.id?.replace("page-", "") || "overview");
   currentState = null;
   coverTrackKey = "";
   el("trackTitle").textContent = "Сейчас ничего не играет";
@@ -552,6 +551,9 @@ function clearPlayerState() {
   updatePlayButtons(null);
   updateSeekJumps(false);
   updateVolumeControls();
+  updateMiniPlayerVisibility(document.querySelector(".page.active")?.id?.replace("page-", "") || "overview");
+  el("miniPlayerTitle").textContent = "Сейчас ничего не играет";
+  el("miniPlayerArtist").textContent = "Яндекс Станция";
   setAliceState("Ожидание", false);
 }
 
