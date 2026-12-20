@@ -69,6 +69,13 @@ class MusicLibrarySerializationTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(client.calls, [("like_remove", "123"), ("dislike_add", "123")])
 
+    def test_like_removes_dislike_before_adding_like(self):
+        client = FakeClient()
+        with patch.object(music_library, "_client", return_value=client):
+            result = music_library.set_track_feedback("x", "123", "Track", "Artist", "like", True)
+        self.assertTrue(result["ok"])
+        self.assertEqual(client.calls, [("dislike_remove", "123"), ("like_add", "123")])
+
     def test_unlike_removes_only_like(self):
         client = FakeClient()
         with patch.object(music_library, "_client", return_value=client):
