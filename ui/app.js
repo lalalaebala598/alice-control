@@ -1405,6 +1405,7 @@ function previewAnyVolume(event) {
 }
 el("volume").addEventListener("input", previewAnyVolume);
 el("musicVolume").addEventListener("input", previewAnyVolume);
+el("miniVolume").addEventListener("input", previewAnyVolume);
 for (const slider of [el("volume"), el("musicVolume"), el("miniVolume")]) slider.addEventListener("change", () => { if (volumeTimer !== null) sendVolume(); });
 
 function syncEqualizerBars() {
@@ -1446,6 +1447,8 @@ function renderVolumeResult(raw) {
     el("volumeValue").textContent = `${result.actual}%`;
     el("volume").value = String(Math.round(result.actual / 5) * 5);
     el("musicVolume").value = el("volume").value;
+    el("miniVolume").value = el("volume").value;
+    el("miniVolume").style.setProperty("--volume-progress", el("volume").value + "%");
     el("musicVolumeValue").textContent = `${result.actual}%`;
     el("volumeHint").textContent = result.confirmed
       ? `Станция подтвердила громкость ${result.actual}%.`
