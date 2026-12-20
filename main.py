@@ -954,6 +954,11 @@ class Backend(QObject):
 
     @Slot(str, str)
     def loadCover(self, request_id, url):
+        with self._lock:
+            if request_id in self._cover_cancelled:
+                self._cover_inflight.discard(request_id)
+                self._cover_cancelled.discard(request_id)
+                return
         parsed = urlparse(url)
         host = (parsed.hostname or "").lower()
         if parsed.scheme != "https" or not is_allowed_cover_host(host):
@@ -1027,15 +1032,22 @@ class Backend(QObject):
                     temporary_file.unlink(missing_ok=True)
                 _prune_cover_cache()
             logger.info("Обложка загружена и декодирована: %s", urlparse(url).hostname or "unknown host")
-            self.coverDiagnostic.emit(json.dumps({"id": request_id, "stage": "downloaded", "message": "Изображение скачано и декодировано. Передаём в интерфейс…"}, ensure_ascii=False))
-            self.coverReady.emit(json.dumps({"id": request_id, "data": data_url}, ensure_ascii=False))
+            with self._lock:
+                cancelled = request_id in self._cover_cancelled
+            if not cancelled:
+                self.coverDiagnostic.emit(json.dumps({"id": request_id, "stage": "downloaded", "message": "Изображение скачано и декодировано. Передаём в интерфейс…"}, ensure_ascii=False))
+                self.coverReady.emit(json.dumps({"id": request_id, "data": data_url}, ensure_ascii=False))
         except Exception as error:
             logger.exception("Не удалось загрузить изображение обложки")
-            self.coverDiagnostic.emit(json.dumps({"id": request_id, "stage": "download_error", "message": f"Ошибка загрузки: {type(error).__name__}"}, ensure_ascii=False))
-            self.coverReady.emit(json.dumps({"id": request_id, "data": ""}, ensure_ascii=False))
+            with self._lock:
+                cancelled = request_id in self._cover_cancelled
+            if not cancelled:
+                self.coverDiagnostic.emit(json.dumps({"id": request_id, "stage": "download_error", "message": f"Ошибка загрузки: {type(error).__name__}"}, ensure_ascii=False))
+                self.coverReady.emit(json.dumps({"id": request_id, "data": ""}, ensure_ascii=False))
         finally:
             with self._lock:
                 self._cover_inflight.discard(request_id)
+                self._cover_cancelled.discard(request_id)
 
 
 class MainWindow(QMainWindow):
