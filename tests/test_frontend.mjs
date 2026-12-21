@@ -494,7 +494,8 @@ test("Alice page uses the redesigned conversation workspace and animated respons
 
 test("Alice Control 2.0.2 integrates synchronized headphone playback across overview and music with local transport", () => {
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
-  assert.match(html, /class="desktop-output-card music-output-card"/);
+  assert.match(html, /class="output-disclosure music-output-card"/);
+  assert.match(html, /class="desktop-output-card"/);
   assert.match(html, /class="desktop-audio-output"/);
   assert.match(app, /document\.querySelectorAll\('\.desktop-output-toggle'\)/);
   assert.match(app, /backend\.pcPlayback\(action === "toggle" \? "toggle" : action\)/);
