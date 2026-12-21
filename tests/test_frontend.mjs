@@ -632,4 +632,4 @@ test("2.0.10 keeps Overview karaoke inside its responsive panel and re-centers t
 });
 
 
-  assert.match(app,/backend\\?\\.recordListeningHistory\\(/);
+  assert.match(app,/backend\?\.recordListeningHistory\(/);
