@@ -313,10 +313,10 @@ function closeLyricsOverlay() {
   focusTarget?.focus();
 }
 el("musicLyricsButton")?.addEventListener("click", () => toggleInlineLyrics("music"));
-el("stageLyricsButton")?.addEventListener("click", () => toggleInlineLyrics("stage-compact"));
+el("stageLyricsButton")?.addEventListener("click", () => toggleInlineLyrics("stage"));
 el("musicLyricsExpand")?.addEventListener("click", openLyricsOverlay);
 el("stageLyricsExpand")?.addEventListener("click", openLyricsOverlay);
-el("overviewLyricsCompactButton")?.addEventListener("click", () => toggleInlineLyrics("stage"));
+el("overviewLyricsCompactButton")?.addEventListener("click", () => toggleInlineLyrics("stage-compact"));
 el("expandedLyricsButton")?.addEventListener("click", openLyricsOverlay);
 el("lyricsClose")?.addEventListener("click", closeLyricsOverlay);
 el("lyricsOverlay")?.addEventListener("click", event => {
