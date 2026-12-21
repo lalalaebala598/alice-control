@@ -63,7 +63,7 @@ namespace AliceControlSetup
                 ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Alice Control")
                 : Path.GetFullPath(requestedPath);
 
-            Text = "Alice Control — установка";
+            Text = updateMode ? "Alice Control — обновление" : "Alice Control — установка";
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.None;
             AutoScaleMode = AutoScaleMode.Dpi;
@@ -114,7 +114,7 @@ namespace AliceControlSetup
             header.Controls.Add(brand);
 
             Label versionBadge = new Label();
-            versionBadge.Text = "2.0.12";
+            versionBadge.Text = "2.0.13";
             versionBadge.AutoSize = true;
             versionBadge.Font = new Font("Segoe UI Semibold", 7.5F, FontStyle.Bold);
             versionBadge.ForeColor = Lavender;
@@ -133,24 +133,24 @@ namespace AliceControlSetup
             close.Click += delegate { if (!installing) Close(); };
             header.Controls.Add(close);
 
-            Label eyebrow = MakeLabel("УСТАНОВКА ПРИЛОЖЕНИЯ", 32, 104, 300, 17, 8F, Color.FromArgb(163, 139, 184), true);
+            Label eyebrow = MakeLabel((updateMode ? "ОБНОВЛЕНИЕ ПРИЛОЖЕНИЯ" : "УСТАНОВКА ПРИЛОЖЕНИЯ"), 32, 104, 300, 17, 8F, Color.FromArgb(163, 139, 184), true);
             Controls.Add(eyebrow);
-            Label title = MakeLabel(updateMode ? "Alice Control обновится" : "Знакомься с Alice Control", 30, 130, 650, 40, 22F, TextColor, true);
+            Label title = MakeLabel(updateMode ? "Обновляем Alice Control" : "Знакомься с Alice Control", 30, 130, 650, 40, 22F, TextColor, true);
             Controls.Add(title);
-            Label description = MakeLabel("Управляй Яндекс Станцией: музыка, громкость и быстрые команды — в одном спокойном интерфейсе.", 32, 178, 650, 42, 9.5F, Muted, false);
+            Label description = MakeLabel((updateMode ? "Установим новую версию поверх текущей. Настройки и данные приложения останутся на месте." : "Музыка, громкость и управление Яндекс Станцией — в одном стильном интерфейсе."), 32, 178, 650, 42, 9.5F, Muted, false);
             description.MaximumSize = new Size(650, 48);
             Controls.Add(description);
 
-            Panel releaseCard = new Panel();
+            AccentPanel releaseCard = new AccentPanel();
             releaseCard.SetBounds(30, 244, 660, 72);
             releaseCard.BackColor = Surface;
             Controls.Add(releaseCard);
-            Label releaseTitle = MakeLabel("Alice Control · 2.0.12", 18, 15, 300, 20, 10F, TextColor, true);
+            Label releaseTitle = MakeLabel((updateMode ? "НОВАЯ ВЕРСИЯ  ·  2.0.13" : "ALICE CONTROL  ·  2.0.13"), 20, 14, 340, 20, 9F, TextColor, true);
             releaseCard.Controls.Add(releaseTitle);
-            Label releaseDescription = MakeLabel("Подключение, оформление и управление станцией на твоём компьютере.", 18, 40, 610, 18, 8.5F, Muted, false);
+            Label releaseDescription = MakeLabel((updateMode ? "Обновление компонентов приложения" : "Быстрая установка · Без лишних окон · Тёмная тема"), 18, 40, 610, 18, 8.5F, Muted, false);
             releaseCard.Controls.Add(releaseDescription);
 
-            Label destinationTitle = MakeLabel("ПАПКА УСТАНОВКИ", 32, 334, 220, 14, 7.5F, Color.FromArgb(152, 136, 168), true);
+            Label destinationTitle = MakeLabel((updateMode ? "ТЕКУЩАЯ ПАПКА ПРИЛОЖЕНИЯ" : "ПАПКА УСТАНОВКИ"), 32, 334, 320, 14, 7.5F, Color.FromArgb(152, 136, 168), true);
             Controls.Add(destinationTitle);
             installPathLabel = MakeLabel(installDirectory, 32, 356, 520, 24, 9F, Color.FromArgb(220, 207, 231), false);
             installPathLabel.AutoEllipsis = true;
@@ -170,7 +170,7 @@ namespace AliceControlSetup
             desktopShortcut.Checked = updateMode && File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Alice Control.lnk"));
             Controls.Add(desktopShortcut);
 
-            status = MakeLabel("Готово к установке", 32, 444, 350, 18, 8.5F, Muted, false);
+            status = MakeLabel((updateMode ? "Всё готово к обновлению" : "Всё готово к установке"), 32, 444, 350, 18, 8.5F, Muted, false);
             Controls.Add(status);
             progressLabel = MakeLabel("", 450, 444, 240, 18, 8F, Muted, false);
             progressLabel.TextAlign = ContentAlignment.MiddleRight;
@@ -376,7 +376,7 @@ namespace AliceControlSetup
                 string executable = Path.Combine(installDirectory, "AliceControl.exe");
                 string uninstaller = Path.Combine(installDirectory, "Uninstall Alice Control.exe");
                 key.SetValue("DisplayName", "Alice Control", RegistryValueKind.String);
-                key.SetValue("DisplayVersion", "2.0.12", RegistryValueKind.String);
+                key.SetValue("DisplayVersion", "2.0.13", RegistryValueKind.String);
                 key.SetValue("Publisher", "Alice Control", RegistryValueKind.String);
                 key.SetValue("InstallLocation", installDirectory, RegistryValueKind.String);
                 key.SetValue("DisplayIcon", executable, RegistryValueKind.String);
@@ -393,10 +393,39 @@ namespace AliceControlSetup
             if (!updateMode) Close();
         }
 
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            using (LinearGradientBrush background = new LinearGradientBrush(ClientRectangle,
+                Color.FromArgb(20, 16, 28), Color.FromArgb(13, 12, 20), LinearGradientMode.Vertical))
+                e.Graphics.FillRectangle(background, ClientRectangle);
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            using (GraphicsPath glow = new GraphicsPath())
+            {
+                glow.AddEllipse(430, -190, 430, 430);
+                using (PathGradientBrush brush = new PathGradientBrush(glow))
+                {
+                    brush.CenterColor = Color.FromArgb(48, 143, 91, 190);
+                    brush.SurroundColors = new[] { Color.FromArgb(0, 143, 91, 190) };
+                    e.Graphics.FillPath(brush, glow);
+                }
+            }
+            using (GraphicsPath glow = new GraphicsPath())
+            {
+                glow.AddEllipse(-210, 330, 360, 360);
+                using (PathGradientBrush brush = new PathGradientBrush(glow))
+                {
+                    brush.CenterColor = Color.FromArgb(24, 103, 76, 151);
+                    brush.SurroundColors = new[] { Color.FromArgb(0, 103, 76, 151) };
+                    e.Graphics.FillPath(brush, glow);
+                }
+            }
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
-            using (Pen pen = new Pen(Color.FromArgb(70, 193, 149, 232), 1F))
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            using (Pen pen = new Pen(Color.FromArgb(90, 193, 149, 232), 1F))
                 e.Graphics.DrawPath(pen, RoundedRectangle(new Rectangle(0, 0, Width - 1, Height - 1), 23));
         }
 
@@ -410,6 +439,40 @@ namespace AliceControlSetup
             path.AddArc(bounds.X, bounds.Bottom - diameter, diameter, diameter, 90, 90);
             path.CloseFigure();
             return path;
+        }
+    }
+
+    internal sealed class AccentPanel : Panel
+    {
+        public AccentPanel()
+        {
+            DoubleBuffered = true;
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+            BackColor = Color.FromArgb(29, 23, 39);
+        }
+
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            Rectangle bounds = new Rectangle(0, 0, Width - 1, Height - 1);
+            using (GraphicsPath path = new GraphicsPath())
+            using (LinearGradientBrush fill = new LinearGradientBrush(bounds,
+                Color.FromArgb(43, 31, 57), Color.FromArgb(25, 22, 36), LinearGradientMode.Horizontal))
+            using (Pen border = new Pen(Color.FromArgb(85, 173, 132, 208), 1F))
+            {
+                int d = 18;
+                path.AddArc(bounds.X, bounds.Y, d, d, 180, 90);
+                path.AddArc(bounds.Right - d, bounds.Y, d, d, 270, 90);
+                path.AddArc(bounds.Right - d, bounds.Bottom - d, d, d, 0, 90);
+                path.AddArc(bounds.X, bounds.Bottom - d, d, d, 90, 90);
+                path.CloseFigure();
+                e.Graphics.FillPath(fill, path);
+                e.Graphics.DrawPath(border, path);
+            }
+            using (LinearGradientBrush accent = new LinearGradientBrush(
+                new Rectangle(0, 12, 3, Height - 24),
+                Color.FromArgb(146, 103, 201), Color.FromArgb(224, 190, 255), LinearGradientMode.Vertical))
+                e.Graphics.FillRoundedRectangle(accent, new Rectangle(0, 12, 3, Height - 24), 2);
         }
     }
 
