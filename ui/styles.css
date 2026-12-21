@@ -1229,3 +1229,7 @@ body.lyrics-open{overflow:hidden}
  .music-controls .my-wave-button{min-width:0;padding:9px 12px}
  .music-karaoke-layout.is-lyrics-open{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Hidden-3D mode keeps the stage container alive only while its lyrics panel is open. */
+.overview-grid.stage-hidden .speaker-stage.is-lyrics-open{display:flex!important;min-height:clamp(300px,42vh,440px);height:auto}
+.overview-grid.stage-hidden .speaker-stage.is-lyrics-open .stage-lyrics-panel{inset:10px 12px;border-radius:18px}
