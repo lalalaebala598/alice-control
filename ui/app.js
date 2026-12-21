@@ -660,6 +660,13 @@ function clearPlayerState() {
   el("lyricsLines").replaceChildren();
   el("stageLyricsLines")?.replaceChildren();
   el("musicLyricsLines")?.replaceChildren();
+  el("speakerStage")?.classList.remove("is-lyrics-open");
+  el("musicKaraokeLayout")?.classList.remove("is-lyrics-open");
+  for (const [panelId, buttonId] of [["stageLyricsPanel", "stageLyricsButton"], ["musicLyricsInline", "musicLyricsButton"]]) {
+    const panel = el(panelId);
+    if (panel) { panel.hidden = true; panel.setAttribute("aria-hidden", "true"); }
+    el(buttonId)?.setAttribute("aria-pressed", "false");
+  }
   el("lyricsStatus").textContent = "Текст появится, когда начнёт играть песня.";
   el("lyricsRetry").hidden = true;
   currentState = null;
