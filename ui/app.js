@@ -790,7 +790,8 @@ function renderState(raw) {
 }
 
 function renderStateObject(state) {
-  const playing = state.playing;\n  updateAmbientVisualizer(playing);
+  const playing = state.playing;
+  updateAmbientVisualizer(playing);
   const title = String(state.title || "").trim();
   const hasTrack = stateHasTrack(state);
   const trackKey = trackSignature(state);
