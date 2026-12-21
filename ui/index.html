@@ -47,7 +47,7 @@
     <aside class="sidebar">
       <a class="brand" href="#overview" aria-label="Alice Control — обзор">
         <span class="brand-mark"><img src="../assets/alice-control-icon.png" alt=""></span>
-        <span class="brand-name">ALICE<br><b>CONTROL</b></span><span class="version-pill">2.0.5</span>
+        <span class="brand-name">ALICE<br><b>CONTROL</b></span><span class="version-pill">2.0.6</span>
       </a>
       <div class="rail-label">ПРОСТРАНСТВО</div>
       <nav class="main-nav" aria-label="Основная навигация">
@@ -61,7 +61,7 @@
         <div class="rail-label">ПРИЛОЖЕНИЕ</div>
         <button class="nav-item" data-page="liked"><svg><use href="#i-heart"/></svg><span>Мне нравится</span></button>
         <button class="nav-item" data-page="settings"><svg><use href="#i-settings"/></svg><span>Настройки</span></button>
-        <p>Локальное управление колонками в домашней сети.</p><div class="app-version" id="appVersionLabel">2.0.5</div>
+        <p>Локальное управление колонками в домашней сети.</p><div class="app-version" id="appVersionLabel">2.0.6</div>
       </div>
     </aside>
 
@@ -105,8 +105,12 @@
               <canvas id="stageFxCanvas" class="stage-fx-canvas" aria-hidden="true"></canvas>
               <canvas id="speakerCanvas" aria-label="Интерактивная трёхмерная модель выбранной Яндекс Станции"></canvas>
               <div class="model-loading" id="modelLoading">Загружаем модель станции…</div>
-              <div class="stage-caption"><span class="model-dot"></span><span id="speakerName">Выбери станцию</span></div>
+              <div class="stage-caption"><span class="model-dot"></span><span id="speakerName">Выбери станцию</span><button class="stage-lyrics-toggle" id="stageLyricsButton" type="button" aria-pressed="false"><svg><use href="#i-lyrics"/></svg><span>Текст</span></button></div>
               <div class="drag-hint">Потяни, чтобы повернуть · колесо — масштаб</div>
+              <section class="stage-lyrics-panel" id="stageLyricsPanel" aria-label="Текст текущей песни" aria-hidden="true">
+                <header class="inline-lyrics-heading"><div><span class="eyebrow">KARAOKE MODE</span><strong>Текст песни</strong><small id="stageLyricsStatus">Текст появится, когда начнёт играть песня.</small></div><button class="inline-lyrics-expand" id="stageLyricsExpand" type="button" aria-label="Открыть караоке на весь экран"><svg><use href="#i-maximize"/></svg></button></header>
+                <div class="inline-lyrics-lines" id="stageLyricsLines"></div>
+              </section>
             </div>
 
             <div class="appearance-row">
@@ -186,10 +190,16 @@
 
       <section class="page" id="page-music" data-title="Музыка" data-crumb="ПЛЕЕР">
         <section class="surface music-page-surface">
-          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 2.0.5</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
+          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 2.0.6</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
+          <div class="music-karaoke-layout" id="musicKaraokeLayout">
           <div class="music-hero">
             <div class="music-cover cover-art"><img id="musicCover" alt="Обложка текущего трека"><div class="cover-placeholder"><span class="cover-wave"><i></i><i></i><i></i><i></i><i></i></span><strong class="cover-fallback-title"></strong><small class="cover-fallback-artist">ALICE CONTROL</small></div></div>
             <div class="music-details"><span class="play-state"><span class="tiny-dot unknown" id="musicPlayDot"></span><span id="musicPlayStatus">Статус неизвестен</span></span><h3 id="musicTitle">Сейчас ничего не играет</h3><p id="musicArtist">Исполнитель не определён</p><small id="musicAlbum" class="track-album"></small><div class="music-station"><svg><use href="#i-speaker"/></svg><span id="musicStation">Станция не выбрана</span></div></div>
+          </div>
+          <section class="music-lyrics-inline" id="musicLyricsInline" aria-label="Текст текущей песни" aria-hidden="true" hidden>
+            <header class="inline-lyrics-heading"><div><span class="eyebrow">KARAOKE MODE</span><strong>Текст песни</strong><small id="musicLyricsStatus">Текст появится, когда начнёт играть песня.</small></div><button class="inline-lyrics-expand" id="musicLyricsExpand" type="button" aria-label="Открыть караоке на весь экран"><svg><use href="#i-maximize"/></svg></button></header>
+            <div class="inline-lyrics-lines" id="musicLyricsLines"></div>
+          </section>
           </div>
           <div class="track-feedback" id="trackFeedback">
             <div><strong>Твоя оценка</strong><small id="trackFeedbackHint">Отметки синхронизируются с Яндекс Музыкой.</small></div>
@@ -208,7 +218,7 @@
             <button class="button primary play-button" type="button" data-music-toggle><svg><use href="#i-play"/></svg><span>Включить музыку</span></button>
             <button class="icon-button transport" type="button" data-playback="next" aria-label="Следующий трек"><svg><use href="#i-next"/></svg></button>
             <button class="my-wave-button" type="button" data-my-wave><svg><use href="#i-sparkles"/></svg><span>Моя волна</span></button>
-            <button class="my-wave-button lyrics-launch-button" id="musicLyricsButton" type="button"><svg><use href="#i-lyrics"/></svg><span>Текст песни</span></button>
+            <button class="my-wave-button lyrics-launch-button" id="musicLyricsButton" type="button" aria-pressed="false"><svg><use href="#i-lyrics"/></svg><span>Текст песни</span></button>
           </div>
           <div class="music-volume-block">
             <div class="volume-heading"><div><svg><use href="#i-volume"/></svg><b>Громкость станции</b></div><strong id="musicVolumeValue">—</strong></div>
