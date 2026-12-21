@@ -1171,3 +1171,7 @@ body.lyrics-open{overflow:hidden}
 @media(max-width:850px){.music-karaoke-layout.is-lyrics-open{grid-template-columns:minmax(0,1fr)}.music-karaoke-layout.is-lyrics-open .music-lyrics-inline{min-height:230px;max-height:320px}.music-karaoke-layout.is-lyrics-open .music-hero{justify-content:flex-start}}
 @media(max-width:720px){.stage-lyrics-panel{inset:8px 8px 36px;padding:12px;border-radius:15px}.inline-lyrics-lines{padding:28% 2px}.inline-lyric-line{font-size:15px}.inline-lyric-line.is-active{font-size:17px}.music-lyrics-inline{padding:13px}}
 @media(prefers-reduced-motion:reduce){.stage-lyrics-panel,.speaker-stage #speakerCanvas,.music-karaoke-layout .music-hero,.music-lyrics-inline,.stage-lyrics-toggle,.inline-lyrics-expand{transition:none!important}}
+
+.stage-caption{z-index:7;overflow:visible}
+#speakerName{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.karaoke-lines.is-plain .karaoke-line,.inline-lyrics-lines.is-plain .karaoke-line{color:rgba(250,243,255,.9);opacity:.88;filter:none;transform:none;text-shadow:none}
