@@ -187,7 +187,7 @@
 
       <section class="page" id="page-music" data-title="Музыка" data-crumb="ПЛЕЕР">
         <section class="surface music-page-surface">
-          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 2.0.16</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
+          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 2.0.17</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
           <div class="music-karaoke-layout" id="musicKaraokeLayout">
           <div class="music-hero">
             <div class="music-cover cover-art"><img id="musicCover" alt="Обложка текущего трека"><div class="cover-placeholder"><span class="cover-wave"><i></i><i></i><i></i><i></i><i></i></span><strong class="cover-fallback-title"></strong><small class="cover-fallback-artist">ALICE CONTROL</small></div></div>
@@ -201,22 +201,20 @@
           <div class="music-timeline player-timeline"><div class="progress-times"><span id="musicPosition">—:—</span><span id="musicDuration">—:—</span></div><div class="progress-track"><div class="progress-fill" id="musicProgressFill"></div><input id="musicSeek" class="seek-range" type="range" min="0" max="100" value="0" step="1" aria-label="Позиция воспроизведения" hidden></div><p class="inline-note seek-hint" id="musicSeekHint" hidden>Перемотка появится, когда станция передаст позицию и длительность.</p></div>
           <div class="music-controls player-transport">
             <button class="icon-button transport" type="button" data-playback="previous" aria-label="Предыдущий трек"><svg><use href="#i-prev"/></svg></button>
-            <button class="button primary play-button" type="button" data-music-toggle><svg><use href="#i-play"/></svg><span>Включить музыку</span></button>
+            <button class="button primary play-button" type="button" data-music-toggle aria-label="Включить музыку"><svg><use href="#i-play"/></svg></button>
             <button class="icon-button transport" type="button" data-playback="next" aria-label="Следующий трек"><svg><use href="#i-next"/></svg></button>
           </div>
           <div class="player-utility-row">
             <button class="my-wave-button" type="button" data-my-wave><svg><use href="#i-sparkles"/></svg><span>Моя волна</span></button>
-            <details class="output-disclosure music-output-card"><summary class="output-disclosure-trigger"><svg><use href="#i-headphones"/></svg><span>Слушать в наушниках</span><svg class="output-chevron"><use href="#i-chevron"/></svg></summary><div class="desktop-output-card"><div class="desktop-output-copy"><span class="eyebrow">ВЫХОД ЗВУКА</span><strong class="desktop-output-title">Слушать на компьютере</strong><small class="desktop-output-hint">Перенеси музыку со станции на выбранное устройство.</small></div><div class="desktop-output-actions"><select class="desktop-audio-output" aria-label="Устройство вывода звука"><option value="">Системное устройство по умолчанию</option></select><button class="button quiet desktop-output-toggle" type="button"><svg><use href="#i-volume"/></svg><span>На наушники</span></button></div></div></details>
+            <div class="player-feedback-inline" aria-label="Оценка текущего трека">
+              <button class="feedback-button dislike-feedback" id="trackDislikeButton" type="button" aria-label="Не нравится" aria-pressed="false" title="Не рекомендовать"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2h8.26a2 2 0 0 1 1.6.8L20 7.5V14l-3.64 5.46A2 2 0 0 1 14.7 20h-3.25A2.5 2.5 0 0 1 9 17.5v.62Z"/></svg></button>
+              <button class="feedback-button like-feedback" id="trackLikeButton" type="button" aria-label="Нравится" aria-pressed="false" title="Мне нравится"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></button>
+            </div>
             <button class="my-wave-button lyrics-launch-button" id="musicLyricsButton" type="button" aria-pressed="false" disabled><svg><use href="#i-lyrics"/></svg><span>Текст песни</span></button>
           </div>
           <div class="music-volume-block player-volume"><div class="volume-heading"><div><svg><use href="#i-volume"/></svg><b>Громкость</b></div><strong id="musicVolumeValue">—</strong></div><div class="volume-slider-wrap"><input id="musicVolume" class="range volume-range" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled></div></div>
-          <div class="track-feedback" id="trackFeedback">
-            <div><strong>Твоя оценка</strong><small id="trackFeedbackHint">Отметки синхронизируются с Яндекс Музыкой.</small></div>
-            <div class="feedback-actions">
-              <button class="feedback-button like-feedback" id="trackLikeButton" type="button" aria-label="Нравится" aria-pressed="false" title="Мне нравится"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></button>
-              <button class="feedback-button dislike-feedback" id="trackDislikeButton" type="button" aria-label="Не нравится" aria-pressed="false" title="Не рекомендовать"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2h8.26a2 2 0 0 1 1.6.8L20 7.5V14l-3.64 5.46A2 2 0 0 1 14.7 20h-3.25A2.5 2.5 0 0 1 9 17.5v.62Z"/></svg></button>
-            </div>
-          </div>
+          <details class="output-disclosure music-output-card"><summary class="output-disclosure-trigger"><svg><use href="#i-headphones"/></svg><span>Слушать в наушниках</span><svg class="output-chevron"><use href="#i-chevron"/></svg></summary><div class="desktop-output-card"><div class="desktop-output-copy"><span class="eyebrow">ВЫХОД ЗВУКА</span><strong class="desktop-output-title">Слушать на компьютере</strong><small class="desktop-output-hint">Перенеси музыку со станции на выбранное устройство.</small></div><div class="desktop-output-actions"><select class="desktop-audio-output" aria-label="Устройство вывода звука"><option value="">Системное устройство по умолчанию</option></select><button class="button quiet desktop-output-toggle" type="button"><svg><use href="#i-volume"/></svg><span>На наушники</span></button></div></div></details>
+          <div class="track-feedback-hint" id="trackFeedbackHint" aria-live="polite">Отметки синхронизируются с Яндекс Музыкой.</div>
           <div class="music-library-shortcut"><svg><use href="#i-heart"/></svg><div><strong>Твоя музыкальная коллекция</strong><small>Любимые треки и исполнители теперь собраны в отдельном разделе.</small></div><button class="shortcut-open" type="button" data-open-liked aria-label="Открыть раздел Мне нравится" title="Открыть Мне нравится"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7"/></svg></button></div>
         </section>
       </section>

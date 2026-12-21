@@ -1457,7 +1457,7 @@ function updatePlayButtons(playing) {
   const icon = playing === true ? "#i-pause" : "#i-play";
   const device = selectedDevice();
   for (const button of [el("playPause"), el("miniPlayPause"), el("lyricsToggle"), ...document.querySelectorAll("[data-music-toggle]")].filter(Boolean)) {
-    const iconOnly = ["miniPlayPause", "lyricsToggle"].includes(button.id);
+    const iconOnly = ["playPause", "miniPlayPause", "lyricsToggle"].includes(button.id) || button.hasAttribute("data-music-toggle");
     button.innerHTML = iconOnly ? `<svg><use href="${icon}"/></svg>` : `<svg><use href="${icon}"/></svg><span>${label}</span>`;
     button.setAttribute("aria-label", label);
     button.setAttribute("aria-pressed", String(playing === true));
