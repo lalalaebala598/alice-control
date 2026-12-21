@@ -12,6 +12,9 @@ on:
       - "ui/**"
       - "tests/**"
       - "README.md"
+      - "requirements.txt"
+      - "build_windows.ps1"
+      - "tools/**"
       - "RELEASE_NOTES_3.0.0.md"
   push:
     branches: [main]
