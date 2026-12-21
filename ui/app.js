@@ -2387,11 +2387,13 @@ function initializeBackend() {
     refreshTimer = window.setInterval(() => { if (!document.hidden && selected) refresh(); }, 2500);
     progressPaintAt = performance.now();
     window.setInterval(() => {
-      if (!currentState || !Number.isFinite(stateDuration) || !Number.isFinite(statePosition) || seekDragging || seekPending) return;
-      const elapsed = currentState.playing === true ? (performance.now() - progressPaintAt) / 1000 : 0;
-      const livePosition = Math.min(stateDuration, statePosition + elapsed);
-      updateProgress(livePosition, stateDuration, stateHasTrack(currentState) && currentState.seekable === true);
-      renderLyricsAtPosition(livePosition);
+      if (!currentState) return;
+      if (Number.isFinite(stateDuration) && Number.isFinite(statePosition) && !seekDragging && !seekPending) {
+        const elapsed = currentState.playing === true ? (performance.now() - progressPaintAt) / 1000 : 0;
+        const livePosition = Math.min(stateDuration, statePosition + elapsed);
+        updateProgress(livePosition, stateDuration, stateHasTrack(currentState) && currentState.seekable === true);
+      }
+      if (!seekDragging && !seekPending) renderLyricsAtPosition(estimatedPlaybackPosition());
     }, 250);
     // Re-check releases periodically, and immediately after returning to the app if the interval elapsed.
     // This keeps update discovery automatic without adding network traffic to the playback loop.
