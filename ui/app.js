@@ -82,6 +82,7 @@ let pcPlaybackMode = false;
 let pcPlaying = false;
 let outputSwitchPending = false;
 let lyricsData = null;
+let lyricsUnavailableTrackKey = "";
 let lyricsTrackKey = "";
 let lyricsRequestedTrackKey = "";
 let lyricsRequestId = "";
@@ -256,7 +257,7 @@ function updateMiniPlayerVisibility(page) {
 el("miniPlayPause")?.addEventListener("click", () => performPlayback("toggle"));
 function toggleInlineLyrics(context) {
   if (!stateHasTrack(currentState)) { toast("Сначала включи музыку."); return; }
-  if (!lyricsData?.lines?.length && lyricsTrackKey === trackSignature(currentState)) { toast("Для этого трека текст песни не найден."); return; }
+  if (lyricsUnavailableTrackKey === trackSignature(currentState)) { toast("Для этого трека текст песни не найден."); return; }
   const isStage = context.startsWith("stage");
   const host = isStage ? el("speakerStage") : el("musicKaraokeLayout");
   const panel = isStage ? el("stageLyricsPanel") : el("musicLyricsInline");
@@ -893,6 +894,7 @@ function updateLyricsTrack(state, trackKey) {
     lyricsRequestedTrackKey = "";
     lyricsRequestId = "";
     lyricsData = null;
+    lyricsUnavailableTrackKey = "";
     lyricsActiveLine = -1;
     lyricsLineNodes = [];
     lyricsInlineLineNodes = { stage: [], music: [] };
@@ -923,6 +925,7 @@ function ensureLyrics(force = false) {
   if (!force && lyricsRequestedTrackKey === key) return;
   lyricsRequestedTrackKey = key;
   lyricsData = null;
+  lyricsUnavailableTrackKey = "";
   lyricsActiveLine = -1;
   lyricsLineNodes = [];
   lyricsInlineLineNodes = { stage: [], music: [] };
@@ -948,7 +951,7 @@ function ensureLyrics(force = false) {
 
 function updateLyricsAvailability() {
   const hasTrack = stateHasTrack(currentState);
-  const knownNoLyrics = lyricsTrackKey === trackSignature(currentState) && Array.isArray(lyricsData?.lines) && lyricsData.lines.length === 0;
+  const knownNoLyrics = lyricsTrackKey === trackSignature(currentState) && (lyricsUnavailableTrackKey === lyricsTrackKey || (Array.isArray(lyricsData?.lines) && lyricsData.lines.length === 0));
   const pending = hasTrack && lyricsTrackKey !== trackSignature(currentState);
   const available = hasTrack && !knownNoLyrics;
   for (const button of [el("stageLyricsButton"), el("overviewLyricsCompactButton"), el("musicLyricsButton"), el("expandedLyricsButton")].filter(Boolean)) {
@@ -963,6 +966,7 @@ function renderLyricsResult(raw) {
   if (result.requestId !== lyricsRequestId || lyricsTrackKey !== trackSignature(currentState)) return;
   if (!result.ok) {
     lyricsData = null;
+    lyricsUnavailableTrackKey = lyricsTrackKey;
     el("lyricsStatus").textContent = result.error || "Текст песни не найден.";
     if (el("stageLyricsStatus")) el("stageLyricsStatus").textContent = result.error || "Текст песни не найден.";
     if (el("musicLyricsStatus")) el("musicLyricsStatus").textContent = result.error || "Текст песни не найден.";
@@ -980,6 +984,7 @@ function renderLyricsResult(raw) {
   el("musicLyricsLines")?.replaceChildren();
   const lines = Array.isArray(result.lines) ? result.lines : [];
   if (!lines.length) {
+    lyricsUnavailableTrackKey = lyricsTrackKey;
     const emptyMessage = result.instrumental ? "Инструментальная композиция" : "Для этой песни пока нет текста.";
     el("lyricsStatus").textContent = emptyMessage;
     if (el("stageLyricsStatus")) el("stageLyricsStatus").textContent = emptyMessage;
@@ -988,6 +993,7 @@ function renderLyricsResult(raw) {
     updateLyricsAvailability();
     return;
   }
+  lyricsUnavailableTrackKey = "";
   updateLyricsAvailability();
   el("lyricsStatus").textContent = "";
   if (el("stageLyricsStatus")) el("stageLyricsStatus").textContent = "";
