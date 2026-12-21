@@ -192,14 +192,18 @@ def _track_list(value: Any) -> list[Any]:
     return list(tracks or [])
 
 
-def _client(x_token: str):
+def _client(x_token: str, timeout: int = 12):
     try:
         from yandex_music import Client
     except ImportError as error:
         raise MusicLibraryError("Музыкальный модуль не установлен. Обнови Alice Control.") from error
     token = _music_oauth_token(x_token)
     try:
-        return Client(token, report_unknown_fields=False).init()
+        client = Client(token, report_unknown_fields=False)
+        # Yandex's Python client otherwise allows a slow request to hold the
+        # feedback queue indefinitely. Keep the network wait bounded.
+        client.request.set_timeout(max(3, min(30, int(timeout))))
+        return client.init()
     except Exception as error:
         logger.info("Yandex Music client initialization failed: %s", type(error).__name__)
         if type(error).__name__ in {"UnauthorizedError", "InvalidTokenError", "TokenExpiredError"}:
@@ -388,7 +392,7 @@ def prepare_library_playback(x_token: str, kind: str, item_id: str, title: str, 
 def set_track_feedback(x_token: str, track_id: str, title: str, artist: str, feedback: str, enabled: bool) -> dict[str, Any]:
     if feedback not in {"like", "dislike"}:
         raise MusicLibraryError("Неизвестный тип отметки.")
-    client = _client(x_token)
+    client = _client(x_token, timeout=10)
     resolved_id = _resolve_track_id(client, track_id, title, artist)
     try:
         if feedback == "like":
