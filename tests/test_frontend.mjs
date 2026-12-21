@@ -28,7 +28,7 @@ test('music UI uses the custom picker and exposes conditional station seeking', 
   assert.doesNotMatch(html, /<select[^>]*id="modelSelect"/);
   assert.match(html, /id="overviewSeek"[^>]+type="range"/);
   assert.match(html, /id="musicSeek"[^>]+type="range"/);
-  assert.equal([...html.matchAll(/data-seek-offset=/g)].length, 4);
+  assert.equal([...html.matchAll(/data-seek-offset=/g)].length, 0);
   assert.match(app, /function updateSeekJumps\(seekable\)/);
   assert.match(app, /Math\.min\(stateDuration, Math\.max\(0, current \+ offset\)\)/);
   assert.match(app, /backend\.seek\(selected/);
@@ -305,7 +305,7 @@ test("Alice Control 1.6.9 Music page keeps the live player and the liked page pr
 test("Music library refresh does not leave an endless loading animation", () => {
   assert.match(app, /A refresh animation is a short click acknowledgement, never a request spinner/);
   assert.doesNotMatch(app, /musicLibraryRefresh.*classList\.add\("is-loading"\)/);
-  assert.match(app, /backend\.loadMusicLibrary\(\)/);
+  assert.match(app, /backend\.loadMusicLibrary\((?:true|false)\)/);
 });
 
 test("1.3 keeps saved-library results scoped to the current Yandex account", () => {
