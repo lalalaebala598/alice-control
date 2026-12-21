@@ -589,6 +589,8 @@ function clearPlayerState() {
   el("playStatus").textContent = "Статус неизвестен";
   el("musicTitle").textContent = "Сейчас ничего не играет";
   el("musicArtist").textContent = "Исполнитель не определён";
+  el("expandedTitle").textContent = "Сейчас ничего не играет";
+  el("expandedArtist").textContent = "Яндекс Станция";
   el("musicAlbum").textContent = "";
   el("positionText").textContent = "—:—";
   el("durationText").textContent = "—:—";
@@ -1700,7 +1702,6 @@ function mirrorVolumeSlider(source) {
   el("musicVolumeValue").textContent = String(source.value) + "%";
 }
 function previewAnyVolume(event) {
-  if (volumePending) return;
   const source = event.currentTarget;
   el("volume").value = source.value;
   mirrorVolumeSlider(source);
@@ -1766,6 +1767,7 @@ function renderVolumeResult(raw) {
   } else {
     el("volumeValue").textContent = actualVolume === null ? "—" : `${actualVolume}%`;
     if (actualVolume !== null && volumeTimer === null && !volumeDragging) { el("volume").value = String(Math.round(actualVolume / 5) * 5); el("musicVolume").value = el("volume").value; el("miniVolume").value = el("volume").value; if (el("expandedVolume")) el("expandedVolume").value = el("volume").value; el("musicVolumeValue").textContent = `${actualVolume}%`; el("expandedVolumeValue").textContent = `${actualVolume}%`; }
+    el("expandedVolumeValue").textContent = actualVolume === null ? "—" : `${actualVolume}%`;
     el("volumeHint").textContent = "Станция не подтвердила изменение. Показано последнее известное значение.";
   }
   updateVolumeControls();
