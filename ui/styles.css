@@ -1175,3 +1175,6 @@ body.lyrics-open{overflow:hidden}
 .stage-caption{z-index:7;overflow:visible}
 #speakerName{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .karaoke-lines.is-plain .karaoke-line,.inline-lyrics-lines.is-plain .karaoke-line{color:rgba(250,243,255,.9);opacity:.88;filter:none;transform:none;text-shadow:none}
+
+.music-karaoke-layout .music-hero{order:1}
+.music-karaoke-layout .music-lyrics-inline{order:0}
