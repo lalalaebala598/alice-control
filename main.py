@@ -24,7 +24,7 @@ import qrcode
 from PIL import Image
 from zeroconf import ServiceBrowser, ServiceListener, Zeroconf
 
-from PySide6.QtCore import QObject, QProcess, QUrl, Signal, Slot
+from PySide6.QtCore import QObject, QProcess, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QIcon
 from PySide6.QtMultimedia import QAudioOutput, QMediaDevices, QMediaPlayer
 from PySide6.QtWidgets import QApplication, QMainWindow, QMenu, QStyle, QSystemTrayIcon
@@ -1389,6 +1389,11 @@ class MainWindow(QMainWindow):
         self.view.page().setWebChannel(self.channel)
         self.setCentralWidget(self.view)
         self.view.load(QUrl.fromLocalFile(str(ROOT / "ui" / "index.html")))
+        self.updateTimer = QTimer(self)
+        self.updateTimer.setInterval(6 * 60 * 60 * 1000)
+        self.updateTimer.timeout.connect(lambda: self.backend.checkForUpdates(False))
+        QTimer.singleShot(8000, lambda: self.backend.checkForUpdates(False))
+        self.updateTimer.start()
 
     def _restoreWindow(self):
         if self.isMinimized():
