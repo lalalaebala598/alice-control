@@ -90,6 +90,7 @@ let lyricsOverlayOpen = false;
 let lyricsPreviousFocus = null;
 let lyricsActiveLine = -1;
 let lyricsLineNodes = [];
+let lyricsInlineLineNodes = { stage: [], music: [] };
 
 const pageNames = {
   overview: ["Твоя экосистема", "ОБЗОР"],
@@ -253,6 +254,24 @@ function updateMiniPlayerVisibility(page) {
   document.body.classList.toggle("mini-player-open", shouldShow);
 }
 el("miniPlayPause")?.addEventListener("click", () => performPlayback("toggle"));
+function toggleInlineLyrics(context) {
+  if (!stateHasTrack(currentState)) { toast("Сначала включи музыку."); return; }
+  const isStage = context === "stage";
+  const host = isStage ? el("speakerStage") : el("musicKaraokeLayout");
+  const panel = isStage ? el("stageLyricsPanel") : el("musicLyricsInline");
+  const button = isStage ? el("stageLyricsButton") : el("musicLyricsButton");
+  if (!host || !panel) return;
+  const opening = !host.classList.contains("is-lyrics-open");
+  host.classList.toggle("is-lyrics-open", opening);
+  panel.hidden = !opening;
+  panel.setAttribute("aria-hidden", opening ? "false" : "true");
+  button?.setAttribute("aria-pressed", opening ? "true" : "false");
+  if (opening) {
+    updateLyricsTrack(currentState, trackSignature(currentState));
+    ensureLyrics();
+    renderLyricsAtPosition(estimatedPlaybackPosition());
+  }
+}
 function openLyricsOverlay() {
   if (!stateHasTrack(currentState)) { toast("Сначала включи музыку."); return; }
   const overlay = el("lyricsOverlay");
@@ -263,6 +282,7 @@ function openLyricsOverlay() {
   document.body.classList.add("lyrics-open");
   updateLyricsTrack(currentState, trackSignature(currentState));
   ensureLyrics();
+  renderLyricsAtPosition(estimatedPlaybackPosition());
   el("lyricsClose").focus();
 }
 function closeLyricsOverlay() {
@@ -276,7 +296,10 @@ function closeLyricsOverlay() {
   lyricsPreviousFocus = null;
   focusTarget?.focus();
 }
-el("musicLyricsButton")?.addEventListener("click", openLyricsOverlay);
+el("musicLyricsButton")?.addEventListener("click", () => toggleInlineLyrics("music"));
+el("stageLyricsButton")?.addEventListener("click", () => toggleInlineLyrics("stage"));
+el("musicLyricsExpand")?.addEventListener("click", openLyricsOverlay);
+el("stageLyricsExpand")?.addEventListener("click", openLyricsOverlay);
 el("expandedLyricsButton")?.addEventListener("click", openLyricsOverlay);
 el("lyricsClose")?.addEventListener("click", closeLyricsOverlay);
 el("lyricsOverlay")?.addEventListener("click", event => {
@@ -627,8 +650,11 @@ function clearPlayerState() {
   lyricsRequestedTrackKey = "";
   lyricsRequestId = "";
   lyricsLineNodes = [];
+  lyricsInlineLineNodes = { stage: [], music: [] };
   lyricsActiveLine = -1;
   el("lyricsLines").replaceChildren();
+  el("stageLyricsLines")?.replaceChildren();
+  el("musicLyricsLines")?.replaceChildren();
   el("lyricsStatus").textContent = "Текст появится, когда начнёт играть песня.";
   el("lyricsRetry").hidden = true;
   currentState = null;
@@ -842,7 +868,10 @@ function updateLyricsTrack(state, trackKey) {
     lyricsData = null;
     lyricsActiveLine = -1;
     lyricsLineNodes = [];
+    lyricsInlineLineNodes = { stage: [], music: [] };
     el("lyricsLines").replaceChildren();
+    el("stageLyricsLines")?.replaceChildren();
+    el("musicLyricsLines")?.replaceChildren();
     el("lyricsStatus").textContent = nextKey ? "Найдем текст этой песни…" : "Текст появится, когда начнёт играть песня.";
     el("lyricsRetry").hidden = true;
     el("lyricsSyncBadge").textContent = "LYRICS";
@@ -850,7 +879,9 @@ function updateLyricsTrack(state, trackKey) {
   if (!nextKey) return;
   el("lyricsTitle").textContent = String(state.title || "Без названия");
   el("lyricsArtist").textContent = String(state.artist || state.album || "Неизвестный исполнитель");
-  if (lyricsOverlayOpen && !lyricsData && lyricsRequestedTrackKey !== nextKey) ensureLyrics();
+  if (el("stageLyricsStatus")) el("stageLyricsStatus").textContent = lyricsData ? "" : "Ищем текст песни…";
+  if (el("musicLyricsStatus")) el("musicLyricsStatus").textContent = lyricsData ? "" : "Ищем текст песни…";
+  if ((lyricsOverlayOpen || el("speakerStage")?.classList.contains("is-lyrics-open") || el("musicKaraokeLayout")?.classList.contains("is-lyrics-open")) && !lyricsData && lyricsRequestedTrackKey !== nextKey) ensureLyrics();
 }
 
 function ensureLyrics(force = false) {
@@ -889,6 +920,8 @@ function renderLyricsResult(raw) {
   if (!result.ok) {
     lyricsData = null;
     el("lyricsStatus").textContent = result.error || "Текст песни не найден.";
+    if (el("stageLyricsStatus")) el("stageLyricsStatus").textContent = result.error || "Текст песни не найден.";
+    if (el("musicLyricsStatus")) el("musicLyricsStatus").textContent = result.error || "Текст песни не найден.";
     el("lyricsRetry").hidden = false;
     el("lyricsSyncBadge").textContent = "NOT FOUND";
     el("lyricsFooterStatus").textContent = "Можно попробовать поискать ещё раз";
@@ -899,59 +932,83 @@ function renderLyricsResult(raw) {
   el("lyricsLines").replaceChildren();
   const lines = Array.isArray(result.lines) ? result.lines : [];
   if (!lines.length) {
-    el("lyricsStatus").textContent = result.instrumental ? "Инструментальная композиция" : "Для этой песни пока нет текста.";
+    const emptyMessage = result.instrumental ? "Инструментальная композиция" : "Для этой песни пока нет текста.";
+    el("lyricsStatus").textContent = emptyMessage;
+    if (el("stageLyricsStatus")) el("stageLyricsStatus").textContent = emptyMessage;
+    if (el("musicLyricsStatus")) el("musicLyricsStatus").textContent = emptyMessage;
     el("lyricsRetry").hidden = false;
     return;
   }
   el("lyricsStatus").textContent = "";
+  if (el("stageLyricsStatus")) el("stageLyricsStatus").textContent = "";
+  if (el("musicLyricsStatus")) el("musicLyricsStatus").textContent = "";
   el("lyricsRetry").hidden = true;
   el("lyricsSyncBadge").textContent = result.synced ? "SYNCED LYRICS" : "PLAIN LYRICS";
   el("lyricsFooterStatus").textContent = result.synced
     ? "Построчная синхронизация · " + String(result.provider || "LRCLIB")
     : "Обычный текст · точные тайминги недоступны";
+  lyricsLineNodes = renderLyricsList("lyricsLines", "karaoke-line");
+  lyricsInlineLineNodes.stage = renderLyricsList("stageLyricsLines", "karaoke-line inline-lyric-line");
+  lyricsInlineLineNodes.music = renderLyricsList("musicLyricsLines", "karaoke-line inline-lyric-line");
+  renderLyricsAtPosition(estimatedPlaybackPosition());
+}
+
+function renderLyricsList(containerId, className) {
+  const container = el(containerId);
+  if (!container) return [];
   const fragment = document.createDocumentFragment();
-  lines.forEach((line, index) => {
+  const nodes = [];
+  (lyricsData?.lines || []).forEach((line, index) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "karaoke-line";
+    button.className = className;
     button.dataset.lyricsIndex = String(index);
     button.textContent = String(line.text || "");
-    button.disabled = !result.synced || !currentState?.seekable;
-    if (result.synced) button.title = "Перейти к этой строке";
+    button.disabled = !lyricsData?.synced || !currentState?.seekable;
+    if (lyricsData?.synced) button.title = "Перейти к этой строке";
     button.addEventListener("click", () => {
       if (lyricsData?.synced && currentState?.seekable) sendSeek(Number(line.time) || 0);
     });
     fragment.append(button);
-    lyricsLineNodes.push(button);
+    nodes.push(button);
   });
-  el("lyricsLines").append(fragment);
-  renderLyricsAtPosition(estimatedPlaybackPosition());
+  container.replaceChildren(fragment);
+  return nodes;
+}
+
+function centerLyricsLine(containerId, node) {
+  const container = el(containerId);
+  if (!container || !node || !container.offsetHeight) return;
+  const target = Math.max(0, node.offsetTop - (container.clientHeight - node.offsetHeight) / 2);
+  const behavior = appPreferences.animations === false ? "auto" : "smooth";
+  container.scrollTo({ top: target, behavior });
 }
 
 function renderLyricsAtPosition(position) {
-  if (!lyricsData?.synced || !lyricsLineNodes.length || !Number.isFinite(position)) return;
+  if (!lyricsData?.synced || !Number.isFinite(position)) return;
   const lines = lyricsData.lines || [];
   let low = 0, high = lines.length - 1, active = -1;
   while (low <= high) {
     const mid = (low + high) >> 1;
-    if (Number(lines[mid].time) <= position + 0.08) { active = mid; low = mid + 1; }
+    if (Number(lines[mid].time) <= position + 0.045) { active = mid; low = mid + 1; }
     else high = mid - 1;
   }
   if (active === lyricsActiveLine) return;
   lyricsActiveLine = active;
-  lyricsLineNodes.forEach((node, index) => {
-    node.classList.toggle("is-active", index === active);
-    node.classList.toggle("is-previous", index < active);
-    node.classList.toggle("is-next", index > active && index <= active + 2);
-    node.classList.toggle("is-distant", index > active + 2);
-  });
-  const activeNode = lyricsLineNodes[active];
-  if (activeNode && lyricsOverlayOpen) {
-    activeNode.scrollIntoView({
-      block: "center",
-      behavior: appPreferences.animations === false ? "auto" : "smooth"
+  const allViews = [
+    { id: "lyricsLines", nodes: lyricsLineNodes, open: lyricsOverlayOpen },
+    { id: "stageLyricsLines", nodes: lyricsInlineLineNodes.stage, open: el("speakerStage")?.classList.contains("is-lyrics-open") },
+    { id: "musicLyricsLines", nodes: lyricsInlineLineNodes.music, open: el("musicKaraokeLayout")?.classList.contains("is-lyrics-open") },
+  ];
+  allViews.forEach(view => {
+    view.nodes.forEach((node, index) => {
+      node.classList.toggle("is-active", index === active);
+      node.classList.toggle("is-previous", index < active);
+      node.classList.toggle("is-next", index > active && index <= active + 2);
+      node.classList.toggle("is-distant", index > active + 2);
     });
-  }
+    if (view.open && active >= 0) centerLyricsLine(view.id, view.nodes[active]);
+  });
 }
 
 function libraryItemCover(item) { return String(item.cover || "").replace(/^http:\/\//i, "https://"); }
@@ -1251,6 +1308,7 @@ function updateProgress(position, duration, seekable) {
     }
   }
   updateSeekJumps(available);
+  if (lyricsData?.synced) renderLyricsAtPosition(estimatedPlaybackPosition());
   el("musicSeekHint").textContent = "Потяни ползунок, чтобы перемотать трек.";
   el("musicSeekHint").hidden = !available;
 }
@@ -2271,7 +2329,7 @@ function estimatedPlaybackPosition() {
   if (!currentState) return 0;
   const base = Math.max(0, Number(currentState.position) || 0);
   const elapsed = currentState.playing === true ? Math.max(0, (performance.now() - stateReceivedAt) / 1000) : 0;
-  return Math.floor(base + elapsed);
+  return base + elapsed;
 }
 function renderPcPlayback(raw) {
   let result; try { result = JSON.parse(raw); } catch { return; }
