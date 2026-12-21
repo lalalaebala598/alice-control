@@ -106,6 +106,7 @@ class Backend(QObject):
         self._auth_busy = False
         self._auth_validation_generation = 0
         self._library_busy = False
+        self._library_refresh_pending = False
         self._command_locks: dict[str, threading.Lock] = {}
         self._state_busy: set[str] = set()
         self._volume_locks: dict[str, threading.Lock] = {}
@@ -504,20 +505,39 @@ class Backend(QObject):
             self.authStatus.emit("Аккаунт Яндекса подключён.")
 
     @Slot()
-    def loadMusicLibrary(self):
+    @Slot(bool)
+    def loadMusicLibrary(self, force_refresh=False):
         with self._lock:
             if self._library_busy:
+                if force_refresh:
+                    self._library_refresh_pending = True
                 return
             token = self.x_token
             if not token:
                 self.musicLibraryUpdated.emit(json.dumps({"ok": False, "error": "Подключи аккаунт Яндекса в настройках."}, ensure_ascii=False))
                 return
             self._library_busy = True
-        threading.Thread(target=self._music_library_worker, args=(token,), daemon=True).start()
+        threading.Thread(target=self._music_library_worker, args=(token, bool(force_refresh)), daemon=True).start()
 
-    def _music_library_worker(self, token: str):
+    def _music_library_worker(self, token: str, force_refresh=False):
         try:
-            result = load_library(token)
+            result = load_library(token, force_refresh=force_refresh)
+            # A cached snapshot is displayed immediately, then refreshed in the background.
+            if result.get("cached") and not force_refresh:
+                with self._lock:
+                    session_matches = token == self.x_token
+                if not session_matches:
+                    result = {"ok": False, "error": "Аккаунт изменился во время синхронизации. Обнови библиотеку."}
+                else:
+                    self.musicLibraryUpdated.emit(json.dumps(result, ensure_ascii=False))
+                    try:
+                        result = load_library(token, force_refresh=True)
+                    except MusicAuthError:
+                        result = {**result, "refreshError": "Сессия Яндекса истекла. Подключи аккаунт заново."}
+                    except MusicLibraryError:
+                        result = {**result, "refreshError": "Не удалось обновить библиотеку. Показаны сохранённые данные."}
+                    except Exception:
+                        result = {**result, "refreshError": "Не удалось обновить библиотеку. Показаны сохранённые данные."}
             # Never display a result from a session that was replaced while loading.
             with self._lock:
                 if token != self.x_token:
@@ -533,7 +553,11 @@ class Backend(QObject):
         finally:
             with self._lock:
                 self._library_busy = False
+                refresh_pending = self._library_refresh_pending
+                self._library_refresh_pending = False
         self.musicLibraryUpdated.emit(json.dumps(result, ensure_ascii=False))
+        if refresh_pending:
+            self.loadMusicLibrary(True)
 
     @Slot(str, str, str, str, str)
     def playLibraryItem(self, device_key, kind, item_id, title, artist):

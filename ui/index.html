@@ -44,7 +44,7 @@
     <aside class="sidebar">
       <a class="brand" href="#overview" aria-label="Alice Control — обзор">
         <span class="brand-mark"><img src="../assets/alice-control-icon.png" alt=""></span>
-        <span class="brand-name">ALICE<br><b>CONTROL</b></span><span class="version-pill">2.0.1</span>
+        <span class="brand-name">ALICE<br><b>CONTROL</b></span><span class="version-pill">2.0.2</span>
       </a>
       <div class="rail-label">ПРОСТРАНСТВО</div>
       <nav class="main-nav" aria-label="Основная навигация">
@@ -58,7 +58,7 @@
         <div class="rail-label">ПРИЛОЖЕНИЕ</div>
         <button class="nav-item" data-page="liked"><svg><use href="#i-heart"/></svg><span>Мне нравится</span></button>
         <button class="nav-item" data-page="settings"><svg><use href="#i-settings"/></svg><span>Настройки</span></button>
-        <p>Локальное управление колонками в домашней сети.</p><div class="app-version" id="appVersionLabel">2.0.1</div>
+        <p>Локальное управление колонками в домашней сети.</p><div class="app-version" id="appVersionLabel">2.0.2</div>
       </div>
     </aside>
 
@@ -145,6 +145,7 @@
               <button class="button primary play-button" id="playPause"><svg><use href="#i-play"/></svg><span>Включить музыку</span></button>
               <button class="icon-button transport" data-playback="next" aria-label="Следующий трек"><svg><use href="#i-next"/></svg></button>
             </div>
+            <div class="my-wave-row"><button class="my-wave-button" type="button" data-my-wave><svg><use href="#i-sparkles"/></svg><span>Моя волна</span></button></div>
 
             <div class="desktop-output-card" id="desktopOutputCard">
               <div class="desktop-output-copy"><span class="eyebrow">ЗВУК НА КОМПЬЮТЕРЕ</span><strong class="desktop-output-title" id="desktopOutputTitle">Слушать в наушниках</strong><small class="desktop-output-hint" id="desktopOutputHint">Перенести текущий трек со станции на выбранное аудиоустройство.</small></div>
@@ -209,6 +210,7 @@
             <button class="button quiet seek-jump" type="button" data-seek-offset="30" aria-label="Вперёд на 30 секунд" disabled>+30</button>
             <button class="button quiet" id="musicRefresh"><svg><use href="#i-refresh"/></svg><span>Обновить</span></button>
           </div>
+          <div class="my-wave-row"><button class="my-wave-button" type="button" data-my-wave><svg><use href="#i-sparkles"/></svg><span>Моя волна</span></button></div>
           <div class="music-volume-block">
             <div class="volume-heading"><div><svg><use href="#i-volume"/></svg><b>Громкость станции</b></div><strong id="musicVolumeValue">—</strong></div>
             <div class="equalizer-volume" data-equalizer-for="musicVolume">
@@ -230,7 +232,7 @@
             <section class="liked-section"><div class="liked-section-heading"><div><div class="eyebrow">СОХРАНЁННАЯ МУЗЫКА</div><h3>Любимые треки</h3></div><label class="library-search liked-search"><svg><use href="#i-search"/></svg><input id="likedSearch" type="search" placeholder="Найти трек или исполнителя…" autocomplete="off"></label></div><div class="library-grid liked-track-grid" id="likedTracksGrid"><div class="empty-state">Загружаем любимые треки…</div></div></section>
           </div>
           <div class="liked-artist-detail" id="likedArtistDetail" hidden><button class="button quiet liked-back-button" id="likedArtistBack" type="button">← Назад к коллекции</button>
-            <div class="artist-hero"><div class="artist-hero-cover" id="likedArtistCover"><span>♪</span></div><div><div class="eyebrow">ИСПОЛНИТЕЛЬ ИЗ ТВОЕЙ КОЛЛЕКЦИИ</div><h2 id="likedArtistName">Исполнитель</h2><p id="likedArtistMeta">Треки, которые ты добавил в «Мне нравится».</p><button class="button primary" id="likedArtistPlay" type="button"><svg><use href="#i-play"/></svg><span>Включить треки</span></button></div></div>
+            <div class="artist-hero"><div class="artist-hero-cover" id="likedArtistCover"><span>♪</span></div><div><div class="eyebrow">ИСПОЛНИТЕЛЬ ИЗ ТВОЕЙ КОЛЛЕКЦИИ</div><h2 id="likedArtistName">Исполнитель</h2><p id="likedArtistMeta">Треки, которые ты добавил в «Мне нравится».</p><button class="button primary" id="likedArtistPlay" type="button"><svg><use href="#i-play"/></svg><span>Включить исполнителя</span></button></div></div>
             <div class="liked-section"><div class="liked-section-heading"><div><div class="eyebrow">ИЗ ТВОИХ ЛАЙКОВ</div><h3>Треки исполнителя</h3></div></div><div class="library-grid liked-track-grid" id="likedArtistTracks"></div></div>
           </div>
         </section>

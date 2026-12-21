@@ -14,9 +14,14 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from typing import Any
 
+from .storage import app_data_dir
+
 logger = logging.getLogger(__name__)
+
+_LIBRARY_CACHE_DIR = app_data_dir() / "cache" / "music-library"
 _OAUTH_CACHE: dict[str, tuple[str, float]] = {}
 _OAUTH_CACHE_LOCK = threading.Lock()
 
@@ -210,8 +215,68 @@ def validate_x_token(x_token: str) -> bool:
     return True
 
 
-def load_library(x_token: str) -> dict[str, Any]:
-    """Load liked tracks and artist data; skip the unreliable albums endpoint."""
+def _library_cache_path(x_token: str) -> Path:
+    key = hashlib.sha256(x_token.encode("utf-8")).hexdigest()
+    return _LIBRARY_CACHE_DIR / f"{key}.json"
+
+
+def _read_library_cache(x_token: str) -> dict[str, Any] | None:
+    try:
+        value = json.loads(_library_cache_path(x_token).read_text(encoding="utf-8"))
+        if isinstance(value, dict) and value.get("ok") is True:
+            value["cached"] = True
+            return value
+    except (OSError, ValueError, TypeError):
+        return None
+    return None
+
+
+def _write_library_cache(x_token: str, result: dict[str, Any]) -> None:
+    try:
+        path = _library_cache_path(x_token)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {**result, "cached": False, "syncedAt": int(time.time())}
+        temporary = path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        temporary.replace(path)
+    except OSError:
+        logger.debug("Не удалось сохранить кэш музыкальной библиотеки", exc_info=True)
+
+
+def _invalidate_library_cache(x_token: str) -> None:
+    try:
+        _library_cache_path(x_token).unlink(missing_ok=True)
+    except OSError:
+        logger.debug("Не удалось сбросить кэш музыкальной библиотеки", exc_info=True)
+
+
+def _fill_artist_covers(client: Any, artists: list[dict[str, Any]]) -> None:
+    missing = [item["id"] for item in artists if item.get("id") and not item.get("cover")]
+    fetch_artists = getattr(client, "artists", None)
+    if not missing or not callable(fetch_artists):
+        return
+    by_id = {item["id"]: item for item in artists}
+    # Artist details are fetched in batches, never one request per liked track.
+    for offset in range(0, len(missing), 100):
+        batch = missing[offset:offset + 100]
+        batch_ids = [int(value) if str(value).isdigit() else value for value in batch]
+        try:
+            details = fetch_artists(batch_ids) or []
+            for detail in details:
+                artist_id = str(_value(detail, "id", default="") or "")
+                cover = _cover_uri(detail)
+                if artist_id in by_id and cover:
+                    by_id[artist_id]["cover"] = cover
+        except Exception as error:
+            logger.debug("Artist cover batch failed: %s", type(error).__name__)
+
+
+def load_library(x_token: str, force_refresh: bool = False) -> dict[str, Any]:
+    """Return a local snapshot instantly; refresh from Yandex only on first load or explicit sync."""
+    if not force_refresh:
+        cached = _read_library_cache(x_token)
+        if cached:
+            return cached
     client = _client(x_token)
     try:
         liked = _track_list(client.users_likes_tracks())
@@ -230,12 +295,16 @@ def load_library(x_token: str) -> dict[str, Any]:
                 if not current.get("cover") and item.get("cover"):
                     current["cover"] = item["cover"]
         artists = sorted(artist_map.values(), key=lambda item: item["name"].casefold())
-        return {
+        _fill_artist_covers(client, artists)
+        result = {
             "ok": True,
             "user": str(_value(_value(client.me, "account", default=None), "display_name", "first_name", default="Яндекс Музыка") or "Яндекс Музыка"),
             "likedTracks": liked_tracks, "dislikedTracks": disliked_tracks, "artists": artists,
             "counts": {"likedTracks": len(liked_tracks), "dislikedTracks": len(disliked_tracks), "artists": len(artists)},
+            "cached": False, "syncedAt": int(time.time()),
         }
+        _write_library_cache(x_token, result)
+        return result
     except MusicLibraryError:
         raise
     except Exception as error:
@@ -340,6 +409,7 @@ def set_track_feedback(x_token: str, track_id: str, title: str, artist: str, fee
                 success = client.users_dislikes_tracks_remove(resolved_id)
         if success is not True:
             raise MusicLibraryError("Яндекс Музыка не подтвердила изменение. Библиотека не обновлена.")
+        _invalidate_library_cache(x_token)
         return {"ok": True, "trackId": resolved_id, "feedback": feedback if enabled else "none"}
     except MusicLibraryError:
         raise

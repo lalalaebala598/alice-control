@@ -1,5 +1,7 @@
 import unittest
 import urllib.error
+import tempfile
+from pathlib import Path
 from unittest.mock import patch
 
 from alice_control import music_library
@@ -156,3 +158,38 @@ class MusicLibraryFastSyncTests(unittest.TestCase):
         self.assertEqual(result["artists"][0]["trackCount"], 2)
         self.assertEqual(result["artists"][0]["cover"], "https://artist/cover")
         self.assertNotIn("albums", result)
+
+
+class MusicLibraryCacheTests(unittest.TestCase):
+    def test_second_load_returns_local_cache_without_network_or_client_init(self):
+        class LibraryClient(FakeClient):
+            me = {"account": {"display_name": "Cached User"}}
+            def users_likes_tracks(self):
+                return [{"id": 31, "title": "Cached Track", "artists": [{"id": 8, "name": "Cached Artist"}]}]
+            def users_dislikes_tracks(self):
+                return []
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(music_library, "_LIBRARY_CACHE_DIR", Path(directory)):
+                with patch.object(music_library, "_client", return_value=LibraryClient()):
+                    first = music_library.load_library("cache-token")
+                self.assertFalse(first.get("cached", False))
+                with patch.object(music_library, "_client", side_effect=AssertionError("cache should avoid network")):
+                    second = music_library.load_library("cache-token")
+                self.assertTrue(second["cached"])
+                self.assertEqual(second["likedTracks"][0]["title"], "Cached Track")
+
+    def test_force_refresh_bypasses_local_cache(self):
+        class LibraryClient(FakeClient):
+            me = {"account": {"display_name": "Fresh User"}}
+            def users_likes_tracks(self):
+                return [{"id": 32, "title": "Fresh Track", "artists": []}]
+            def users_dislikes_tracks(self):
+                return []
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(music_library, "_LIBRARY_CACHE_DIR", Path(directory)):
+                with patch.object(music_library, "_client", return_value=LibraryClient()):
+                    music_library.load_library("cache-token")
+                with patch.object(music_library, "_client", return_value=LibraryClient()) as client:
+                    refreshed = music_library.load_library("cache-token", force_refresh=True)
+                client.assert_called_once()
+                self.assertFalse(refreshed.get("cached", False))
