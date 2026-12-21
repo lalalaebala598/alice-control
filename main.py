@@ -107,6 +107,7 @@ class Backend(QObject):
         self._auth_validation_generation = 0
         self._library_busy = False
         self._library_refresh_pending = False
+        self._feedback_lock = threading.Lock()
         self._command_locks: dict[str, threading.Lock] = {}
         self._state_busy: set[str] = set()
         self._volume_locks: dict[str, threading.Lock] = {}
@@ -639,18 +640,30 @@ class Backend(QObject):
 
     @Slot(str, str, str, str, bool)
     def setTrackFeedback(self, track_id, title, artist, feedback, enabled):
-        if not self.x_token:
+        with self._lock:
+            token = self.x_token
+        if not token:
             self.musicActionFinished.emit(json.dumps({"ok": False, "error": "Подключи аккаунт Яндекса."}, ensure_ascii=False))
             return
         threading.Thread(
             target=self._track_feedback_worker,
-            args=(str(track_id or ""), str(title or ""), str(artist or ""), str(feedback or ""), bool(enabled)),
+            args=(token, str(track_id or ""), str(title or ""), str(artist or ""), str(feedback or ""), bool(enabled)),
             daemon=True,
         ).start()
 
-    def _track_feedback_worker(self, track_id, title, artist, feedback, enabled):
+    def _track_feedback_worker(self, token, track_id, title, artist, feedback, enabled):
         try:
-            result = set_track_feedback(self.x_token, track_id, title, artist, feedback, enabled)
+            # All library mutations share one lock. Rapid clicks are queued by the
+            # frontend and this lock also protects against accidental parallel callers.
+            with self._feedback_lock:
+                with self._lock:
+                    session_matches = token == self.x_token
+                if not session_matches:
+                    raise MusicLibraryError("Аккаунт Яндекса изменился. Повтори действие.")
+                result = set_track_feedback(token, track_id, title, artist, feedback, enabled)
+                with self._lock:
+                    if token != self.x_token:
+                        raise MusicLibraryError("Аккаунт Яндекса изменился во время запроса. Обнови библиотеку.")
             result["title"] = title
             result["artist"] = artist
         except MusicLibraryError as error:
