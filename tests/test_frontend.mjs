@@ -499,5 +499,6 @@ test("2.0.2 library startup uses cached snapshots and explicit refresh bypasses 
   assert.match(app, /backend\.loadMusicLibrary\(false\)/);
   assert.match(app, /backend\.loadMusicLibrary\(true\)/);
   assert.match(app, /musicLibrary\.cached/);
+  const backend = fs.readFileSync(path.join(root, "main.py"), "utf8");
   assert.match(backend, /load_library\(token, force_refresh=force_refresh\)/);
 });
