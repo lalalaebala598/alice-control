@@ -93,6 +93,7 @@
             <div class="device-heading">
               <div><div class="eyebrow">АКТИВНОЕ УСТРОЙСТВО</div><h2 id="overviewDeviceTitle">Выбери станцию</h2></div>
               <div class="device-heading-actions">
+                <button class="button quiet lyrics-launch-button overview-lyrics-button" id="stageLyricsButton" type="button" aria-pressed="false"><svg><use href="#i-lyrics"/></svg><span>Текст песни</span></button>
                 <button class="button quiet stage-visibility-toggle" id="stageVisibilityToggle" type="button" aria-pressed="true" aria-label="Скрыть 3D-модель колонки"><svg><use href="#i-eye-off"/></svg><span>Скрыть 3D</span></button>
                 <span class="connection-badge unknown" id="connectionBadge"><span></span><b>Не выбрана</b></span>
               </div>
@@ -105,7 +106,7 @@
               <canvas id="stageFxCanvas" class="stage-fx-canvas" aria-hidden="true"></canvas>
               <canvas id="speakerCanvas" aria-label="Интерактивная трёхмерная модель выбранной Яндекс Станции"></canvas>
               <div class="model-loading" id="modelLoading">Загружаем модель станции…</div>
-              <div class="stage-caption"><span class="model-dot"></span><span id="speakerName">Выбери станцию</span><button class="stage-lyrics-toggle" id="stageLyricsButton" type="button" aria-pressed="false"><svg><use href="#i-lyrics"/></svg><span>Текст</span></button></div>
+              <div class="stage-caption"><span class="model-dot"></span><span id="speakerName">Выбери станцию</span></div>
               <div class="drag-hint">Потяни, чтобы повернуть · колесо — масштаб</div>
               <section class="stage-lyrics-panel" id="stageLyricsPanel" aria-label="Текст текущей песни" aria-hidden="true">
                 <header class="inline-lyrics-heading"><div><span class="eyebrow">KARAOKE MODE</span><strong>Текст песни</strong><small id="stageLyricsStatus">Текст появится, когда начнёт играть песня.</small></div><button class="inline-lyrics-expand" id="stageLyricsExpand" type="button" aria-label="Открыть караоке на весь экран"><svg><use href="#i-expand"/></svg></button></header>
@@ -335,6 +336,10 @@
               <button class="karaoke-transport" type="button" data-playback="next" aria-label="Следующий трек"><svg><use href="#i-next"/></svg></button>
             </div>
             <div class="karaoke-footer-note"><span class="karaoke-live-dot"></span><span id="lyricsFooterStatus">Текст синхронизирован с воспроизведением</span><button type="button" id="lyricsRetry" class="karaoke-retry" hidden>Повторить поиск</button></div>
+            <div class="karaoke-volume">
+              <div class="karaoke-volume-heading"><span><svg><use href="#i-volume"/></svg>Громкость станции</span><strong id="lyricsVolumeValue">—</strong></div>
+              <input id="lyricsVolume" class="range volume-range karaoke-volume-range" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled>
+            </div>
           </footer>
         </section>
       </div>
