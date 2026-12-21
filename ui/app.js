@@ -580,6 +580,7 @@ function renderDevicesStateForSelected() {
 
 function clearPlayerState() {
   currentState = null;
+  if (expandedPlayerOpen) closeExpandedPlayer();
   coverTrackKey = "";
   el("trackTitle").textContent = "Сейчас ничего не играет";
   el("trackArtist").textContent = "Исполнитель не определён";
@@ -593,6 +594,11 @@ function clearPlayerState() {
   el("durationText").textContent = "—:—";
   el("musicPosition").textContent = "—:—";
   el("musicDuration").textContent = "—:—";
+  el("expandedPosition").textContent = "—:—";
+  el("expandedDuration").textContent = "—:—";
+  el("expandedProgressFill").style.width = "0%";
+  el("expandedSeek").hidden = true;
+  el("expandedSeek").value = "0";
   el("progressFill").style.width = "0%";
   el("musicProgressFill").style.width = "0%";
   el("overviewSeek").hidden = true;
@@ -626,6 +632,7 @@ function clearPlayerState() {
   el("volumeValue").textContent = "—";
   el("volume").value = "0";
   if (el("musicVolume")) { el("musicVolume").value = "0"; el("musicVolumeValue").textContent = "—"; }
+  if (el("expandedVolume")) { el("expandedVolume").value = "0"; el("expandedVolumeValue").textContent = "—"; }
   el("volumeHint").textContent = "Текущее значение появится после ответа станции.";
   showCover(null);
   pendingCoverUrl = "";
@@ -758,6 +765,7 @@ function renderStateObject(state) {
       el("volumeValue").textContent = `${state.volume}%`;
       el("volume").value = String(Math.round(state.volume / 5) * 5);
       if (el("musicVolume")) { el("musicVolume").value = String(Math.round(state.volume / 5) * 5); el("musicVolumeValue").textContent = `${state.volume}%`; }
+      if (el("expandedVolume")) { el("expandedVolume").value = String(Math.round(state.volume / 5) * 5); el("expandedVolumeValue").textContent = `${state.volume}%`; }
       el("volumeHint").textContent = "Синхронизировано с фактическим значением станции.";
     }
   } else if (!volumePending && actualVolume === null) {
@@ -1503,18 +1511,14 @@ function previewSeek(range) {
   seekDragging = true;
   const position = Math.max(0, Math.min(stateDuration, Number(range.value)));
   const ratio = position / stateDuration * 100;
-  if (range.id === "overviewSeek") {
-    el("positionText").textContent = formatTime(position);
-    el("progressFill").style.width = `${ratio}%`;
-    el("musicSeek").value = String(Math.floor(position));
-    el("musicPosition").textContent = formatTime(position);
-    el("musicProgressFill").style.width = `${ratio}%`;
-  } else {
-    el("musicPosition").textContent = formatTime(position);
-    el("musicProgressFill").style.width = `${ratio}%`;
-    el("overviewSeek").value = String(Math.floor(position));
-    el("positionText").textContent = formatTime(position);
-    el("progressFill").style.width = `${ratio}%`;
+  for (const [rangeId, fillId, positionId] of [
+    ["overviewSeek", "progressFill", "positionText"],
+    ["musicSeek", "musicProgressFill", "musicPosition"],
+    ["expandedSeek", "expandedProgressFill", "expandedPosition"],
+  ]) {
+    if (rangeId !== range.id) el(rangeId).value = String(Math.floor(position));
+    el(positionId).textContent = formatTime(position);
+    el(fillId).style.width = `${ratio}%`;
   }
   if (seekTimer !== null) window.clearTimeout(seekTimer);
   seekTimer = window.setTimeout(() => { seekTimer = null; sendSeek(position); }, 650);
@@ -1755,12 +1759,13 @@ function renderVolumeResult(raw) {
       el("miniVolume").style.setProperty("--volume-progress", el("volume").value + "%");
     }
     el("musicVolumeValue").textContent = `${result.actual}%`;
+    el("expandedVolumeValue").textContent = `${result.actual}%`;
     el("volumeHint").textContent = result.confirmed
       ? `Станция подтвердила громкость ${result.actual}%.`
       : `Станция сообщила ${result.actual}%; запрос на ${result.requested}% не подтверждён.`;
   } else {
     el("volumeValue").textContent = actualVolume === null ? "—" : `${actualVolume}%`;
-    if (actualVolume !== null && volumeTimer === null && !volumeDragging) { el("volume").value = String(Math.round(actualVolume / 5) * 5); el("musicVolume").value = el("volume").value; el("miniVolume").value = el("volume").value; if (el("expandedVolume")) el("expandedVolume").value = el("volume").value; el("musicVolumeValue").textContent = `${actualVolume}%`; }
+    if (actualVolume !== null && volumeTimer === null && !volumeDragging) { el("volume").value = String(Math.round(actualVolume / 5) * 5); el("musicVolume").value = el("volume").value; el("miniVolume").value = el("volume").value; if (el("expandedVolume")) el("expandedVolume").value = el("volume").value; el("musicVolumeValue").textContent = `${actualVolume}%`; el("expandedVolumeValue").textContent = `${actualVolume}%`; }
     el("volumeHint").textContent = "Станция не подтвердила изменение. Показано последнее известное значение.";
   }
   updateVolumeControls();
