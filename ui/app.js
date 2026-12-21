@@ -949,7 +949,7 @@ function playHeartBurst(button) {
 }
 
 function feedbackTrackMatches(item, track) {
-  const normalize = (value) => String(value || "").trim().toLocaleLowerCase().replace(/\\s+/g, " ");
+  const normalize = (value) => String(value || "").trim().toLocaleLowerCase().replace(/\s+/g, " ");
   const itemId = normalize(item?.id).split(":")[0], trackId = normalize(track?.id).split(":")[0];
   if (itemId && trackId && itemId === trackId) return true;
   return !!(normalize(item?.title) && normalize(item?.title) === normalize(track?.title)
