@@ -35,7 +35,7 @@ from alice_control.artwork import ArtworkEngine
 from alice_control.devices import guess_station_model
 from alice_control.glagol import GlagolClient
 from alice_control.music_library import MusicAuthError, MusicLibraryError, load_library, prepare_library_playback, set_track_feedback
-from alice_control.lyrics import LyricsError, fetch_lyrics
+from alice_control.lyrics import LyricsError, fetch_lyrics, fetch_yandex_lyrics
 from alice_control.desktop_audio import resolve_track_stream
 from alice_control.storage import COVER_DIR, load_preferences, load_profiles, save_preferences, save_profiles
 from alice_control.state import is_allowed_cover_host
@@ -564,28 +564,33 @@ class Backend(QObject):
         if refresh_pending:
             self.loadMusicLibrary(True)
 
-    @Slot(str, str, str, str, str)
-    def loadLyrics(self, request_id, title, artist, album, duration):
+    @Slot(str, str, str, str, str, str)
+    def loadLyrics(self, request_id, track_id, title, artist, album, duration):
         request_id = str(request_id or "")[:120]
+        track_id = str(track_id or "").strip()
         title, artist, album = str(title or "").strip(), str(artist or "").strip(), str(album or "").strip()
         if not request_id:
             return
         if not title or not artist:
             self.lyricsResult.emit(json.dumps({"requestId": request_id, "ok": False, "error": "Не удалось определить песню."}, ensure_ascii=False))
             return
+        with self._lock:
+            token = self.x_token
         with self._lyrics_lock:
             if request_id in self._lyrics_busy:
                 return
             self._lyrics_busy.add(request_id)
         threading.Thread(
             target=self._lyrics_worker,
-            args=(request_id, title, artist, album, str(duration or "")),
+            args=(request_id, token or "", track_id, title, artist, album, str(duration or "")),
             daemon=True,
         ).start()
 
-    def _lyrics_worker(self, request_id, title, artist, album, duration):
+    def _lyrics_worker(self, request_id, token, track_id, title, artist, album, duration):
         try:
-            result = fetch_lyrics(title, artist, album, duration)
+            result = fetch_yandex_lyrics(token, track_id, title, artist, album, duration)
+            if not result or not result.get("ok"):
+                result = fetch_lyrics(title, artist, album, duration)
         except LyricsError as error:
             result = {"ok": False, "error": str(error)}
         except Exception as error:
