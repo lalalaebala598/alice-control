@@ -63,7 +63,7 @@ namespace AliceControlSetup
                 ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Alice Control")
                 : Path.GetFullPath(requestedPath);
 
-            Text = "Alice Control — установка";
+            Text = updateMode ? "Alice Control — обновление" : "Alice Control — установка";
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.None;
             AutoScaleMode = AutoScaleMode.Dpi;
@@ -133,24 +133,24 @@ namespace AliceControlSetup
             close.Click += delegate { if (!installing) Close(); };
             header.Controls.Add(close);
 
-            Label eyebrow = MakeLabel("УСТАНОВКА ПРИЛОЖЕНИЯ", 32, 104, 300, 17, 8F, Color.FromArgb(163, 139, 184), true);
+            Label eyebrow = MakeLabel((updateMode ? "ОБНОВЛЕНИЕ ПРИЛОЖЕНИЯ" : "УСТАНОВКА ПРИЛОЖЕНИЯ"), 32, 104, 300, 17, 8F, Color.FromArgb(163, 139, 184), true);
             Controls.Add(eyebrow);
-            Label title = MakeLabel(updateMode ? "Alice Control обновится" : "Знакомься с Alice Control", 30, 130, 650, 40, 22F, TextColor, true);
+            Label title = MakeLabel(updateMode ? "Обновляем Alice Control" : "Знакомься с Alice Control", 30, 130, 650, 40, 22F, TextColor, true);
             Controls.Add(title);
-            Label description = MakeLabel("Управляй Яндекс Станцией: музыка, громкость и быстрые команды — в одном спокойном интерфейсе.", 32, 178, 650, 42, 9.5F, Muted, false);
+            Label description = MakeLabel((updateMode ? "Установим новую версию поверх текущей. Настройки и данные приложения останутся на месте." : "Музыка, громкость и управление Яндекс Станцией — в одном стильном интерфейсе."), 32, 178, 650, 42, 9.5F, Muted, false);
             description.MaximumSize = new Size(650, 48);
             Controls.Add(description);
 
-            Panel releaseCard = new Panel();
+            AccentPanel releaseCard = new AccentPanel();
             releaseCard.SetBounds(30, 244, 660, 72);
             releaseCard.BackColor = Surface;
             Controls.Add(releaseCard);
-            Label releaseTitle = MakeLabel("Alice Control · 2.0.13", 18, 15, 300, 20, 10F, TextColor, true);
+            Label releaseTitle = MakeLabel((updateMode ? "НОВАЯ ВЕРСИЯ  ·  2.0.13" : "ALICE CONTROL  ·  2.0.13"), 20, 14, 340, 20, 9F, TextColor, true);
             releaseCard.Controls.Add(releaseTitle);
-            Label releaseDescription = MakeLabel("Подключение, оформление и управление станцией на твоём компьютере.", 18, 40, 610, 18, 8.5F, Muted, false);
+            Label releaseDescription = MakeLabel((updateMode ? "Обновление компонентов приложения" : "Быстрая установка · Без лишних окон · Тёмная тема"), 18, 40, 610, 18, 8.5F, Muted, false);
             releaseCard.Controls.Add(releaseDescription);
 
-            Label destinationTitle = MakeLabel("ПАПКА УСТАНОВКИ", 32, 334, 220, 14, 7.5F, Color.FromArgb(152, 136, 168), true);
+            Label destinationTitle = MakeLabel((updateMode ? "ТЕКУЩАЯ ПАПКА ПРИЛОЖЕНИЯ" : "ПАПКА УСТАНОВКИ"), 32, 334, 320, 14, 7.5F, Color.FromArgb(152, 136, 168), true);
             Controls.Add(destinationTitle);
             installPathLabel = MakeLabel(installDirectory, 32, 356, 520, 24, 9F, Color.FromArgb(220, 207, 231), false);
             installPathLabel.AutoEllipsis = true;
@@ -170,7 +170,7 @@ namespace AliceControlSetup
             desktopShortcut.Checked = updateMode && File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Alice Control.lnk"));
             Controls.Add(desktopShortcut);
 
-            status = MakeLabel("Готово к установке", 32, 444, 350, 18, 8.5F, Muted, false);
+            status = MakeLabel((updateMode ? "Всё готово к обновлению" : "Всё готово к установке"), 32, 444, 350, 18, 8.5F, Muted, false);
             Controls.Add(status);
             progressLabel = MakeLabel("", 450, 444, 240, 18, 8F, Muted, false);
             progressLabel.TextAlign = ContentAlignment.MiddleRight;
