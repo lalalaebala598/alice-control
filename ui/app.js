@@ -72,6 +72,10 @@ let appPreferences = { animations: true, graphics: "balanced", notifications: tr
 let musicLibrary = null;
 let activeLibraryTab = "likedTracks";
 let feedbackBusy = false;
+let feedbackQueue = [];
+let feedbackInFlight = false;
+let feedbackHadError = false;
+let expandedPlayerOpen = false;
 let hasDeviceSnapshot = false;
 let previousOnlineState = new Map();
 let pcPlaybackMode = false;
@@ -240,6 +244,29 @@ function updateMiniPlayerVisibility(page) {
   document.body.classList.toggle("mini-player-open", shouldShow);
 }
 el("miniPlayPause")?.addEventListener("click", () => performPlayback("toggle"));
+function openExpandedPlayer() {
+  const overlay = el("expandedPlayer");
+  if (!overlay || !stateHasTrack(currentState)) return;
+  expandedPlayerOpen = true;
+  overlay.hidden = false;
+  overlay.setAttribute("aria-hidden", "false");
+  document.body.classList.add("player-expanded");
+  el("expandedClose").focus();
+}
+function closeExpandedPlayer() {
+  const overlay = el("expandedPlayer");
+  if (!overlay || overlay.hidden) return;
+  expandedPlayerOpen = false;
+  overlay.hidden = true;
+  overlay.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("player-expanded");
+  el("miniPlayerCoverButton")?.focus();
+}
+el("miniPlayerCoverButton")?.addEventListener("click", openExpandedPlayer);
+el("expandedClose")?.addEventListener("click", closeExpandedPlayer);
+el("expandedPlayer")?.addEventListener("click", event => { if (event.target === el("expandedPlayer") || event.target.matches("[data-expanded-close]")) closeExpandedPlayer(); });
+document.addEventListener("keydown", event => { if (event.key === "Escape" && expandedPlayerOpen) closeExpandedPlayer(); });
+
 
 function go(page) {
   if (!pageNames[page]) return;
@@ -516,7 +543,7 @@ function updateStationSelection() {
   badge.querySelector("b").textContent = device ? (isOnline ? "В сети" : "Не в сети") : "Не выбрана";
   el("musicStation").textContent = device ? `${name} · ${device.ip}` : "Станция не выбрана";
   el("volume").disabled = !device;
-  document.querySelectorAll("[data-playback], #playPause, [data-music-toggle], #overviewSeek, #musicSeek").forEach((button) => { button.disabled = !device || !isOnline || !authConnected; });
+  document.querySelectorAll("[data-playback], #playPause, [data-music-toggle], #overviewSeek, #musicSeek, #expandedSeek").forEach((button) => { button.disabled = !device || !isOnline || !authConnected; });
   updateModelPicker();
   renderStationStripSelection();
   document.querySelectorAll(".station-row").forEach((row) => {
@@ -670,6 +697,8 @@ function renderStateObject(state) {
   el("musicPlayDot").className = `tiny-dot ${playing === true ? "playing" : playing === false ? "" : "unknown"}`;
   el("miniPlayerTitle").textContent = title || (hasTrack ? "Без названия" : "Сейчас ничего не играет");
   el("miniPlayerArtist").textContent = state.artist || state.album || "Яндекс Станция";
+  el("expandedTitle").textContent = title || (hasTrack ? "Без названия" : "Сейчас ничего не играет");
+  el("expandedArtist").textContent = state.artist || state.album || "Яндекс Станция";
   el("trackTitle").textContent = title || (hasTrack ? "Без названия" : waiting ? "Сейчас ничего не играет" : "Название трека не передано");
   el("trackArtist").textContent = state.artist || (waiting ? "Попроси Алису включить музыку" : "Исполнитель не передан станцией");
   el("trackAlbum").textContent = state.album || "";
@@ -761,7 +790,7 @@ function renderMusicLibrary(raw) {
     el("likedTracksGrid").innerHTML = '<div class="empty-state">Музыкальная библиотека временно недоступна. Попробуй синхронизировать ещё раз.</div>';
     el("likedArtistsGrid").innerHTML = '<div class="empty-state">Не удалось загрузить исполнителей.</div>'; return;
   }
-  musicLibrary=result; renderLikedPage(); renderTrackFeedback();
+  musicLibrary=result; feedbackQueue.forEach(operation => applyFeedbackToLibrary(musicLibrary, operation)); renderLikedPage(); renderTrackFeedback();
 }
 function createLibraryCover(item,className="library-cover") {
   const box=document.createElement("div");box.className=className+(item.cover?"":" no-cover");
@@ -846,7 +875,7 @@ function renderTrackFeedback() {
   const liked = !!(musicLibrary?.likedTracks || []).some(matches);
   const disliked = !!(musicLibrary?.dislikedTracks || []).some(matches);
   const buttons = [like, dislike, el("overviewLikeButton"), el("overviewDislikeButton")].filter(Boolean);
-  buttons.forEach((button) => { button.disabled = !authConnected || !hasTrack || feedbackBusy; });
+  buttons.forEach((button) => { button.disabled = !authConnected || !hasTrack; button.setAttribute("aria-busy", String(feedbackBusy)); });
   const overviewLike = el("overviewLikeButton"), overviewDislike = el("overviewDislikeButton");
   if (overviewLike && overviewDislike) {
     overviewLike.classList.toggle("selected", liked); overviewDislike.classList.toggle("selected", disliked);
@@ -854,7 +883,7 @@ function renderTrackFeedback() {
   }
   like.classList.toggle("selected", liked); dislike.classList.toggle("selected", disliked);
   like.setAttribute("aria-pressed", String(liked)); dislike.setAttribute("aria-pressed", String(disliked));
-  el("trackFeedbackHint").textContent = !authConnected ? "Подключи аккаунт Яндекса." : !hasTrack ? "Включи трек, чтобы поставить отметку." : liked ? "Трек уже в твоих любимых." : disliked ? "Трек отмечен как нежелательный." : "Отметка сразу сохранится в Яндекс Музыке.";
+  el("trackFeedbackHint").textContent = feedbackBusy ? `Синхронизируем отметки с Яндекс Музыкой · ${feedbackQueue.length} в очереди.` : !authConnected ? "Подключи аккаунт Яндекса." : !hasTrack ? "Включи трек, чтобы поставить отметку." : liked ? "Трек уже в твоих любимых." : disliked ? "Трек отмечен как нежелательный." : "Лайк или дизлайк сразу синхронизируется с Яндекс Музыкой.";
 }
 function playHeartBurst(button) {
   if (!button || appPreferences.animations === false || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
@@ -889,37 +918,85 @@ function playHeartBurst(button) {
   }, 1120);
 }
 
-function sendTrackFeedback(kind, sourceButton = null) {
-  if (!backend || !currentState || feedbackBusy) return;
-  const state = currentState, trackId = String(state.track_id || "");
-  if (!trackId && !state.title) { toast("Не удалось определить текущий трек."); return; }
-  const normalize = (value) => String(value || "").trim().toLocaleLowerCase().replace(/\s+/g, " ");
-  const matches = (item) => item.id === trackId || item.id === trackId.split(":")[0] ||
-    (normalize(item.title) === normalize(state.title) && normalize(item.artist) === normalize(state.artist));
-  const liked = (musicLibrary?.likedTracks || []).some(matches);
-  const disliked = (musicLibrary?.dislikedTracks || []).some(matches);
-  const enabled = kind === "like" ? !liked : !disliked;
-  if (!musicLibrary) musicLibrary = { likedTracks: [], dislikedTracks: [], albums: [] };
-  const target = kind === "like" ? "likedTracks" : "dislikedTracks";
-  const opposite = kind === "like" ? "dislikedTracks" : "likedTracks";
-  const entry = { id: trackId, title: String(state.title || ""), artist: String(state.artist || "") };
-  for (const list of [target, opposite]) musicLibrary[list] = (musicLibrary[list] || []).filter(item => !matches(item));
-  if (enabled) musicLibrary[target].unshift(entry);
+function feedbackTrackMatches(item, track) {
+  const normalize = (value) => String(value || "").trim().toLocaleLowerCase().replace(/\\s+/g, " ");
+  const itemId = normalize(item?.id).split(":")[0], trackId = normalize(track?.id).split(":")[0];
+  if (itemId && trackId && itemId === trackId) return true;
+  return !!(normalize(item?.title) && normalize(item?.title) === normalize(track?.title)
+    && normalize(item?.artist) === normalize(track?.artist));
+}
+function applyFeedbackToLibrary(library, operation) {
+  if (!library) return;
+  const target = operation.kind === "like" ? "likedTracks" : "dislikedTracks";
+  const opposite = operation.kind === "like" ? "dislikedTracks" : "likedTracks";
+  for (const key of [target, opposite]) {
+    library[key] = (library[key] || []).filter(item => !feedbackTrackMatches(item, operation.item));
+  }
+  if (operation.enabled) {
+    library[target].unshift({ ...operation.item, id: operation.trackId || operation.item.id || "",
+      title: operation.title, artist: operation.artist, feedback: operation.kind });
+  }
+  library.counts = { ...(library.counts || {}),
+    likedTracks: (library.likedTracks || []).length, dislikedTracks: (library.dislikedTracks || []).length };
+}
+function dispatchNextTrackFeedback() {
+  if (feedbackInFlight || !feedbackQueue.length || !backend) return;
+  feedbackInFlight = true;
+  feedbackBusy = true;
+  const operation = feedbackQueue[0];
+  renderTrackFeedback();
+  el("trackFeedbackHint").textContent = `Сохраняем отметку в Яндекс Музыке · в очереди ${feedbackQueue.length}…`;
+  backend.setTrackFeedback(operation.trackId, operation.title, operation.artist, operation.kind, operation.enabled);
+}
+function enqueueTrackFeedback(track, kind, enabled = null, sourceButton = null) {
+  if (!backend || !authConnected) { toast("Сначала подключи аккаунт Яндекса."); return; }
+  const trackId = String(track?.id || track?.track_id || "");
+  const title = String(track?.title || "");
+  const artist = String(track?.artist || "");
+  if (!trackId && !title) { toast("Не удалось определить трек."); return; }
+  if (!musicLibrary) musicLibrary = { likedTracks: [], dislikedTracks: [], artists: [] };
+  const liked = (musicLibrary.likedTracks || []).some(item => feedbackTrackMatches(item, {id:trackId,title,artist}));
+  const disliked = (musicLibrary.dislikedTracks || []).some(item => feedbackTrackMatches(item, {id:trackId,title,artist}));
+  const nextEnabled = enabled === null ? !(kind === "like" ? liked : disliked) : !!enabled;
+  const operation = { trackId, title, artist, kind, enabled: nextEnabled,
+    item: { ...track, id: trackId, title, artist, kind: "track" } };
+  applyFeedbackToLibrary(musicLibrary, operation);
+  feedbackQueue.push(operation);
   feedbackBusy = true;
   renderTrackFeedback();
   renderLikedPage();
-  el("trackFeedbackHint").textContent = enabled ? "Отметка обновлена. Синхронизируем с Яндекс Музыкой…" : "Снимаем отметку…";
-  if (enabled && kind === "like") playHeartBurst(sourceButton || el("trackLikeButton"));
-  backend.setTrackFeedback(trackId, String(state.title || ""), String(state.artist || ""), kind, enabled);
+  if (nextEnabled && kind === "like") playHeartBurst(sourceButton || el("trackLikeButton"));
+  dispatchNextTrackFeedback();
+}
+function sendTrackFeedback(kind, sourceButton = null) {
+  if (!currentState) return;
+  enqueueTrackFeedback({ id: String(currentState.track_id || ""), title: String(currentState.title || ""),
+    artist: String(currentState.artist || ""), album: String(currentState.album || "") }, kind, null, sourceButton);
 }
 function renderTrackFeedbackResult(raw) {
   let result; try { result = JSON.parse(raw); } catch { result = { ok: false, error: "Не удалось прочитать ответ Яндекс Музыки." }; }
-  feedbackBusy = false;
-  if (!result.ok) { backend.loadMusicLibrary(); el("trackFeedbackHint").textContent = result.error || "Не удалось изменить отметку."; renderTrackFeedback(); toast(result.error || "Яндекс Музыка не подтвердила изменение."); return; }
+  const operation = feedbackQueue.shift();
+  feedbackInFlight = false;
+  feedbackBusy = feedbackQueue.length > 0;
+  if (!result.ok) {
+    feedbackHadError = true;
+    toast(result.error || "Не удалось изменить отметку.");
+  }
   renderTrackFeedback();
   renderLikedPage();
+  if (feedbackQueue.length) {
+    dispatchNextTrackFeedback();
+    return;
+  }
+  feedbackBusy = false;
+  const hadError = feedbackHadError;
+  feedbackHadError = false;
   backend.loadMusicLibrary(true);
-  toast(result.feedback === "none" ? "Отметка снята." : result.feedback === "like" ? "Добавлено в «Мне нравится»." : "Добавлено в дизлайки.");
+  if (!hadError && operation) {
+    toast(operation.enabled ? (operation.kind === "like" ? "Добавлено в «Мне нравится»." : "Трек больше не будет рекомендоваться.")
+      : (operation.kind === "like" ? "Лайк убран." : "Дизлайк снят."));
+  }
+  renderTrackFeedback();
 }
 el("likedLibraryRefresh")?.addEventListener("click",()=>{if(!backend||!authConnected){toast("Сначала подключи аккаунт Яндекса.");return;}el("likedSyncStatus").textContent="Синхронизируем любимые треки…";el("likedLibraryRefresh").classList.add("is-loading");backend.loadMusicLibrary(true);});
 el("likedSearch")?.addEventListener("input",renderLikedPage);
@@ -943,12 +1020,14 @@ function updateProgress(position, duration, seekable) {
   const valid = Number.isFinite(duration) && duration > 0;
   const available = !!(valid && seekable);
   const current = valid && Number.isFinite(position) ? Math.min(duration, Math.max(0, position)) : null;
-  for (const [rangeId, fillId, positionId] of [
-    ["overviewSeek", "progressFill", "positionText"],
-    ["musicSeek", "musicProgressFill", "musicPosition"],
+  for (const [rangeId, fillId, positionId, durationId] of [
+    ["overviewSeek", "progressFill", "positionText", "durationText"],
+    ["musicSeek", "musicProgressFill", "musicPosition", "musicDuration"],
+    ["expandedSeek", "expandedProgressFill", "expandedPosition", "expandedDuration"],
   ]) {
     const range = el(rangeId);
     el(positionId).textContent = current === null ? "—:—" : formatTime(current);
+    if (durationId) el(durationId).textContent = duration === null ? "—:—" : formatTime(duration);
     el(fillId).style.width = current === null ? "0%" : `${Math.min(100, current / duration * 100)}%`;
     range.hidden = !available;
     range.disabled = !available || seekPending || (!pcPlaybackMode && (!authConnected || !selectedDevice()?.online));
@@ -1049,6 +1128,8 @@ function showCover(dataUrl, options = {}) {
       delete image.dataset.coverData;
       frame.classList.remove("has-image");
     }
+    const expandedCover = el("expandedCover");
+    if (expandedCover) expandedCover.removeAttribute("src");
     const miniCover = el("miniPlayerCover");
     if (miniCover) {
       miniCover.onload = null;
@@ -1130,6 +1211,8 @@ function showCover(dataUrl, options = {}) {
     image.dataset.coverData = dataUrl;
     image.src = dataUrl;
   }
+  const expandedCover = el("expandedCover");
+  if (expandedCover) expandedCover.src = dataUrl;
   const miniCover = el("miniPlayerCover");
   if (miniCover) {
     miniCover.onload = () => {
@@ -1447,7 +1530,7 @@ function seekByOffset(offset) {
   sendSeek(Math.min(stateDuration, Math.max(0, current + offset)));
 }
 
-for (const range of [el("overviewSeek"), el("musicSeek")]) {
+for (const range of [el("overviewSeek"), el("musicSeek"), el("expandedSeek")].filter(Boolean)) {
   range.addEventListener("input", () => previewSeek(range));
   range.addEventListener("change", () => {
     if (seekTimer !== null) sendSeek(Number(range.value));
@@ -1546,9 +1629,8 @@ el("aliceCommandForm").addEventListener("submit", (event) => {
 document.querySelectorAll("[data-command]").forEach((button) => button.addEventListener("click", () => sendText(button.dataset.command)));
 
 function previewVolume() {
-  if (volumePending) return;
   const slider = el("volume");
-  const step = pcPlaybackMode ? 1 : 5;
+  const step = 5;
   const value = Math.round(Number(slider.value) / step) * step;
   slider.value = String(value);
   el("volumeValue").textContent = `${value}%`;
@@ -1563,7 +1645,7 @@ function sendVolume() {
   if (volumeTimer !== null) window.clearTimeout(volumeTimer);
   volumeTimer = null;
   volumeDragging = false;
-  const step = pcPlaybackMode ? 1 : 5;
+  const step = 5;
   const value = Math.round(Number(el("volume").value) / step) * step;
   if (pcPlaybackMode) {
     backend.setPcVolume(value);
@@ -1585,7 +1667,7 @@ function sendVolume() {
 }
 
 function mirrorVolumeSlider(source) {
-  for (const target of [el("volume"), el("musicVolume"), el("miniVolume")].filter(Boolean)) {
+  for (const target of [el("volume"), el("musicVolume"), el("miniVolume"), el("expandedVolume")].filter(Boolean)) {
     if (target !== source) { target.value = source.value; target.style.setProperty("--volume-progress", String(source.value) + "%"); }
   }
   el("volumeValue").textContent = String(source.value) + "%";
@@ -1601,7 +1683,8 @@ function previewAnyVolume(event) {
 el("volume").addEventListener("input", previewAnyVolume);
 el("musicVolume").addEventListener("input", previewAnyVolume);
 el("miniVolume").addEventListener("input", previewAnyVolume);
-for (const slider of [el("volume"), el("musicVolume"), el("miniVolume")]) slider.addEventListener("change", () => { if (volumeTimer !== null) sendVolume(); });
+el("expandedVolume")?.addEventListener("input", previewAnyVolume);
+for (const slider of [el("volume"), el("musicVolume"), el("miniVolume"), el("expandedVolume")].filter(Boolean)) slider.addEventListener("change", () => { if (volumeTimer !== null) sendVolume(); });
 
 function syncEqualizerBars() {
   const value = Number(el("volume").value) || 0;
@@ -1618,12 +1701,12 @@ function syncEqualizerBars() {
 function updateVolumeControls() {
   const online = !!selectedDevice()?.online;
   const slider = el("volume");
-  slider.disabled = pcPlaybackMode ? volumePending : (!online || !authConnected || volumePending);
-  slider.step = pcPlaybackMode ? "1" : "5";
+  slider.disabled = pcPlaybackMode ? false : (!online || !authConnected);
+  slider.step = "5";
   slider.style.setProperty("--volume-progress", `${Math.max(0, Math.min(100, Number(slider.value) || 0))}%`);
   syncEqualizerBars();
-  const musicSlider = el("musicVolume"), miniSlider = el("miniVolume");
-  for (const mirror of [musicSlider, miniSlider].filter(Boolean)) {
+  const musicSlider = el("musicVolume"), miniSlider = el("miniVolume"), expandedSlider = el("expandedVolume");
+  for (const mirror of [musicSlider, miniSlider, expandedSlider].filter(Boolean)) {
     mirror.disabled = slider.disabled; mirror.value = slider.value; mirror.step = slider.step;
     mirror.style.setProperty("--volume-progress", String(slider.value) + "%");
   }
@@ -1636,22 +1719,27 @@ function renderVolumeResult(raw) {
   try { result = JSON.parse(raw); } catch { return; }
   if (!result || result.device_key !== selected) return;
   volumePending = false;
-  volumeDragging = false;
+  const keepOptimisticValue = volumeTimer !== null || volumeDragging;
+  if (!keepOptimisticValue) volumeDragging = false;
   updateVolumeControls();
   if (result.actual !== null && result.actual !== undefined) {
     actualVolume = result.actual;
     el("volumeValue").textContent = `${result.actual}%`;
-    el("volume").value = String(Math.round(result.actual / 5) * 5);
-    el("musicVolume").value = el("volume").value;
-    el("miniVolume").value = el("volume").value;
-    el("miniVolume").style.setProperty("--volume-progress", el("volume").value + "%");
+    if (!keepOptimisticValue) {
+      el("volume").value = String(Math.round(result.actual / 5) * 5);
+      el("musicVolume").value = el("volume").value;
+      el("miniVolume").value = el("volume").value;
+      if (el("expandedVolume")) el("expandedVolume").value = el("volume").value;
+      el("miniVolume").style.setProperty("--volume-progress", el("volume").value + "%");
+    }
+    if (el("expandedVolume")) { el("expandedVolume").value = el("volume").value; el("expandedVolume").style.setProperty("--volume-progress", el("volume").value + "%"); }
     el("musicVolumeValue").textContent = `${result.actual}%`;
     el("volumeHint").textContent = result.confirmed
       ? `Станция подтвердила громкость ${result.actual}%.`
       : `Станция сообщила ${result.actual}%; запрос на ${result.requested}% не подтверждён.`;
   } else {
     el("volumeValue").textContent = actualVolume === null ? "—" : `${actualVolume}%`;
-    if (actualVolume !== null) { el("volume").value = String(Math.round(actualVolume / 5) * 5); el("musicVolume").value = el("volume").value; el("musicVolumeValue").textContent = `${actualVolume}%`; }
+    if (actualVolume !== null && volumeTimer === null && !volumeDragging) { el("volume").value = String(Math.round(actualVolume / 5) * 5); el("musicVolume").value = el("volume").value; el("miniVolume").value = el("volume").value; if (el("expandedVolume")) el("expandedVolume").value = el("volume").value; el("musicVolumeValue").textContent = `${actualVolume}%`; }
     el("volumeHint").textContent = "Станция не подтвердила изменение. Показано последнее известное значение.";
   }
   updateVolumeControls();
@@ -1819,7 +1907,7 @@ function handleError(message) {
     volumePending = false;
     volumeDragging = false;
     el("volumeValue").textContent = actualVolume === null ? "—" : `${actualVolume}%`;
-    if (actualVolume !== null) { el("volume").value = String(Math.round(actualVolume / 5) * 5); el("musicVolume").value = el("volume").value; el("musicVolumeValue").textContent = `${actualVolume}%`; }
+    if (actualVolume !== null && !keepOptimisticValue) { el("volume").value = String(Math.round(actualVolume / 5) * 5); el("musicVolume").value = el("volume").value; el("miniVolume").value = el("volume").value; if (el("expandedVolume")) el("expandedVolume").value = el("volume").value; el("musicVolumeValue").textContent = `${actualVolume}%`; }
     el("volumeHint").textContent = "Не удалось подтвердить изменение громкости.";
     updateVolumeControls();
   }
