@@ -381,8 +381,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "2.0.3"'));
-  assert.ok(installer.includes("Alice Control · 2.0.3"));
+  assert.ok(updater.includes('APP_VERSION = "2.0.4"'));
+  assert.ok(installer.includes("Alice Control · 2.0.4"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -390,21 +390,21 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(app.includes("vec3 keyLight="));
   assert.ok(app.includes("float broadSpec="));
 });
-test("2.0.3 serializes optimistic feedback actions and reconciles failed mutations", () => {
+test("2.0.4 resolves catalog identity and verifies feedback on the server and reconciles failed mutations", () => {
   assert.match(app, /function applyFeedbackToLibrary\(library, operation\)/);
   assert.match(app, /feedbackQueue\.push\(operation\)/);
   assert.match(app, /function dispatchNextTrackFeedback\(\)/);
-  assert.match(app, /backend\.setTrackFeedback\(operation\.trackId, operation\.title, operation\.artist, operation\.kind, operation\.enabled\)/);
+  assert.match(app, /backend\.setTrackFeedback\(operation\.trackId, operation\.title, operation\.artist, operation\.album, operation\.kind, operation\.enabled\)/);
   assert.match(app, /backend\.loadMusicLibrary\(true\)/);
   assert.doesNotMatch(app, /button\.disabled = !authConnected \|\| !hasTrack \|\| feedbackBusy/);
 });
-test("2.0.3 liked track cards expose independent like and dislike actions", () => {
+test("2.0.4 liked track cards expose independent like and dislike actions", () => {
   assert.match(app, /function createLibraryFeedbackButton\(item, kind\)/);
   assert.match(app, /enqueueTrackFeedback\(item, kind, null, button\)/);
   assert.match(app, /library-card-actions/);
   assert.match(styles, /\.library-card-feedback/);
 });
-test("2.0.3 mini-player artwork opens a synchronized fullscreen player", () => {
+test("2.0.4 mini-player artwork opens a synchronized fullscreen player", () => {
   assert.match(html, /id="miniPlayerCoverButton"/);
   assert.match(html, /id="expandedPlayer"/);
   assert.match(html, /id="expandedSeek"/);
@@ -468,7 +468,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(app.includes("appPreferences.theme = button.dataset.themeChoice"));
   assert.ok(app.includes("applyTheme();"));
   assert.ok(html.includes("Тема оформления"));
-  assert.ok(updater.includes('APP_VERSION = "2.0.3"'));
+  assert.ok(updater.includes('APP_VERSION = "2.0.4"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {

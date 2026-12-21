@@ -10,14 +10,38 @@ from alice_control import music_library
 class FakeClient:
     def __init__(self):
         self.calls = []
-    def users_likes_tracks_add(self, track_id):
-        self.calls.append(("like_add", track_id)); return True
-    def users_likes_tracks_remove(self, track_id):
-        self.calls.append(("like_remove", track_id)); return True
-    def users_dislikes_tracks_add(self, track_id):
-        self.calls.append(("dislike_add", track_id)); return True
-    def users_dislikes_tracks_remove(self, track_id):
-        self.calls.append(("dislike_remove", track_id)); return True
+        self.account_uid = 42
+        self.me = {"account": {"uid": 42}}
+        self.liked_ids = set()
+        self.disliked_ids = set()
+
+    def search(self, query, type_):
+        return {"tracks": {"results": [
+            {"id": 123, "title": "Track", "artists": [{"name": "Artist"}],
+             "albums": [{"title": "Album"}]}
+        ]}}
+
+    def users_likes_tracks(self, user_id=None, if_modified_since_revision=0):
+        return [{"id": item, "title": "Track", "artists": [{"name": "Artist"}]} for item in self.liked_ids]
+
+    def users_dislikes_tracks(self, user_id=None, if_modified_since_revision=0):
+        return [{"id": item, "title": "Track", "artists": [{"name": "Artist"}]} for item in self.disliked_ids]
+
+    def users_likes_tracks_add(self, track_id, user_id=None):
+        self.calls.append(("like_add", track_id, user_id))
+        self.liked_ids.add(str(track_id)); self.disliked_ids.discard(str(track_id)); return True
+
+    def users_likes_tracks_remove(self, track_id, user_id=None):
+        self.calls.append(("like_remove", track_id, user_id))
+        self.liked_ids.discard(str(track_id)); return True
+
+    def users_dislikes_tracks_add(self, track_id, user_id=None):
+        self.calls.append(("dislike_add", track_id, user_id))
+        self.disliked_ids.add(str(track_id)); self.liked_ids.discard(str(track_id)); return True
+
+    def users_dislikes_tracks_remove(self, track_id, user_id=None):
+        self.calls.append(("dislike_remove", track_id, user_id))
+        self.disliked_ids.discard(str(track_id)); return True
 
 
 class MusicLibraryAuthTests(unittest.TestCase):
@@ -67,37 +91,37 @@ class MusicLibrarySerializationTests(unittest.TestCase):
     def test_dislike_add_atomically_replaces_like_with_one_api_call(self):
         client = FakeClient()
         with patch.object(music_library, "_client", return_value=client):
-            result = music_library.set_track_feedback("x", "123", "Track", "Artist", "dislike", True)
+            result = music_library.set_track_feedback("x", "123", "Track", "Artist", "Album", "dislike", True)
         self.assertTrue(result["ok"])
-        self.assertEqual(client.calls, [("dislike_add", "123")])
+        self.assertEqual(client.calls, [("dislike_add", "123", 42)])
 
     def test_like_add_atomically_replaces_dislike_with_one_api_call(self):
         client = FakeClient()
         with patch.object(music_library, "_client", return_value=client):
-            result = music_library.set_track_feedback("x", "123", "Track", "Artist", "like", True)
+            result = music_library.set_track_feedback("x", "123", "Track", "Artist", "Album", "like", True)
         self.assertTrue(result["ok"])
-        self.assertEqual(client.calls, [("like_add", "123")])
+        self.assertEqual(client.calls, [("like_add", "123", 42)])
 
     def test_dislike_works_even_when_track_was_not_liked(self):
         client = FakeClient()
         with patch.object(music_library, "_client", return_value=client):
-            result = music_library.set_track_feedback("x", "123", "Track", "Artist", "dislike", True)
+            result = music_library.set_track_feedback("x", "123", "Track", "Artist", "Album", "dislike", True)
         self.assertTrue(result["ok"])
-        self.assertEqual(client.calls, [("dislike_add", "123")])
+        self.assertEqual(client.calls, [("dislike_add", "123", 42)])
 
     def test_remove_dislike_calls_only_dislike_remove(self):
         client = FakeClient()
         with patch.object(music_library, "_client", return_value=client):
-            result = music_library.set_track_feedback("x", "123", "Track", "Artist", "dislike", False)
+            result = music_library.set_track_feedback("x", "123", "Track", "Artist", "Album", "dislike", False)
         self.assertEqual(result["feedback"], "none")
-        self.assertEqual(client.calls, [("dislike_remove", "123")])
+        self.assertEqual(client.calls, [("dislike_remove", "123", 42)])
 
     def test_unlike_removes_only_like(self):
         client = FakeClient()
         with patch.object(music_library, "_client", return_value=client):
-            result = music_library.set_track_feedback("x", "123:456", "Track", "Artist", "like", False)
+            result = music_library.set_track_feedback("x", "123:456", "Track", "Artist", "Album", "like", False)
         self.assertEqual(result["feedback"], "none")
-        self.assertEqual(client.calls, [("like_remove", "123")])
+        self.assertEqual(client.calls, [("like_remove", "123", 42)])
 
     def test_unknown_station_track_id_is_resolved_by_search(self):
         class SearchClient(FakeClient):
@@ -105,16 +129,55 @@ class MusicLibrarySerializationTests(unittest.TestCase):
                 return type("Search", (), {"tracks": type("Tracks", (), {"results": [{"id": 987, "title": "Track", "artists": [{"name": "Artist"}]}]})()})()
         client = SearchClient()
         with patch.object(music_library, "_client", return_value=client):
-            result = music_library.set_track_feedback("x", "opaque-request-id", "Track", "Artist", "like", True)
+            result = music_library.set_track_feedback("x", "opaque-request-id", "Track", "Artist", "Album", "like", True)
         self.assertEqual(result["trackId"], "987")
-        self.assertEqual(client.calls, [("like_add", "987")])
+        self.assertEqual(client.calls, [("like_add", "987", 42)])
+
+
+    def test_numeric_station_id_is_not_trusted_when_it_does_not_match_track_metadata(self):
+        class WrongFirmwareIdClient(FakeClient):
+            def search(self, query, type_):
+                return {"tracks": {"results": [
+                    {"id": 987, "title": "Track", "artists": [{"name": "Artist"}],
+                     "albums": [{"title": "Album"}]}
+                ]}}
+        client = WrongFirmwareIdClient()
+        with patch.object(music_library, "_client", return_value=client):
+            result = music_library.set_track_feedback("x", "555", "Track", "Artist", "Album", "like", True)
+        self.assertEqual(result["trackId"], "987")
+        self.assertEqual(client.calls, [("like_add", "987", 42)])
+
+    def test_album_metadata_wins_over_a_different_same_title_track_id(self):
+        class DuplicateTitleClient(FakeClient):
+            def search(self, query, type_):
+                return {"tracks": {"results": [
+                    {"id": 123, "title": "Track", "artists": [{"name": "Artist"}],
+                     "albums": [{"title": "Other Album"}]},
+                    {"id": 987, "title": "Track", "artists": [{"name": "Artist"}],
+                     "albums": [{"title": "Album"}]},
+                ]}}
+        client = DuplicateTitleClient()
+        with patch.object(music_library, "_client", return_value=client):
+            result = music_library.set_track_feedback("x", "123", "Track", "Artist", "Album", "like", True)
+        self.assertEqual(result["trackId"], "987")
+        self.assertEqual(client.calls, [("like_add", "987", 42)])
+
+    def test_feedback_requires_server_readback_confirmation(self):
+        class UnconfirmedClient(FakeClient):
+            def users_likes_tracks_add(self, track_id, user_id=None):
+                self.calls.append(("like_add", track_id, user_id)); return True
+            def users_likes_tracks(self, user_id=None, if_modified_since_revision=0):
+                return []
+        with patch.object(music_library, "_client", return_value=UnconfirmedClient()):
+            with self.assertRaisesRegex(music_library.MusicLibraryError, "не появилось"):
+                music_library.set_track_feedback("x", "123", "Track", "Artist", "Album", "like", True)
 
     def test_failed_api_mutation_is_not_reported_as_success(self):
         class FailedClient(FakeClient):
-            def users_likes_tracks_add(self, track_id): return False
+            def users_likes_tracks_add(self, track_id, user_id=None): return False
         with patch.object(music_library, "_client", return_value=FailedClient()):
             with self.assertRaises(music_library.MusicLibraryError):
-                music_library.set_track_feedback("x", "123", "Track", "Artist", "like", True)
+                music_library.set_track_feedback("x", "123", "Track", "Artist", "Album", "like", True)
 
 
     def test_library_track_playback_resolves_catalog_title_and_artist(self):

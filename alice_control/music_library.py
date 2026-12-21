@@ -316,29 +316,74 @@ def load_library(x_token: str, force_refresh: bool = False) -> dict[str, Any]:
         raise MusicLibraryError("Не удалось загрузить библиотеку Яндекс Музыки. Попробуй обновить её позже.") from error
 
 
-def _resolve_track_id(client: Any, raw_id: str, title: str, artist: str) -> str:
-    candidate = str(raw_id or "").strip()
-    match = re.fullmatch(r"(\d+)(?::\d+)?", candidate)
-    if match:
-        return match.group(1)
-    query = " ".join(part for part in (title.strip(), artist.strip()) if part)
-    if not query:
-        raise MusicLibraryError("Станция не передала идентификатор или название трека.")
+def _normalize_track_text(value: Any) -> str:
+    text = str(value or "").casefold().replace("ё", "е")
+    return " ".join(re.sub(r"[^\w]+", " ", text, flags=re.UNICODE).split())
+
+
+def _resolve_track_id(client: Any, raw_id: str, title: str, artist: str, album: str = "") -> str:
+    """Resolve the exact catalog track instead of trusting firmware's generic player id."""
+    wanted_title = _normalize_track_text(title)
+    wanted_artist = _normalize_track_text(artist)
+    wanted_album = _normalize_track_text(album)
+    if not wanted_title:
+        raise MusicLibraryError("Яндекс Станция не передала название трека. Отметку не меняли.")
+    query = " ".join(part for part in (str(title).strip(), str(artist).strip()) if part)
     try:
         result = client.search(query, type_="track")
         tracks = _value(_value(result, "tracks", default=None), "results", default=[]) or []
-        wanted_title = " ".join(title.casefold().split())
-        wanted_artist = " ".join(artist.casefold().split())
+        matches = []
         for track in tracks:
-            found_title = " ".join(str(_value(track, "title", default="") or "").casefold().split())
-            found_artist = " ".join(_artists(track).casefold().split())
-            if found_title == wanted_title and (not wanted_artist or found_artist == wanted_artist):
-                found_id = _value(track, "id", default="")
-                if found_id:
-                    return str(found_id)
+            found_title = _normalize_track_text(_value(track, "title", default=""))
+            found_artist = _normalize_track_text(_artists(track))
+            if found_title != wanted_title or (wanted_artist and found_artist != wanted_artist):
+                continue
+            albums = _value(track, "albums", default=[]) or []
+            found_album = _normalize_track_text(_value(albums[0], "title", default="")) if albums else ""
+            found_id = str(_value(track, "id", default="") or "").strip()
+            if found_id:
+                matches.append((found_id, found_album))
+        if not matches:
+            raise MusicLibraryError("Не удалось сопоставить трек с точной записью каталога Яндекс Музыки. Отметку не меняли.")
+        raw_match = re.fullmatch(r"(\d+)(?::\d+)?", str(raw_id or "").strip())
+        raw_track_id = raw_match.group(1) if raw_match else ""
+        if raw_track_id:
+            exact_id = next((
+                track_id for track_id, found_album in matches
+                if track_id == raw_track_id and (not wanted_album or found_album == wanted_album)
+            ), None)
+            if exact_id:
+                return exact_id
+        if wanted_album:
+            album_matches = [track_id for track_id, found_album in matches if found_album == wanted_album]
+            if len(album_matches) == 1:
+                return album_matches[0]
+            if len(album_matches) > 1:
+                raise MusicLibraryError("В каталоге найдено несколько версий этого трека. Уточни альбом.")
+        if len(matches) == 1 and (not wanted_album or not matches[0][1] or matches[0][1] == wanted_album):
+            return matches[0][0]
+        raise MusicLibraryError("Найдено несколько версий трека. Не стал ставить отметку не той записи.")
+    except MusicLibraryError:
+        raise
     except Exception as error:
         logger.info("Could not resolve current track in Yandex Music: %s", type(error).__name__)
-    raise MusicLibraryError("Не удалось точно определить трек в Яндекс Музыке. Отметку не меняли.")
+        raise MusicLibraryError("Не удалось проверить трек в каталоге Яндекс Музыки. Отметку не меняли.") from error
+
+
+def _feedback_track_ids(value: Any) -> set[str]:
+    result = set()
+    for track in _track_list(value):
+        raw_id = str(_value(track, "id", "track_id", default="") or "").strip()
+        match = re.fullmatch(r"(\d+)(?::\d+)?", raw_id)
+        if match:
+            result.add(match.group(1))
+    return result
+
+
+def _read_feedback_state(client: Any, user_id: Any) -> tuple[set[str], set[str]]:
+    liked = client.users_likes_tracks(user_id=user_id, if_modified_since_revision=0)
+    disliked = client.users_dislikes_tracks(user_id=user_id, if_modified_since_revision=0)
+    return _feedback_track_ids(liked), _feedback_track_ids(disliked)
 
 
 
@@ -389,27 +434,55 @@ def prepare_library_playback(x_token: str, kind: str, item_id: str, title: str, 
                 "trackIds": [str(_value(track, "id", default="") or "") for track in tracks]}
     raise MusicLibraryError("Этот тип элемента нельзя воспроизвести.")
 
-def set_track_feedback(x_token: str, track_id: str, title: str, artist: str, feedback: str, enabled: bool) -> dict[str, Any]:
+def set_track_feedback(
+    x_token: str, track_id: str, title: str, artist: str, album: str, feedback: str, enabled: bool
+) -> dict[str, Any]:
     if feedback not in {"like", "dislike"}:
         raise MusicLibraryError("Неизвестный тип отметки.")
     client = _client(x_token, timeout=10)
-    resolved_id = _resolve_track_id(client, track_id, title, artist)
+    account = _value(getattr(client, "me", None), "account", default=None)
+    user_id = _value(account, "uid", default=getattr(client, "account_uid", None))
+    if user_id is None:
+        raise MusicAuthError("Не удалось определить аккаунт Яндекс Музыки. Подключи аккаунт заново.")
+    resolved_id = _resolve_track_id(client, track_id, title, artist, album)
     try:
         if feedback == "like":
-            # Yandex's add endpoint atomically replaces an existing dislike.
-            # Do not send a separate remove request: it adds latency and can fail
-            # when the track was not disliked in the first place.
-            success = client.users_likes_tracks_add(resolved_id) if enabled else client.users_likes_tracks_remove(resolved_id)
+            success = (
+                client.users_likes_tracks_add(resolved_id, user_id=user_id)
+                if enabled else client.users_likes_tracks_remove(resolved_id, user_id=user_id)
+            )
         else:
-            # The dislike-add endpoint atomically removes a previous like.
-            # This also makes disliking a never-liked track a valid one-request action.
-            success = client.users_dislikes_tracks_add(resolved_id) if enabled else client.users_dislikes_tracks_remove(resolved_id)
+            success = (
+                client.users_dislikes_tracks_add(resolved_id, user_id=user_id)
+                if enabled else client.users_dislikes_tracks_remove(resolved_id, user_id=user_id)
+            )
         if success is not True:
-            raise MusicLibraryError("Яндекс Музыка не подтвердила изменение. Библиотека не обновлена.")
+            raise MusicLibraryError("Яндекс Музыка отклонила изменение отметки.")
+        # A successful HTTP response is not enough: read the account library back
+        # and verify that the server actually stored the requested state.
+        expected = feedback if enabled else "none"
+        confirmed = False
+        for attempt in range(4):
+            liked_ids, disliked_ids = _read_feedback_state(client, user_id)
+            is_liked, is_disliked = resolved_id in liked_ids, resolved_id in disliked_ids
+            if feedback == "like":
+                confirmed = is_liked and not is_disliked if enabled else not is_liked
+            else:
+                confirmed = is_disliked and not is_liked if enabled else not is_disliked
+            if confirmed:
+                break
+            if attempt < 3:
+                time.sleep((0.15, 0.3, 0.6)[attempt])
+        if not confirmed:
+            logger.warning(
+                "Yandex Music feedback read-back mismatch: track_id=%s action=%s enabled=%s",
+                resolved_id, feedback, enabled,
+            )
+            raise MusicLibraryError("Яндекс приняла запрос, но изменение пока не появилось в библиотеке. Попробуй ещё раз.")
         _invalidate_library_cache(x_token)
-        return {"ok": True, "trackId": resolved_id, "feedback": feedback if enabled else "none"}
+        return {"ok": True, "trackId": resolved_id, "feedback": expected, "confirmed": True}
     except MusicLibraryError:
         raise
     except Exception as error:
         logger.info("Yandex Music feedback request failed: %s", type(error).__name__)
-        raise MusicLibraryError("Не удалось изменить отметку в Яндекс Музыке.") from error
+        raise MusicLibraryError("Не удалось подтвердить изменение в Яндекс Музыке. Библиотека не обновлена.") from error
