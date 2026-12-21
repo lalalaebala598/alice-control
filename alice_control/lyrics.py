@@ -130,6 +130,32 @@ def _serialize_result(item: dict[str, Any]) -> dict[str, Any]:
     return {"ok": False, "error": "Для этой песни пока не найден текст."}
 
 
+def fetch_yandex_lyrics(
+    x_token: str, track_id: str, title: str, artist: str, album: str = "", duration: Any = None
+) -> dict[str, Any] | None:
+    """Prefer the authenticated Yandex Music lyrics endpoint and return timed LRC when available."""
+    if not x_token:
+        return None
+    try:
+        from .music_library import _client, _resolve_track_id
+
+        client = _client(x_token, timeout=10)
+        resolved_id = _resolve_track_id(client, track_id, title, artist, album)
+        item = client.tracks_lyrics(resolved_id, format_="LRC")
+        if not item:
+            return None
+        raw = item.fetch_lyrics()
+        result = _serialize_result({"syncedLyrics": str(raw or "")})
+        if result.get("ok"):
+            result["provider"] = "Яндекс Музыка"
+            return result
+    except Exception as error:
+        # Some catalog entries do not expose lyrics or the authenticated endpoint
+        # may not have rights for them. The public LRCLIB lookup remains a fallback.
+        logger.info("Yandex Music lyrics unavailable (%s)", type(error).__name__)
+    return None
+
+
 def fetch_lyrics(title: str, artist: str, album: str = "", duration: Any = None) -> dict[str, Any]:
     """Fetch exact or best matching lyrics from LRCLIB, preferring synced LRC."""
     title, artist, album = str(title or "").strip(), str(artist or "").strip(), str(album or "").strip()
