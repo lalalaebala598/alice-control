@@ -114,7 +114,7 @@ namespace AliceControlSetup
             header.Controls.Add(brand);
 
             Label versionBadge = new Label();
-            versionBadge.Text = "2.0.8";
+            versionBadge.Text = "2.0.9";
             versionBadge.AutoSize = true;
             versionBadge.Font = new Font("Segoe UI Semibold", 7.5F, FontStyle.Bold);
             versionBadge.ForeColor = Lavender;
@@ -145,7 +145,7 @@ namespace AliceControlSetup
             releaseCard.SetBounds(30, 244, 660, 72);
             releaseCard.BackColor = Surface;
             Controls.Add(releaseCard);
-            Label releaseTitle = MakeLabel("Alice Control · 2.0.8", 18, 15, 300, 20, 10F, TextColor, true);
+            Label releaseTitle = MakeLabel("Alice Control · 2.0.9", 18, 15, 300, 20, 10F, TextColor, true);
             releaseCard.Controls.Add(releaseTitle);
             Label releaseDescription = MakeLabel("Подключение, оформление и управление станцией на твоём компьютере.", 18, 40, 610, 18, 8.5F, Muted, false);
             releaseCard.Controls.Add(releaseDescription);
@@ -376,7 +376,7 @@ namespace AliceControlSetup
                 string executable = Path.Combine(installDirectory, "AliceControl.exe");
                 string uninstaller = Path.Combine(installDirectory, "Uninstall Alice Control.exe");
                 key.SetValue("DisplayName", "Alice Control", RegistryValueKind.String);
-                key.SetValue("DisplayVersion", "2.0.8", RegistryValueKind.String);
+                key.SetValue("DisplayVersion", "2.0.9", RegistryValueKind.String);
                 key.SetValue("Publisher", "Alice Control", RegistryValueKind.String);
                 key.SetValue("InstallLocation", installDirectory, RegistryValueKind.String);
                 key.SetValue("DisplayIcon", executable, RegistryValueKind.String);
@@ -486,3 +486,12 @@ namespace AliceControlSetup
         }
     }
 }
+
+
+test("2.0.9 does not treat an unloaded lyrics result as a confirmed miss", () => {
+  assert.match(app, /let lyricsUnavailableTrackKey = ""/);
+  assert.match(app, /if \(lyricsUnavailableTrackKey === trackSignature\(currentState\)\)/);
+  assert.match(app, /lyricsUnavailableTrackKey = lyricsTrackKey/);
+  assert.match(app, /lyricsUnavailableTrackKey = ""/);
+  assert.doesNotMatch(app, /if \(!lyricsData\?\.lines\?\.length && lyricsTrackKey === trackSignature\(currentState\)\)/);
+});
