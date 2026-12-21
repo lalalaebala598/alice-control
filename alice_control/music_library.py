@@ -392,21 +392,14 @@ def set_track_feedback(x_token: str, track_id: str, title: str, artist: str, fee
     resolved_id = _resolve_track_id(client, track_id, title, artist)
     try:
         if feedback == "like":
-            if enabled:
-                # A like replaces an existing dislike so the two states never conflict.
-                client.users_dislikes_tracks_remove(resolved_id)
-                success = client.users_likes_tracks_add(resolved_id)
-            else:
-                success = client.users_likes_tracks_remove(resolved_id)
+            # Yandex's add endpoint atomically replaces an existing dislike.
+            # Do not send a separate remove request: it adds latency and can fail
+            # when the track was not disliked in the first place.
+            success = client.users_likes_tracks_add(resolved_id) if enabled else client.users_likes_tracks_remove(resolved_id)
         else:
-            if enabled:
-                # A dislike replaces a previous like, not leave conflicting marks.
-                removed = client.users_likes_tracks_remove(resolved_id)
-                if removed is not True:
-                    raise MusicLibraryError("Не удалось снять предыдущий лайк. Дизлайк не отправляли.")
-                success = client.users_dislikes_tracks_add(resolved_id)
-            else:
-                success = client.users_dislikes_tracks_remove(resolved_id)
+            # The dislike-add endpoint atomically removes a previous like.
+            # This also makes disliking a never-liked track a valid one-request action.
+            success = client.users_dislikes_tracks_add(resolved_id) if enabled else client.users_dislikes_tracks_remove(resolved_id)
         if success is not True:
             raise MusicLibraryError("Яндекс Музыка не подтвердила изменение. Библиотека не обновлена.")
         _invalidate_library_cache(x_token)
