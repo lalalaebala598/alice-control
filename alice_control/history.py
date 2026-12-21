@@ -17,6 +17,13 @@ def _clean(value: Any, limit: int = 240) -> str:
     return re.sub(r"\\s+", " ", str(value or "")).strip()[:limit]
 
 
+def _safe_duration(value: Any) -> int:
+    try:
+        return max(0, min(86400, int(float(value or 0))))
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
 def get_listening_history(path: Path = HISTORY_FILE) -> list[dict[str, Any]]:
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
@@ -36,7 +43,7 @@ def get_listening_history(path: Path = HISTORY_FILE) -> list[dict[str, Any]]:
         result.append({
             "title": title, "artist": artist, "album": _clean(item.get("album")),
             "trackKey": _clean(item.get("trackKey"), 500), "station": _clean(item.get("station"), 120),
-            "playedAt": _clean(item.get("playedAt"), 40), "duration": max(0, min(86400, int(item.get("duration") or 0))),
+            "playedAt": _clean(item.get("playedAt"), 40), "duration": _safe_duration(item.get("duration")),
         })
     return result
 
