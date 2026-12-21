@@ -1499,3 +1499,8 @@ html,body{min-width:0;width:100%;max-width:100%;}
 #page-music .music-station{min-width:0;flex-wrap:wrap;overflow-wrap:anywhere;line-height:1.5}
 #page-music .music-station span{min-width:0;overflow-wrap:anywhere}
 @media(max-width:760px){#page-music .player-transport-unified{grid-template-columns:repeat(5,auto);justify-content:center;gap:9px}#page-music .player-transport-unified>[data-my-wave],#page-music .player-transport-unified>#musicLyricsButton{display:none}}
+
+#page-overview .player-surface{overflow:visible;position:relative;z-index:4}
+#page-overview .overview-output-disclosure{z-index:9}
+#page-overview .overview-output-disclosure[open]{z-index:40}
+#page-overview .overview-output-disclosure>.desktop-output-card{z-index:40}
