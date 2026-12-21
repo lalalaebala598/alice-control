@@ -502,3 +502,11 @@ test("2.0.2 library startup uses cached snapshots and explicit refresh bypasses 
   const backend = fs.readFileSync(path.join(root, "main.py"), "utf8");
   assert.match(backend, /load_library\(token, force_refresh=force_refresh\)/);
 });
+
+
+test("2.0.2 renders liked tracks in small pages and defers offscreen artwork", () => {
+  assert.match(app, /const pageSize=72/);
+  assert.match(app, /libraryCoverObserver\.observe\(img\)/);
+  assert.match(app, /new IntersectionObserver/);
+  assert.match(app, /library-load-more/);
+});
