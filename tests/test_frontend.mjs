@@ -541,7 +541,7 @@ test("2.0.5 exposes a full-screen karaoke mode with lyrics from the backend", ()
   assert.match(app, /function renderLyricsAtPosition\(position\)/);
   assert.match(app, /button\.textContent = String\(line\.text \|\| ""\)/);
   assert.match(app, /sendSeek\(Number\(line\.time\) \|\| 0\)/);
-  assert.match(app, /renderLyricsAtPosition\(livePosition\)/);
+  assert.match(app, /renderLyricsAtPosition\(estimatedPlaybackPosition\(\)\)/);
   assert.match(app, /\["lyricsSeek", "lyricsProgressFill", "lyricsPosition", "lyricsDuration"\]/);
   assert.match(styles, /\.karaoke-overlay\[hidden\]/);
   assert.match(styles, /\.karaoke-line\.is-active/);
