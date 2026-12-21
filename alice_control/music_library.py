@@ -348,7 +348,10 @@ def _resolve_track_id(client: Any, raw_id: str, title: str, artist: str, album: 
         raw_match = re.fullmatch(r"(\d+)(?::\d+)?", str(raw_id or "").strip())
         raw_track_id = raw_match.group(1) if raw_match else ""
         if raw_track_id:
-            exact_id = next((track_id for track_id, _ in matches if track_id == raw_track_id), None)
+            exact_id = next((
+                track_id for track_id, found_album in matches
+                if track_id == raw_track_id and (not wanted_album or found_album == wanted_album)
+            ), None)
             if exact_id:
                 return exact_id
         if wanted_album:
@@ -357,7 +360,7 @@ def _resolve_track_id(client: Any, raw_id: str, title: str, artist: str, album: 
                 return album_matches[0]
             if len(album_matches) > 1:
                 raise MusicLibraryError("В каталоге найдено несколько версий этого трека. Уточни альбом.")
-        if len(matches) == 1:
+        if len(matches) == 1 and (not wanted_album or not matches[0][1] or matches[0][1] == wanted_album):
             return matches[0][0]
         raise MusicLibraryError("Найдено несколько версий трека. Не стал ставить отметку не той записи.")
     except MusicLibraryError:
