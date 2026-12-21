@@ -1004,7 +1004,7 @@ function sendTrackFeedback(kind, sourceButton = null) {
   if (!currentState) return;
   const title = String(currentState.title || ""), artist = String(currentState.artist || "");
   const rawId = String(currentState.track_id || "");
-  const validCatalogId = /^\\d+(?::\\d+)?$/.test(rawId);
+  const validCatalogId = /^\d+(?::\d+)?$/.test(rawId);
   const known = [...(musicLibrary?.likedTracks || []), ...(musicLibrary?.dislikedTracks || [])]
     .find(item => feedbackTrackMatches(item, {title, artist}));
   const trackId = validCatalogId ? rawId : (known?.id || rawId);
