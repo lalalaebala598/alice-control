@@ -610,3 +610,12 @@ test('2.0.8 centers music transport and places My Wave and lyrics in a balanced 
   assert.match(styles, /\.music-controls>\[data-playback="previous"\]\{grid-area:prev/);
   assert.match(styles, /\.music-controls>#musicLyricsButton\{grid-area:lyrics/);
 });
+
+
+test("2.0.9 does not treat an unloaded lyrics result as a confirmed miss", () => {
+  assert.match(app, /let lyricsUnavailableTrackKey = ""/);
+  assert.match(app, /if \(lyricsUnavailableTrackKey === trackSignature\(currentState\)\)/);
+  assert.match(app, /lyricsUnavailableTrackKey = lyricsTrackKey/);
+  assert.match(app, /lyricsUnavailableTrackKey = ""/);
+  assert.doesNotMatch(app, /if \(!lyricsData\?\.lines\?\.length && lyricsTrackKey === trackSignature\(currentState\)\)/);
+});
