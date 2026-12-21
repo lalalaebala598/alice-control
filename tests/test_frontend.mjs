@@ -538,7 +538,7 @@ test("2.0.6 exposes full-screen and inline karaoke modes with lyrics from the ba
   assert.match(app, /backend\.lyricsResult\.connect\(renderLyricsResult\)/);
   assert.match(app, /function openLyricsOverlay\(\)/);
   assert.match(app, /function ensureLyrics\(force = false\)/);
-  assert.match(app, /function renderLyricsAtPosition\(position\)/);
+  assert.match(app, /function renderLyricsAtPosition\(position, forceCenter = false\)/);
   assert.match(app, /button\.textContent = String\(line\.text \|\| ""\)/);
   assert.match(app, /sendSeek\(Number\(line\.time\) \|\| 0\)/);
   assert.match(app, /renderLyricsAtPosition\(estimatedPlaybackPosition\(\)\)/);
