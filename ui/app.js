@@ -828,11 +828,11 @@ function createLibraryFeedbackButton(item, kind) {
   });
   return button;
 }
-function renderLikedTrackList(container,tracks){
+function renderLikedTrackList(container,tracks,emptyLabel="Здесь пока нет любимых треков."){
   if(!container)return;
   const oldMore=container.nextElementSibling;if(oldMore?.classList.contains("library-load-more"))oldMore.remove();
   container.replaceChildren();
-  if(!tracks.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="Здесь пока нет любимых треков.";container.append(empty);return;}
+  if(!tracks.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent=emptyLabel;container.append(empty);return;}
   let offset=0;const pageSize=72;
   const appendNextPage=()=>{
     const fragment=document.createDocumentFragment(),end=Math.min(offset+pageSize,tracks.length);
@@ -858,7 +858,7 @@ function renderLikedPage(){
   else for(const artist of artists){const card=document.createElement("button");card.type="button";card.className="artist-card";const cover=createLibraryCover({name:artist.name,cover:artist.cover},"artist-card-cover");
     const copy=document.createElement("span");copy.className="artist-card-copy";const name=document.createElement("strong");name.textContent=artist.name;const count=document.createElement("small");count.textContent=`${artist.trackCount||0} треков`;
     copy.append(name,count);card.append(cover,copy);card.addEventListener("click",()=>openLikedArtist(artist));grid.append(card);}
-  const query=String(el("likedSearch")?.value||"").trim().toLocaleLowerCase();renderLikedTrackList(el("likedTracksGrid"),query?tracks.filter(item=>`${item.title||""} ${item.artist||""}`.toLocaleLowerCase().includes(query)):tracks);renderLikedTrackList(el("likedDislikedTracksGrid"),disliked);
+  const query=String(el("likedSearch")?.value||"").trim().toLocaleLowerCase();renderLikedTrackList(el("likedTracksGrid"),query?tracks.filter(item=>`${item.title||""} ${item.artist||""}`.toLocaleLowerCase().includes(query)):tracks);renderLikedTrackList(el("likedDislikedTracksGrid"),disliked,"Пока нет треков с дизлайком.");
   if(selectedLikedArtist){const updated=artists.find(a=>a.id===selectedLikedArtist.id||a.name===selectedLikedArtist.name);if(updated)renderLikedArtistDetail(updated);}
 }
 function sendStationMusicCommand(command){
