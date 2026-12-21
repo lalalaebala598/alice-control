@@ -1469,3 +1469,18 @@ html,body{min-width:0;width:100%;max-width:100%;}
  #page-music .player-feedback-inline .feedback-button{width:32px;height:32px}
  #page-music .music-controls .play-button{width:60px;min-width:60px;height:50px;min-height:50px}
 }
+
+/* Alice Control 3.0: unified player row and storage diagnostics */
+.player-transport-unified{display:grid;grid-template-columns:minmax(0,1fr) 38px 42px 58px 42px 38px minmax(0,1fr);align-items:center;justify-items:center;gap:clamp(5px,1vw,12px);width:100%;margin:18px 0 0}
+.player-transport-unified>[data-my-wave]{justify-self:start;white-space:nowrap}
+.player-transport-unified>#musicLyricsButton{justify-self:end;white-space:nowrap}
+.player-transport-unified .play-button{min-width:52px;width:52px;height:48px;padding:0;display:grid;place-items:center}
+.player-transport-unified .play-button span{display:none}
+.player-transport-unified .feedback-button{width:34px;height:34px}
+.player-transport-unified .transport{width:38px;height:38px}
+.storage-metrics{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+.storage-metrics span{display:flex;gap:7px;align-items:center;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#ffffff06;color:var(--muted);font-size:11px}
+.storage-metrics b{color:var(--text);font-variant-numeric:tabular-nums}
+.app-storage-row{align-items:center}
+@media(max-width:900px){.player-transport-unified{grid-template-columns:1fr 30px 34px 48px 34px 30px 1fr;gap:4px}.player-transport-unified>[data-my-wave],.player-transport-unified>#musicLyricsButton{font-size:10px}.player-transport-unified .transport{width:32px;height:32px}}
+@media(max-width:560px){.player-transport-unified{grid-template-columns:repeat(5,auto);justify-content:center}.player-transport-unified>[data-my-wave],.player-transport-unified>#musicLyricsButton{display:none}}
