@@ -381,8 +381,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "2.0.8"'));
-  assert.ok(installer.includes("Alice Control · 2.0.8"));
+  assert.ok(updater.includes('APP_VERSION = "2.0.9"'));
+  assert.ok(installer.includes("Alice Control · 2.0.9"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -468,7 +468,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(app.includes("appPreferences.theme = button.dataset.themeChoice"));
   assert.ok(app.includes("applyTheme();"));
   assert.ok(html.includes("Тема оформления"));
-  assert.ok(updater.includes('APP_VERSION = "2.0.8"'));
+  assert.ok(updater.includes('APP_VERSION = "2.0.9"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -609,4 +609,13 @@ test('2.0.8 centers music transport and places My Wave and lyrics in a balanced 
   assert.match(styles, /\.music-controls\{display:grid;grid-template-columns:1fr auto 1fr/);
   assert.match(styles, /\.music-controls>\[data-playback="previous"\]\{grid-area:prev/);
   assert.match(styles, /\.music-controls>#musicLyricsButton\{grid-area:lyrics/);
+});
+
+
+test("2.0.9 does not treat an unloaded lyrics result as a confirmed miss", () => {
+  assert.match(app, /let lyricsUnavailableTrackKey = ""/);
+  assert.match(app, /if \(lyricsUnavailableTrackKey === trackSignature\(currentState\)\)/);
+  assert.match(app, /lyricsUnavailableTrackKey = lyricsTrackKey/);
+  assert.match(app, /lyricsUnavailableTrackKey = ""/);
+  assert.doesNotMatch(app, /if \(!lyricsData\?\.lines\?\.length && lyricsTrackKey === trackSignature\(currentState\)\)/);
 });
