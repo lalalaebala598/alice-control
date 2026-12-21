@@ -560,4 +560,6 @@ test("2.0.5 lyrics requests are guarded against stale track responses", () => {
   assert.match(provider, /https:\/\/lrclib\.net\/api/);
   assert.match(provider, /def parse_lrc\(/);
   assert.match(provider, /syncedLyrics/);
+  assert.match(provider, /def fetch_yandex_lyrics\\(/);
+  assert.match(provider, /client\\.tracks_lyrics\\(resolved_id, format_="LRC"\\)/);
 });
