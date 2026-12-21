@@ -262,10 +262,15 @@ function toggleInlineLyrics(context) {
   const button = isStage ? el("stageLyricsButton") : el("musicLyricsButton");
   if (!host || !panel) return;
   const opening = !host.classList.contains("is-lyrics-open");
+  if (opening) panel.hidden = false;
   host.classList.toggle("is-lyrics-open", opening);
-  panel.hidden = !opening;
   panel.setAttribute("aria-hidden", opening ? "false" : "true");
   button?.setAttribute("aria-pressed", opening ? "true" : "false");
+  if (!opening) {
+    window.setTimeout(() => {
+      if (!host.classList.contains("is-lyrics-open")) panel.hidden = true;
+    }, appPreferences.animations === false ? 0 : 480);
+  }
   if (opening) {
     updateLyricsTrack(currentState, trackSignature(currentState));
     ensureLyrics();
