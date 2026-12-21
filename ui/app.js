@@ -2568,6 +2568,10 @@ function initializeBackend() {
     backend.getCatalog(fillCatalog);
     initializeDesktopOutput();
     backend.appVersion((version) => { const label = String(version || "3.0.0").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
+    const formatBytes = (bytes) => { const value = Math.max(0, Number(bytes) || 0); if (value < 1024) return value + " Б"; const units = ["КБ","МБ","ГБ","ТБ"]; let size = value / 1024, index = 0; while (size >= 1024 && index < units.length - 1) { size /= 1024; index++; } return size.toFixed(1).replace(".", ",") + " " + units[index]; };
+    const refreshStorageInfo = () => { try { const info = JSON.parse(backend.getStorageInfo()); el("appSizeValue").textContent = formatBytes(info.appBytes); el("cacheSizeValue").textContent = formatBytes(info.cacheBytes); el("totalSizeValue").textContent = formatBytes(info.totalBytes); } catch { el("appSizeValue").textContent = "Недоступно"; el("cacheSizeValue").textContent = "Недоступно"; el("totalSizeValue").textContent = "Недоступно"; } };
+    refreshStorageInfo();
+    el("clearCacheButton").addEventListener("click", () => { const result = JSON.parse(backend.clearCache()); if (result.ok) { toast("Кэш обложек очищен."); refreshStorageInfo(); } else toast(result.error || "Не удалось очистить кэш."); });
     backend.authState();
     loadPreferences();
     backend.checkForUpdates(false);
