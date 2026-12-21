@@ -87,6 +87,7 @@ let lyricsRequestedTrackKey = "";
 let lyricsRequestId = "";
 let lyricsRequestSequence = 0;
 let lyricsOverlayOpen = false;
+let lyricsPreviousFocus = null;
 let lyricsActiveLine = -1;
 let lyricsLineNodes = [];
 
@@ -255,6 +256,7 @@ el("miniPlayPause")?.addEventListener("click", () => performPlayback("toggle"));
 function openLyricsOverlay() {
   if (!stateHasTrack(currentState)) { toast("Сначала включи музыку."); return; }
   const overlay = el("lyricsOverlay");
+  lyricsPreviousFocus = document.activeElement;
   lyricsOverlayOpen = true;
   overlay.hidden = false;
   overlay.setAttribute("aria-hidden", "false");
@@ -270,7 +272,9 @@ function closeLyricsOverlay() {
   overlay.hidden = true;
   overlay.setAttribute("aria-hidden", "true");
   document.body.classList.remove("lyrics-open");
-  el("musicLyricsButton")?.focus();
+  const focusTarget = lyricsPreviousFocus && lyricsPreviousFocus.isConnected ? lyricsPreviousFocus : el("musicLyricsButton");
+  lyricsPreviousFocus = null;
+  focusTarget?.focus();
 }
 el("musicLyricsButton")?.addEventListener("click", openLyricsOverlay);
 el("expandedLyricsButton")?.addEventListener("click", openLyricsOverlay);
