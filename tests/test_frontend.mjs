@@ -596,7 +596,7 @@ test("2.0.7 synchronizes fullscreen karaoke volume with every other volume contr
   assert.match(app, /el\("lyricsVolume"\)\]/);
 });
 
-\ntest('2.0.8 keeps Overview lyrics available with hidden 3D and disables unavailable lyrics', () => {
+test('2.0.8 keeps Overview lyrics available with hidden 3D and disables unavailable lyrics', () => {
   assert.match(html, /id="overviewLyricsCompactButton"/);
   assert.match(html, /id="overviewLyricsCompactButton"[^>]*disabled/);
   assert.match(app, /function updateLyricsAvailability\(\)/);
