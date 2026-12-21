@@ -2233,9 +2233,10 @@ function renderAuthStatus(message) {
   el("authText").textContent = message;
   const wasConnected = authConnected;
   authConnected = /аккаунт яндекса подключён/i.test(message) && !/не подключён|отключён/i.test(message);
-  el("loginButton").hidden = authConnected;
+  const authChecking = /проверяем|создаём QR-код|авторизация уже запущена/i.test(message);
+  el("loginButton").hidden = authConnected || authChecking;
   el("logoutButton").hidden = !authConnected;
-  el("qrRow").hidden = authConnected;
+  el("qrRow").hidden = authConnected || !el("qr").getAttribute("src");
   el("authBanner").hidden = authConnected;
   updatePlayButtons(currentState && currentState.playing);
   updateVolumeControls();
@@ -2540,6 +2541,7 @@ function initializeBackend() {
     backend.qrReady.connect((dataUrl) => {
       const qr = el("qr");
       qr.src = dataUrl;
+      el("qrRow").hidden = authConnected;
       go("settings");
     });
     backend.commandResult.connect(renderCommandResult);
