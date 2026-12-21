@@ -12,13 +12,14 @@ import re
 import threading
 import time
 import urllib.error
-from pathlib import Path
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from typing import Any
 
-logger = logging.getLogger(__name__)
 from .storage import app_data_dir
+
+logger = logging.getLogger(__name__)
 
 _LIBRARY_CACHE_DIR = app_data_dir() / "cache" / "music-library"
 _OAUTH_CACHE: dict[str, tuple[str, float]] = {}
