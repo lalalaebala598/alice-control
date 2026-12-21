@@ -318,7 +318,7 @@ def load_library(x_token: str, force_refresh: bool = False) -> dict[str, Any]:
 
 def _normalize_track_text(value: Any) -> str:
     text = str(value or "").casefold().replace("ё", "е")
-    return " ".join(re.sub(r"[^\\w]+", " ", text, flags=re.UNICODE).split())
+    return " ".join(re.sub(r"[^\w]+", " ", text, flags=re.UNICODE).split())
 
 
 def _resolve_track_id(client: Any, raw_id: str, title: str, artist: str, album: str = "") -> str:
@@ -345,7 +345,7 @@ def _resolve_track_id(client: Any, raw_id: str, title: str, artist: str, album: 
                 matches.append((found_id, found_album))
         if not matches:
             raise MusicLibraryError("Не удалось сопоставить трек с точной записью каталога Яндекс Музыки. Отметку не меняли.")
-        raw_match = re.fullmatch(r"(\\d+)(?::\\d+)?", str(raw_id or "").strip())
+        raw_match = re.fullmatch(r"(\d+)(?::\d+)?", str(raw_id or "").strip())
         raw_track_id = raw_match.group(1) if raw_match else ""
         if raw_track_id:
             exact_id = next((track_id for track_id, _ in matches if track_id == raw_track_id), None)
@@ -371,7 +371,7 @@ def _feedback_track_ids(value: Any) -> set[str]:
     result = set()
     for track in _track_list(value):
         raw_id = str(_value(track, "id", "track_id", default="") or "").strip()
-        match = re.fullmatch(r"(\\d+)(?::\\d+)?", raw_id)
+        match = re.fullmatch(r"(\d+)(?::\d+)?", raw_id)
         if match:
             result.add(match.group(1))
     return result
