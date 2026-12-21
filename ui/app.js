@@ -798,6 +798,26 @@ function createLibraryCover(item,className="library-cover") {
   else{const fallback=document.createElement("span");fallback.textContent=(item.name||item.title||"♪").trim().slice(0,1).toUpperCase();box.append(fallback);}
   return box;
 }
+function createLibraryFeedbackButton(item, kind) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "library-card-feedback " + (kind === "like" ? "like-feedback" : "dislike-feedback");
+  const active = (kind === "like" ? musicLibrary?.likedTracks : musicLibrary?.dislikedTracks) || [];
+  const selected = active.some(entry => feedbackTrackMatches(entry, item));
+  button.classList.toggle("selected", selected);
+  button.setAttribute("aria-pressed", String(selected));
+  button.setAttribute("aria-label", kind === "like" ? (selected ? "Убрать лайк" : "Поставить лайк") : (selected ? "Снять дизлайк" : "Не рекомендовать"));
+  button.title = button.getAttribute("aria-label");
+  button.innerHTML = kind === "like"
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2h8.26a2 2 0 0 1 1.6.8L20 7.5V14l-3.64 5.46A2 2 0 0 1 14.7 20h-3.25A2.5 2.5 0 0 1 9 17.5v.62Z"/></svg>';
+  button.disabled = !authConnected;
+  button.addEventListener("click", event => {
+    event.stopPropagation();
+    enqueueTrackFeedback(item, kind, null, button);
+  });
+  return button;
+}
 function renderLikedTrackList(container,tracks){
   if(!container)return;
   const oldMore=container.nextElementSibling;if(oldMore?.classList.contains("library-load-more"))oldMore.remove();
@@ -806,10 +826,12 @@ function renderLikedTrackList(container,tracks){
   let offset=0;const pageSize=72;
   const appendNextPage=()=>{
     const fragment=document.createDocumentFragment(),end=Math.min(offset+pageSize,tracks.length);
-    for(;offset<end;offset++){const item=tracks[offset],card=document.createElement("button");card.type="button";card.className="library-card";card.setAttribute("aria-label","Воспроизвести "+(item.title||"трек"));
+    for(;offset<end;offset++){const item=tracks[offset],card=document.createElement("div");card.className="library-card";
+      const main=document.createElement("button");main.type="button";main.className="library-card-main";main.setAttribute("aria-label","Воспроизвести "+(item.title||"трек"));
       const cover=createLibraryCover(item),copy=document.createElement("div");copy.className="library-card-copy";
       const title=document.createElement("strong");title.textContent=item.title||"Без названия";const subtitle=document.createElement("small");subtitle.textContent=item.artist||"Исполнитель не указан";
-      const play=document.createElement("span");play.className="library-card-play";play.textContent="▶";copy.append(title,subtitle);card.append(cover,copy,play);card.addEventListener("click",()=>playLikedTrack(item,card));fragment.append(card);}
+      const play=document.createElement("span");play.className="library-card-play";play.textContent="▶";copy.append(title,subtitle);main.append(cover,copy,play);main.addEventListener("click",()=>playLikedTrack(item,main));
+      const actions=document.createElement("div");actions.className="library-card-actions";actions.append(createLibraryFeedbackButton(item,"like"),createLibraryFeedbackButton(item,"dislike"));card.append(main,actions);fragment.append(card);}
     container.append(fragment);
     const previous=container.nextElementSibling;if(previous?.classList.contains("library-load-more"))previous.remove();
     if(offset<tracks.length){const more=document.createElement("button");more.type="button";more.className="button quiet library-load-more";more.textContent=`Показать ещё · ${Math.min(pageSize,tracks.length-offset)} из ${tracks.length-offset}`;more.addEventListener("click",()=>{more.remove();appendNextPage();});container.after(more);}
@@ -1732,7 +1754,6 @@ function renderVolumeResult(raw) {
       if (el("expandedVolume")) el("expandedVolume").value = el("volume").value;
       el("miniVolume").style.setProperty("--volume-progress", el("volume").value + "%");
     }
-    if (el("expandedVolume")) { el("expandedVolume").value = el("volume").value; el("expandedVolume").style.setProperty("--volume-progress", el("volume").value + "%"); }
     el("musicVolumeValue").textContent = `${result.actual}%`;
     el("volumeHint").textContent = result.confirmed
       ? `Станция подтвердила громкость ${result.actual}%.`
