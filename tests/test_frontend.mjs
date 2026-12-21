@@ -381,8 +381,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "2.0.5"'));
-  assert.ok(installer.includes("Alice Control · 2.0.5"));
+  assert.ok(updater.includes('APP_VERSION = "2.0.6"'));
+  assert.ok(installer.includes("Alice Control · 2.0.6"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -468,7 +468,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(app.includes("appPreferences.theme = button.dataset.themeChoice"));
   assert.ok(app.includes("applyTheme();"));
   assert.ok(html.includes("Тема оформления"));
-  assert.ok(updater.includes('APP_VERSION = "2.0.5"'));
+  assert.ok(updater.includes('APP_VERSION = "2.0.6"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -530,8 +530,8 @@ test("2.0.2 renders liked tracks in small pages and defers offscreen artwork", (
 });
 
 
-test("2.0.5 exposes a full-screen karaoke mode with lyrics from the backend", () => {
-  for (const id of ["lyricsOverlay", "lyricsClose", "lyricsTitle", "lyricsArtist", "lyricsCover", "lyricsBackdropArt", "lyricsLines", "lyricsStatus", "lyricsSyncBadge", "lyricsSeek", "lyricsToggle", "musicLyricsButton", "expandedLyricsButton"]) {
+test("2.0.6 exposes full-screen and inline karaoke modes with lyrics from the backend", () => {
+  for (const id of ["lyricsOverlay", "lyricsClose", "lyricsTitle", "lyricsArtist", "lyricsCover", "lyricsBackdropArt", "lyricsLines", "lyricsStatus", "lyricsSyncBadge", "lyricsSeek", "lyricsToggle", "musicLyricsButton", "expandedLyricsButton", "stageLyricsButton", "stageLyricsPanel", "stageLyricsLines", "stageLyricsExpand", "musicKaraokeLayout", "musicLyricsInline", "musicLyricsLines", "musicLyricsExpand"]) {
     assert.match(html, new RegExp(`id="${id}"`));
   }
   assert.match(app, /backend\.loadLyrics\(/);
@@ -548,11 +548,14 @@ test("2.0.5 exposes a full-screen karaoke mode with lyrics from the backend", ()
   assert.match(styles, /prefers-reduced-motion:reduce/);
 });
 
-test("2.0.5 lyrics requests are guarded against stale track responses", () => {
+test("2.0.6 lyrics requests are guarded against stale track responses", () => {
   assert.match(app, /if \(result\.requestId !== lyricsRequestId \|\| lyricsTrackKey !== trackSignature\(currentState\)\) return/);
   assert.match(app, /lyricsRequestedTrackKey === key/);
   assert.match(app, /lyricsActiveLine = active/);
-  assert.match(app, /activeNode\.scrollIntoView/);
+  assert.match(app, /function centerLyricsLine\(containerId, node\)/);
+  assert.match(app, /return base \+ elapsed/);
+  assert.match(app, /lyricsInlineLineNodes\.stage = renderLyricsList/);
+  assert.match(app, /lyricsInlineLineNodes\.music = renderLyricsList/);
   const backend = fs.readFileSync(path.join(root, "main.py"), "utf8");
   assert.match(backend, /lyricsResult = Signal\(str\)/);
   assert.match(backend, /def loadLyrics\(self, request_id, track_id, title, artist, album, duration\)/);
@@ -562,4 +565,19 @@ test("2.0.5 lyrics requests are guarded against stale track responses", () => {
   assert.match(provider, /syncedLyrics/);
   assert.match(provider, /def fetch_yandex_lyrics\(/);
   assert.match(provider, /client\.tracks_lyrics\(resolved_id, format_="LRC"\)/);
+});
+
+
+test("2.0.6 inline karaoke toggles in the 3D stage and Music page", () => {
+  assert.match(app, /function toggleInlineLyrics\(context\)/);
+  assert.match(app, /el\("stageLyricsButton"\).*toggleInlineLyrics\("stage"\)/);
+  assert.match(app, /el\("musicLyricsButton"\).*toggleInlineLyrics\("music"\)/);
+  assert.match(styles, /\.speaker-stage\.is-lyrics-open \.stage-lyrics-panel/);
+  assert.match(styles, /\.music-karaoke-layout\.is-lyrics-open/);
+  assert.match(app, /if \(lyricsData\?\.synced\) renderLyricsAtPosition\(estimatedPlaybackPosition\(\)\)/);
+});
+
+test("2.0.6 clears inline karaoke state when playback is cleared", () => {
+  assert.match(app, /el\("speakerStage"\)\?\.classList\.remove\("is-lyrics-open"\)/);
+  assert.match(app, /el\("musicKaraokeLayout"\)\?\.classList\.remove\("is-lyrics-open"\)/);
 });
