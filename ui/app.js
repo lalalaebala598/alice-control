@@ -508,12 +508,12 @@ function renderUpdateDownload(raw) {
   }
   downloadedInstaller = result.path;
   el("updateTitle").textContent = `Обновление ${result.version} готово`;
-  el("updateSummary").textContent = "Файл проверен. Нажми, чтобы открыть мастер установки.";
-  el("updateAction").disabled = false;
-  el("updateAction").querySelector("span").textContent = "Установить";
-  el("updateAction").querySelector("svg use").setAttribute("href", "#i-download");
-  el("updateCheckStatus").textContent = `Версия ${result.version} скачана и проверена.`;
-  toast(`Обновление ${result.version} готово к установке.`);
+  el("updateSummary").textContent = "Файл проверен. Запускаем установку…";
+  el("updateAction").disabled = true;
+  el("updateAction").querySelector("span").textContent = "Устанавливаем…";
+  el("updateCheckStatus").textContent = "Файл проверен. Приложение перезапустится после установки.";
+  toast(`Устанавливаем Alice Control ${result.version}.`);
+  backend.installUpdate(downloadedInstaller);
 }
 
 function renderDevices(raw) {
