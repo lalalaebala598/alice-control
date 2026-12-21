@@ -706,6 +706,7 @@ html.music-playing .equalizer-bars i:nth-child(4n){animation-delay:-1.05s}
 .library-tab{transition:color .18s ease,border-color .18s ease,background .18s ease,transform .18s ease}
 .library-tab:hover{transform:translateY(-1px);color:var(--text)}
 @media(max-width:620px){
+  .mini-player-cover-button{width:42px;height:42px}
   .global-mini-player{grid-template-columns:42px minmax(0,1fr) auto;width:calc(100vw - 24px);gap:9px;padding:10px}
   .mini-player-cover{width:42px;height:42px}
   .mini-player-controls{gap:2px}
