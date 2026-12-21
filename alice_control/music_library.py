@@ -259,8 +259,9 @@ def _fill_artist_covers(client: Any, artists: list[dict[str, Any]]) -> None:
     # Artist details are fetched in batches, never one request per liked track.
     for offset in range(0, len(missing), 100):
         batch = missing[offset:offset + 100]
+        batch_ids = [int(value) if str(value).isdigit() else value for value in batch]
         try:
-            details = fetch_artists(batch) or []
+            details = fetch_artists(batch_ids) or []
             for detail in details:
                 artist_id = str(_value(detail, "id", default="") or "")
                 cover = _cover_uri(detail)
