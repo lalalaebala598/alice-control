@@ -147,6 +147,21 @@ class MusicLibrarySerializationTests(unittest.TestCase):
         self.assertEqual(result["trackId"], "987")
         self.assertEqual(client.calls, [("like_add", "987", 42)])
 
+    def test_album_metadata_wins_over_a_different_same_title_track_id(self):
+        class DuplicateTitleClient(FakeClient):
+            def search(self, query, type_):
+                return {"tracks": {"results": [
+                    {"id": 123, "title": "Track", "artists": [{"name": "Artist"}],
+                     "albums": [{"title": "Other Album"}]},
+                    {"id": 987, "title": "Track", "artists": [{"name": "Artist"}],
+                     "albums": [{"title": "Album"}]},
+                ]}}
+        client = DuplicateTitleClient()
+        with patch.object(music_library, "_client", return_value=client):
+            result = music_library.set_track_feedback("x", "123", "Track", "Artist", "Album", "like", True)
+        self.assertEqual(result["trackId"], "987")
+        self.assertEqual(client.calls, [("like_add", "987", 42)])
+
     def test_feedback_requires_server_readback_confirmation(self):
         class UnconfirmedClient(FakeClient):
             def users_likes_tracks_add(self, track_id, user_id=None):
