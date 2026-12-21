@@ -106,6 +106,7 @@ class Backend(QObject):
         self._auth_busy = False
         self._auth_validation_generation = 0
         self._library_busy = False
+        self._library_refresh_pending = False
         self._command_locks: dict[str, threading.Lock] = {}
         self._state_busy: set[str] = set()
         self._volume_locks: dict[str, threading.Lock] = {}
@@ -508,6 +509,8 @@ class Backend(QObject):
     def loadMusicLibrary(self, force_refresh=False):
         with self._lock:
             if self._library_busy:
+                if force_refresh:
+                    self._library_refresh_pending = True
                 return
             token = self.x_token
             if not token:
@@ -550,7 +553,11 @@ class Backend(QObject):
         finally:
             with self._lock:
                 self._library_busy = False
+                refresh_pending = self._library_refresh_pending
+                self._library_refresh_pending = False
         self.musicLibraryUpdated.emit(json.dumps(result, ensure_ascii=False))
+        if refresh_pending:
+            self.loadMusicLibrary(True)
 
     @Slot(str, str, str, str, str)
     def playLibraryItem(self, device_key, kind, item_id, title, artist):
