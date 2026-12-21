@@ -632,14 +632,13 @@ test("2.0.10 keeps Overview karaoke inside its responsive panel and re-centers t
 });
 
 
-  assert.match(app,/backend\?\.recordListeningHistory\(/);
-
-\ntest("2.0.12 renders listening statistics from local history and reflects playback in the ambient visualizer", () => {
+test("2.0.12 renders listening statistics from local history and reflects playback in the ambient visualizer", () => {
   assert.match(html, /id="statsTotal"/);
   assert.match(html, /id="statsTopArtists"/);
   assert.match(html, /id="statsTopTracks"/);
   assert.match(app, /function renderListeningStats\(items\)/);
   assert.match(app, /renderListeningStats\(items\)/);
+  assert.match(app, /backend\?\.recordListeningHistory\(/);
   assert.match(app, /function updateAmbientVisualizer\(playing\)/);
   assert.match(app, /updateAmbientVisualizer\(playing\)/);
   assert.match(styles, /\.ambient-visualizer\[data-state="playing"\]/);
