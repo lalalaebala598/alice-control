@@ -271,8 +271,8 @@ test("overview and music feedback controls share synchronized rating state", () 
   assert.match(app, /heart-burst/);
 });
 
-test("music volume uses a visible five-step fader while overview keeps its meter", () => {
-  assert.match(html, /id="volume" class="range volume-range equalizer-input"/);
+test("Overview and Music share the same visible five-step volume fader", () => {
+  assert.match(html, /id="volume" class="range volume-range"/);
   assert.match(html, /class="volume-slider-wrap"/);
   assert.match(html, /id="musicVolume" class="range volume-range"/);
   assert.match(app, /const step = 5/);
@@ -381,8 +381,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "2.0.7"'));
-  assert.ok(installer.includes("Alice Control · 2.0.7"));
+  assert.ok(updater.includes('APP_VERSION = "2.0.8"'));
+  assert.ok(installer.includes("Alice Control · 2.0.8"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -468,7 +468,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(app.includes("appPreferences.theme = button.dataset.themeChoice"));
   assert.ok(app.includes("applyTheme();"));
   assert.ok(html.includes("Тема оформления"));
-  assert.ok(updater.includes('APP_VERSION = "2.0.7"'));
+  assert.ok(updater.includes('APP_VERSION = "2.0.8"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
