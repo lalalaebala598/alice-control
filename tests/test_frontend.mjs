@@ -647,10 +647,10 @@ test("2.0.12 renders listening statistics from local history and reflects playba
 
 
 test('desktop layout adapts to viewport width and height without forcing a horizontal minimum', () => {
-  assert.match(styles, /html,body\{min-width:0;width:100%;max-width:100%\}/);
-  assert.match(styles, /@media \(max-height:850px\) and \(min-width:761px\)/);
-  assert.match(styles, /@media \(max-height:720px\) and \(min-width:761px\)/);
-  assert.match(styles, /@media \(max-width:980px\)/);
-  assert.match(styles, /@media \(max-width:760px\)/);
-  assert.match(styles, /\.music-controls\{grid-template-columns:1fr auto 1fr/);
+  assert.ok(styles.includes('html,body{min-width:0;width:100%;max-width:100%;}'));
+  assert.ok(styles.includes('@media (max-height:850px) and (min-width:761px)'));
+  assert.ok(styles.includes('@media (max-height:720px) and (min-width:761px)'));
+  assert.ok(styles.includes('@media (max-width:980px)'));
+  assert.ok(styles.includes('@media (max-width:760px)'));
+  assert.ok(styles.includes('.music-controls{grid-template-columns:1fr auto 1fr'));
 });
