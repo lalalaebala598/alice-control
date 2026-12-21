@@ -808,7 +808,7 @@ function renderLikedArtistDetail(artist){
   el("likedArtistPlay").disabled=!authConnected||!selectedDevice()?.online;renderLikedTrackList(el("likedArtistTracks"),tracks);
 }
 el("likedArtistBack")?.addEventListener("click",()=>{selectedLikedArtist=null;el("likedArtistDetail").hidden=true;el("likedLibraryHome").hidden=false;});
-el("likedArtistPlay")?.addEventListener("click",()=>{if(selectedLikedArtist)startLikedQueue(likedArtistTracks(selectedLikedArtist));});
+
 function renderLibraryPlaybackResult(raw){
   let result;try{result=JSON.parse(raw);}catch{result={ok:false,error:"Не удалось прочитать ответ станции."};}
   document.querySelectorAll(".library-card.is-playing-request").forEach(card=>{card.disabled=false;card.classList.remove("is-playing-request");});
