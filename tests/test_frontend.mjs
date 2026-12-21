@@ -530,8 +530,8 @@ test("2.0.2 renders liked tracks in small pages and defers offscreen artwork", (
 });
 
 
-test("2.0.5 exposes a full-screen karaoke mode with lyrics from the backend", () => {
-  for (const id of ["lyricsOverlay", "lyricsClose", "lyricsTitle", "lyricsArtist", "lyricsCover", "lyricsBackdropArt", "lyricsLines", "lyricsStatus", "lyricsSyncBadge", "lyricsSeek", "lyricsToggle", "musicLyricsButton", "expandedLyricsButton"]) {
+test("2.0.6 exposes full-screen and inline karaoke modes with lyrics from the backend", () => {
+  for (const id of ["lyricsOverlay", "lyricsClose", "lyricsTitle", "lyricsArtist", "lyricsCover", "lyricsBackdropArt", "lyricsLines", "lyricsStatus", "lyricsSyncBadge", "lyricsSeek", "lyricsToggle", "musicLyricsButton", "expandedLyricsButton", "stageLyricsButton", "stageLyricsPanel", "stageLyricsLines", "stageLyricsExpand", "musicKaraokeLayout", "musicLyricsInline", "musicLyricsLines", "musicLyricsExpand"]) {
     assert.match(html, new RegExp(`id="${id}"`));
   }
   assert.match(app, /backend\.loadLyrics\(/);
@@ -548,11 +548,14 @@ test("2.0.5 exposes a full-screen karaoke mode with lyrics from the backend", ()
   assert.match(styles, /prefers-reduced-motion:reduce/);
 });
 
-test("2.0.5 lyrics requests are guarded against stale track responses", () => {
+test("2.0.6 lyrics requests are guarded against stale track responses", () => {
   assert.match(app, /if \(result\.requestId !== lyricsRequestId \|\| lyricsTrackKey !== trackSignature\(currentState\)\) return/);
   assert.match(app, /lyricsRequestedTrackKey === key/);
   assert.match(app, /lyricsActiveLine = active/);
-  assert.match(app, /activeNode\.scrollIntoView/);
+  assert.match(app, /function centerLyricsLine\(containerId, node\)/);
+  assert.match(app, /return base \+ elapsed/);
+  assert.match(app, /lyricsInlineLineNodes\.stage = renderLyricsList/);
+  assert.match(app, /lyricsInlineLineNodes\.music = renderLyricsList/);
   const backend = fs.readFileSync(path.join(root, "main.py"), "utf8");
   assert.match(backend, /lyricsResult = Signal\(str\)/);
   assert.match(backend, /def loadLyrics\(self, request_id, track_id, title, artist, album, duration\)/);
@@ -562,4 +565,14 @@ test("2.0.5 lyrics requests are guarded against stale track responses", () => {
   assert.match(provider, /syncedLyrics/);
   assert.match(provider, /def fetch_yandex_lyrics\(/);
   assert.match(provider, /client\.tracks_lyrics\(resolved_id, format_="LRC"\)/);
+});
+
+
+test("2.0.6 inline karaoke toggles in the 3D stage and Music page", () => {
+  assert.match(app, /function toggleInlineLyrics\(context\)/);
+  assert.match(app, /el\("stageLyricsButton"\).*toggleInlineLyrics\("stage"\)/);
+  assert.match(app, /el\("musicLyricsButton"\).*toggleInlineLyrics\("music"\)/);
+  assert.match(styles, /\.speaker-stage\.is-lyrics-open \.stage-lyrics-panel/);
+  assert.match(styles, /\.music-karaoke-layout\.is-lyrics-open/);
+  assert.match(app, /if \(lyricsData\?\.synced\) renderLyricsAtPosition\(estimatedPlaybackPosition\(\)\)/);
 });
