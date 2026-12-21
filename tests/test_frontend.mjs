@@ -619,3 +619,14 @@ test("2.0.9 does not treat an unloaded lyrics result as a confirmed miss", () =>
   assert.match(app, /lyricsUnavailableTrackKey = ""/);
   assert.doesNotMatch(app, /if \(!lyricsData\?\.lines\?\.length && lyricsTrackKey === trackSignature\(currentState\)\)/);
 });
+
+
+test("2.0.10 keeps Overview karaoke inside its responsive panel and re-centers the active line when opened", () => {
+  assert.match(app, /function renderLyricsAtPosition\(position, forceCenter = false\)/);
+  assert.match(app, /if \(!activeChanged && !forceCenter\) return/);
+  assert.match(app, /renderLyricsAtPosition\(estimatedPlaybackPosition\(\), true\)/);
+  assert.match(styles, /\.speaker-stage\.is-lyrics-open \.stage-caption\{opacity:0;visibility:hidden\}/);
+  assert.match(styles, /\.stage-lyrics-panel\{position:absolute;z-index:5;inset:10px 12px;/);
+  assert.match(styles, /padding:clamp\(24px,7vh,68px\) 4px/);
+  assert.match(styles, /#page-overview \.speaker-stage\.is-lyrics-open\{display:flex!important;height:clamp\(300px,42vh,440px\)/);
+});
