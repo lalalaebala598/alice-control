@@ -38,13 +38,15 @@
     <symbol id="i-alarm" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 1.5M5 3 2 6m17-3 3 3M5 21l2-2m12 2-2-2"/></symbol>
     <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.3 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></symbol>
     <symbol id="i-news" viewBox="0 0 24 24"><path d="M4 4h15v16H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm15 3h3v11a2 2 0 0 1-2 2h-1"/><path d="M7 8h4v4H7zm7 0h3m-3 4h3M7 15h10"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3H3v5m0-5 7 7M16 3h5v5m0-5-7 7M3 16v5h5m-5 0 7-7m11 7h-5m5 0v-5m0 5-7-7"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
   </svg>
 
   <div class="app-shell">
     <aside class="sidebar">
       <a class="brand" href="#overview" aria-label="Alice Control — обзор">
         <span class="brand-mark"><img src="../assets/alice-control-icon.png" alt=""></span>
-        <span class="brand-name">ALICE<br><b>CONTROL</b></span><span class="version-pill">2.0.2</span>
+        <span class="brand-name">ALICE<br><b>CONTROL</b></span><span class="version-pill">2.0.3</span>
       </a>
       <div class="rail-label">ПРОСТРАНСТВО</div>
       <nav class="main-nav" aria-label="Основная навигация">
@@ -58,7 +60,7 @@
         <div class="rail-label">ПРИЛОЖЕНИЕ</div>
         <button class="nav-item" data-page="liked"><svg><use href="#i-heart"/></svg><span>Мне нравится</span></button>
         <button class="nav-item" data-page="settings"><svg><use href="#i-settings"/></svg><span>Настройки</span></button>
-        <p>Локальное управление колонками в домашней сети.</p><div class="app-version" id="appVersionLabel">2.0.2</div>
+        <p>Локальное управление колонками в домашней сети.</p><div class="app-version" id="appVersionLabel">2.0.3</div>
       </div>
     </aside>
 
@@ -183,7 +185,7 @@
 
       <section class="page" id="page-music" data-title="Музыка" data-crumb="ПЛЕЕР">
         <section class="surface music-page-surface">
-          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 2.0.1</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><span class="music-live-badge"><i></i> LIVE PLAYER</span></div>
+          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 2.0.3</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
           <div class="music-hero">
             <div class="music-cover cover-art"><img id="musicCover" alt="Обложка текущего трека"><div class="cover-placeholder"><span class="cover-wave"><i></i><i></i><i></i><i></i><i></i></span><strong class="cover-fallback-title"></strong><small class="cover-fallback-artist">ALICE CONTROL</small></div></div>
             <div class="music-details"><span class="play-state"><span class="tiny-dot unknown" id="musicPlayDot"></span><span id="musicPlayStatus">Статус неизвестен</span></span><h3 id="musicTitle">Сейчас ничего не играет</h3><p id="musicArtist">Исполнитель не определён</p><small id="musicAlbum" class="track-album"></small><div class="music-station"><svg><use href="#i-speaker"/></svg><span id="musicStation">Станция не выбрана</span></div></div>
@@ -201,22 +203,16 @@
             <div class="desktop-output-actions"><select class="desktop-audio-output" aria-label="Устройство вывода звука"><option value="">Системное устройство по умолчанию</option></select><button class="button quiet desktop-output-toggle" type="button"><svg><use href="#i-volume"/></svg><span>На наушники</span></button></div>
           </div>
           <div class="music-controls">
-            <button class="button quiet seek-jump" type="button" data-seek-offset="-30" aria-label="Назад на 30 секунд" disabled>−30</button>
-            <button class="button quiet seek-jump" type="button" data-seek-offset="-10" aria-label="Назад на 10 секунд" disabled>−10</button>
-            <button class="icon-button transport" data-playback="previous" aria-label="Предыдущий трек"><svg><use href="#i-prev"/></svg></button>
-            <button class="button primary play-button" data-music-toggle><svg><use href="#i-play"/></svg><span>Включить музыку</span></button>
-            <button class="icon-button transport" data-playback="next" aria-label="Следующий трек"><svg><use href="#i-next"/></svg></button>
-            <button class="button quiet seek-jump" type="button" data-seek-offset="10" aria-label="Вперёд на 10 секунд" disabled>+10</button>
-            <button class="button quiet seek-jump" type="button" data-seek-offset="30" aria-label="Вперёд на 30 секунд" disabled>+30</button>
-            <button class="button quiet" id="musicRefresh"><svg><use href="#i-refresh"/></svg><span>Обновить</span></button>
+            <button class="icon-button transport" type="button" data-playback="previous" aria-label="Предыдущий трек"><svg><use href="#i-prev"/></svg></button>
+            <button class="button primary play-button" type="button" data-music-toggle><svg><use href="#i-play"/></svg><span>Включить музыку</span></button>
+            <button class="icon-button transport" type="button" data-playback="next" aria-label="Следующий трек"><svg><use href="#i-next"/></svg></button>
+            <button class="my-wave-button" type="button" data-my-wave><svg><use href="#i-sparkles"/></svg><span>Моя волна</span></button>
           </div>
-          <div class="my-wave-row"><button class="my-wave-button" type="button" data-my-wave><svg><use href="#i-sparkles"/></svg><span>Моя волна</span></button></div>
           <div class="music-volume-block">
             <div class="volume-heading"><div><svg><use href="#i-volume"/></svg><b>Громкость станции</b></div><strong id="musicVolumeValue">—</strong></div>
-            <div class="equalizer-volume" data-equalizer-for="musicVolume">
-                <div class="equalizer-bars" aria-hidden="true"><i style="--bar:18%"></i><i style="--bar:27%"></i><i style="--bar:38%"></i><i style="--bar:23%"></i><i style="--bar:48%"></i><i style="--bar:66%"></i><i style="--bar:34%"></i><i style="--bar:56%"></i><i style="--bar:78%"></i><i style="--bar:42%"></i><i style="--bar:61%"></i><i style="--bar:30%"></i><i style="--bar:51%"></i><i style="--bar:72%"></i><i style="--bar:36%"></i><i style="--bar:58%"></i><i style="--bar:22%"></i><i style="--bar:44%"></i><i style="--bar:69%"></i><i style="--bar:32%"></i><i style="--bar:53%"></i><i style="--bar:82%"></i><i style="--bar:40%"></i><i style="--bar:63%"></i><i style="--bar:26%"></i><i style="--bar:47%"></i><i style="--bar:74%"></i><i style="--bar:35%"></i><i style="--bar:57%"></i><i style="--bar:20%"></i><i style="--bar:43%"></i><i style="--bar:67%"></i><i style="--bar:29%"></i><i style="--bar:50%"></i><i style="--bar:76%"></i><i style="--bar:38%"></i></div>
-                <input id="musicVolume" class="range volume-range equalizer-input" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled>
-              </div>
+            <div class="volume-slider-wrap">
+              <input id="musicVolume" class="range volume-range" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled>
+            </div>
             <div class="range-marks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
           </div>
           <div class="music-library-shortcut"><svg><use href="#i-heart"/></svg><div><strong>Твоя музыкальная коллекция</strong><small>Любимые треки и исполнители теперь собраны в отдельном разделе.</small></div><button class="shortcut-open" type="button" data-open-liked aria-label="Открыть раздел Мне нравится" title="Открыть Мне нравится"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7"/></svg></button></div>
@@ -230,6 +226,7 @@
           <div id="likedLibraryHome">
             <section class="liked-section"><div class="liked-section-heading"><div><div class="eyebrow">ТВОИ ИСПОЛНИТЕЛИ</div><h3>Исполнители</h3></div><small id="likedArtistCount">0 исполнителей</small></div><div class="artist-grid" id="likedArtistsGrid"><div class="empty-state">Исполнители появятся после синхронизации.</div></div></section>
             <section class="liked-section"><div class="liked-section-heading"><div><div class="eyebrow">СОХРАНЁННАЯ МУЗЫКА</div><h3>Любимые треки</h3></div><label class="library-search liked-search"><svg><use href="#i-search"/></svg><input id="likedSearch" type="search" placeholder="Найти трек или исполнителя…" autocomplete="off"></label></div><div class="library-grid liked-track-grid" id="likedTracksGrid"><div class="empty-state">Загружаем любимые треки…</div></div></section>
+            <section class="liked-section"><div class="liked-section-heading"><div><div class="eyebrow">ТВОИ ОТМЕТКИ</div><h3>Не рекомендовать</h3></div><small id="likedDislikedCount">0 треков</small></div><div class="library-grid liked-track-grid" id="likedDislikedTracksGrid"><div class="empty-state">Треки с дизлайком появятся здесь.</div></div></section>
           </div>
           <div class="liked-artist-detail" id="likedArtistDetail" hidden><button class="button quiet liked-back-button" id="likedArtistBack" type="button">← Назад к коллекции</button>
             <div class="artist-hero"><div class="artist-hero-cover" id="likedArtistCover"><span>♪</span></div><div><div class="eyebrow">ИСПОЛНИТЕЛЬ ИЗ ТВОЕЙ КОЛЛЕКЦИИ</div><h2 id="likedArtistName">Исполнитель</h2><p id="likedArtistMeta">Треки, которые ты добавил в «Мне нравится».</p><button class="button primary" id="likedArtistPlay" type="button"><svg><use href="#i-play"/></svg><span>Включить исполнителя</span></button></div></div>
@@ -297,8 +294,39 @@
           <div class="settings-row"><div><strong>Удалить приложение</strong><p>Удалит Alice Control, ярлыки, локальные настройки и кэш приложения. Действие потребует подтверждения.</p></div><button class="button danger" id="uninstallButton" type="button">Удалить приложение</button></div>
         </section>
       </section>
+      <div class="expanded-player" id="expandedPlayer" role="dialog" aria-modal="true" aria-labelledby="expandedTitle" aria-hidden="true" hidden>
+        <div class="expanded-player-backdrop" data-expanded-close></div>
+        <section class="expanded-player-panel">
+          <button class="expanded-player-close" id="expandedClose" type="button" aria-label="Закрыть плеер"><svg><use href="#i-close"/></svg></button>
+          <div class="expanded-player-art"><img id="expandedCover" alt="Обложка текущего трека"></div>
+          <div class="expanded-player-content">
+            <div class="eyebrow">NOW PLAYING · ALICE CONTROL</div>
+            <h2 id="expandedTitle">Сейчас ничего не играет</h2>
+            <p id="expandedArtist">Яндекс Станция</p>
+            <div class="expanded-player-timeline">
+              <div class="progress-times"><span id="expandedPosition">—:—</span><span id="expandedDuration">—:—</span></div>
+              <div class="progress-track"><div class="progress-fill" id="expandedProgressFill"></div><input id="expandedSeek" class="seek-range" type="range" min="0" max="100" value="0" step="1" aria-label="Позиция воспроизведения" hidden></div>
+            </div>
+            <div class="expanded-player-controls">
+              <button class="icon-button transport" type="button" data-playback="previous" aria-label="Предыдущий трек"><svg><use href="#i-prev"/></svg></button>
+              <button class="button primary play-button" type="button" data-music-toggle><svg><use href="#i-play"/></svg><span>Включить музыку</span></button>
+              <button class="icon-button transport" type="button" data-playback="next" aria-label="Следующий трек"><svg><use href="#i-next"/></svg></button>
+            </div>
+            <div class="expanded-player-extras">
+              <button class="my-wave-button" type="button" data-my-wave><svg><use href="#i-sparkles"/></svg><span>Моя волна</span></button>
+            </div>
+            <div class="expanded-volume">
+              <div class="volume-heading"><div><svg><use href="#i-volume"/></svg><b>Громкость</b></div><strong id="expandedVolumeValue">—</strong></div>
+              <input id="expandedVolume" class="range volume-range" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость" disabled>
+            </div>
+          </div>
+        </section>
+      </div>
       <aside class="global-mini-player" id="globalMiniPlayer" aria-label="Мини-плеер" hidden>
-        <img class="mini-player-cover" id="miniPlayerCover" alt="">
+        <button class="mini-player-cover-button" id="miniPlayerCoverButton" type="button" aria-label="Открыть полноэкранный плеер">
+          <img class="mini-player-cover" id="miniPlayerCover" alt="">
+          <span class="mini-cover-expand" aria-hidden="true"><svg><use href="#i-expand"/></svg></span>
+        </button>
         <div class="mini-player-meta"><strong id="miniPlayerTitle">Сейчас играет</strong><small id="miniPlayerArtist">Исполнитель</small></div>
         <div class="mini-player-controls">
           <button class="mini-player-button" type="button" data-playback="previous" aria-label="Предыдущий трек"><svg><use href="#i-prev"/></svg></button>

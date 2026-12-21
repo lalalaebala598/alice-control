@@ -28,7 +28,7 @@ test('music UI uses the custom picker and exposes conditional station seeking', 
   assert.doesNotMatch(html, /<select[^>]*id="modelSelect"/);
   assert.match(html, /id="overviewSeek"[^>]+type="range"/);
   assert.match(html, /id="musicSeek"[^>]+type="range"/);
-  assert.equal([...html.matchAll(/data-seek-offset=/g)].length, 4);
+  assert.equal([...html.matchAll(/data-seek-offset=/g)].length, 0);
   assert.match(app, /function updateSeekJumps\(seekable\)/);
   assert.match(app, /Math\.min\(stateDuration, Math\.max\(0, current \+ offset\)\)/);
   assert.match(app, /backend\.seek\(selected/);
@@ -261,7 +261,7 @@ test("global mini player uses the existing station transport and shared volume s
   assert.match(html, /id="miniVolume"/);
   assert.match(app, /function updateMiniPlayerVisibility\(page\)/);
   assert.match(app, /performPlayback\("toggle"\)/);
-  assert.match(app, /\[el\("volume"\), el\("musicVolume"\), el\("miniVolume"\)\]/);
+  assert.match(app, /\[el\("volume"\), el\("musicVolume"\), el\("miniVolume"\), el\("expandedVolume"\)\]/);
 });
 
 test("overview and music feedback controls share synchronized rating state", () => {
@@ -271,10 +271,12 @@ test("overview and music feedback controls share synchronized rating state", () 
   assert.match(app, /heart-burst/);
 });
 
-test("volume sliders retain range input while rendering animated equalizer bars", () => {
-  assert.match(html, /class="equalizer-bars"/);
+test("music volume uses a visible five-step fader while overview keeps its meter", () => {
   assert.match(html, /id="volume" class="range volume-range equalizer-input"/);
-  assert.match(html, /id="musicVolume" class="range volume-range equalizer-input"/);
+  assert.match(html, /class="volume-slider-wrap"/);
+  assert.match(html, /id="musicVolume" class="range volume-range"/);
+  assert.match(app, /const step = 5/);
+  assert.match(app, /slider\.step = "5"/);
   assert.match(app, /function syncEqualizerBars\(\)/);
 });
 
@@ -303,7 +305,7 @@ test("Alice Control 1.6.9 Music page keeps the live player and the liked page pr
 test("Music library refresh does not leave an endless loading animation", () => {
   assert.match(app, /A refresh animation is a short click acknowledgement, never a request spinner/);
   assert.doesNotMatch(app, /musicLibraryRefresh.*classList\.add\("is-loading"\)/);
-  assert.match(app, /backend\.loadMusicLibrary\(\)/);
+  assert.match(app, /backend\.loadMusicLibrary\((?:true|false)\)/);
 });
 
 test("1.3 keeps saved-library results scoped to the current Yandex account", () => {
@@ -379,8 +381,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "2.0.2"'));
-  assert.ok(installer.includes("Alice Control · 2.0.2"));
+  assert.ok(updater.includes('APP_VERSION = "2.0.3"'));
+  assert.ok(installer.includes("Alice Control · 2.0.3"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -388,13 +390,29 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(app.includes("vec3 keyLight="));
   assert.ok(app.includes("float broadSpec="));
 });
-test("feedback updates optimistically and reloads authoritative library state on failure", () => {
-  const start = app.indexOf("function sendTrackFeedback(kind, sourceButton = null)");
-  const end = app.indexOf("function renderTrackFeedbackResult", start);
-  const fn = app.slice(start, end);
-  assert.match(fn, /musicLibrary\[target\]\.unshift\(entry\)/);
-  assert.match(fn, /renderTrackFeedback\(\)/);
-  assert.match(app, /if \(!result\.ok\) \{ backend\.loadMusicLibrary\(\)/);
+test("2.0.3 serializes optimistic feedback actions and reconciles failed mutations", () => {
+  assert.match(app, /function applyFeedbackToLibrary\(library, operation\)/);
+  assert.match(app, /feedbackQueue\.push\(operation\)/);
+  assert.match(app, /function dispatchNextTrackFeedback\(\)/);
+  assert.match(app, /backend\.setTrackFeedback\(operation\.trackId, operation\.title, operation\.artist, operation\.kind, operation\.enabled\)/);
+  assert.match(app, /backend\.loadMusicLibrary\(true\)/);
+  assert.doesNotMatch(app, /button\.disabled = !authConnected \|\| !hasTrack \|\| feedbackBusy/);
+});
+test("2.0.3 liked track cards expose independent like and dislike actions", () => {
+  assert.match(app, /function createLibraryFeedbackButton\(item, kind\)/);
+  assert.match(app, /enqueueTrackFeedback\(item, kind, null, button\)/);
+  assert.match(app, /library-card-actions/);
+  assert.match(styles, /\.library-card-feedback/);
+});
+test("2.0.3 mini-player artwork opens a synchronized fullscreen player", () => {
+  assert.match(html, /id="miniPlayerCoverButton"/);
+  assert.match(html, /id="expandedPlayer"/);
+  assert.match(html, /id="expandedSeek"/);
+  assert.match(html, /id="expandedVolume"/);
+  assert.match(app, /function openExpandedPlayer\(\)/);
+  assert.match(app, /function closeExpandedPlayer\(\)/);
+  assert.match(app, /el\("expandedCover"\)/);
+  assert.match(styles, /\.expanded-player-panel/);
 });
 
 
@@ -450,7 +468,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(app.includes("appPreferences.theme = button.dataset.themeChoice"));
   assert.ok(app.includes("applyTheme();"));
   assert.ok(html.includes("Тема оформления"));
-  assert.ok(updater.includes('APP_VERSION = "2.0.2"'));
+  assert.ok(updater.includes('APP_VERSION = "2.0.3"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {

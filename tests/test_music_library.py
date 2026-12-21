@@ -64,19 +64,33 @@ class MusicLibrarySerializationTests(unittest.TestCase):
         self.assertEqual(result["ownerId"], "42")
         self.assertEqual(result["trackCount"], 9)
 
-    def test_dislike_removes_like_before_adding_dislike(self):
+    def test_dislike_add_atomically_replaces_like_with_one_api_call(self):
         client = FakeClient()
         with patch.object(music_library, "_client", return_value=client):
             result = music_library.set_track_feedback("x", "123", "Track", "Artist", "dislike", True)
         self.assertTrue(result["ok"])
-        self.assertEqual(client.calls, [("like_remove", "123"), ("dislike_add", "123")])
+        self.assertEqual(client.calls, [("dislike_add", "123")])
 
-    def test_like_removes_dislike_before_adding_like(self):
+    def test_like_add_atomically_replaces_dislike_with_one_api_call(self):
         client = FakeClient()
         with patch.object(music_library, "_client", return_value=client):
             result = music_library.set_track_feedback("x", "123", "Track", "Artist", "like", True)
         self.assertTrue(result["ok"])
-        self.assertEqual(client.calls, [("dislike_remove", "123"), ("like_add", "123")])
+        self.assertEqual(client.calls, [("like_add", "123")])
+
+    def test_dislike_works_even_when_track_was_not_liked(self):
+        client = FakeClient()
+        with patch.object(music_library, "_client", return_value=client):
+            result = music_library.set_track_feedback("x", "123", "Track", "Artist", "dislike", True)
+        self.assertTrue(result["ok"])
+        self.assertEqual(client.calls, [("dislike_add", "123")])
+
+    def test_remove_dislike_calls_only_dislike_remove(self):
+        client = FakeClient()
+        with patch.object(music_library, "_client", return_value=client):
+            result = music_library.set_track_feedback("x", "123", "Track", "Artist", "dislike", False)
+        self.assertEqual(result["feedback"], "none")
+        self.assertEqual(client.calls, [("dislike_remove", "123")])
 
     def test_unlike_removes_only_like(self):
         client = FakeClient()
@@ -93,7 +107,7 @@ class MusicLibrarySerializationTests(unittest.TestCase):
         with patch.object(music_library, "_client", return_value=client):
             result = music_library.set_track_feedback("x", "opaque-request-id", "Track", "Artist", "like", True)
         self.assertEqual(result["trackId"], "987")
-        self.assertEqual(client.calls, [("dislike_remove", "987"), ("like_add", "987")])
+        self.assertEqual(client.calls, [("like_add", "987")])
 
     def test_failed_api_mutation_is_not_reported_as_success(self):
         class FailedClient(FakeClient):

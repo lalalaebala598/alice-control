@@ -107,6 +107,7 @@ class Backend(QObject):
         self._auth_validation_generation = 0
         self._library_busy = False
         self._library_refresh_pending = False
+        self._feedback_lock = threading.Lock()
         self._command_locks: dict[str, threading.Lock] = {}
         self._state_busy: set[str] = set()
         self._volume_locks: dict[str, threading.Lock] = {}
@@ -639,18 +640,30 @@ class Backend(QObject):
 
     @Slot(str, str, str, str, bool)
     def setTrackFeedback(self, track_id, title, artist, feedback, enabled):
-        if not self.x_token:
+        with self._lock:
+            token = self.x_token
+        if not token:
             self.musicActionFinished.emit(json.dumps({"ok": False, "error": "Подключи аккаунт Яндекса."}, ensure_ascii=False))
             return
         threading.Thread(
             target=self._track_feedback_worker,
-            args=(str(track_id or ""), str(title or ""), str(artist or ""), str(feedback or ""), bool(enabled)),
+            args=(token, str(track_id or ""), str(title or ""), str(artist or ""), str(feedback or ""), bool(enabled)),
             daemon=True,
         ).start()
 
-    def _track_feedback_worker(self, track_id, title, artist, feedback, enabled):
+    def _track_feedback_worker(self, token, track_id, title, artist, feedback, enabled):
         try:
-            result = set_track_feedback(self.x_token, track_id, title, artist, feedback, enabled)
+            # All library mutations share one lock. Rapid clicks are queued by the
+            # frontend and this lock also protects against accidental parallel callers.
+            with self._feedback_lock:
+                with self._lock:
+                    session_matches = token == self.x_token
+                if not session_matches:
+                    raise MusicLibraryError("Аккаунт Яндекса изменился. Повтори действие.")
+                result = set_track_feedback(token, track_id, title, artist, feedback, enabled)
+                with self._lock:
+                    if token != self.x_token:
+                        raise MusicLibraryError("Аккаунт Яндекса изменился во время запроса. Обнови библиотеку.")
             result["title"] = title
             result["artist"] = artist
         except MusicLibraryError as error:
@@ -797,34 +810,41 @@ class Backend(QObject):
         threading.Thread(target=self._volume_worker, args=(device_key, device, requested, lock), daemon=True).start()
 
     def _volume_worker(self, key, device, requested, lock):
+        final_state = None
+        final_actual = None
+        final_confirmed = False
+        final_requested = requested
+        failed = False
         try:
             while True:
-                state = asyncio.run(self.glagol.set_volume(device, requested))
-                actual = state.get("volume") if state else None
-                confirmed = actual is not None and abs(actual - requested) <= 1
-                if state:
-                    self.stateUpdated.emit(json.dumps(state, ensure_ascii=False))
-                self.volumeResult.emit(json.dumps({
-                    "device_key": key, "requested": requested, "actual": actual,
-                    "confirmed": confirmed,
-                }, ensure_ascii=False))
+                final_requested = requested
+                final_state = asyncio.run(self.glagol.set_volume(device, requested))
+                final_actual = final_state.get("volume") if final_state else None
+                final_confirmed = final_actual is not None and abs(final_actual - requested) <= 1
                 with self._lock:
                     next_requested = self._volume_pending.pop(key, None)
                     if next_requested is None:
-                        lock.release()
-                        return
+                        break
                 requested = next_requested
         except Exception as error:
+            failed = True
             logger.info("Не удалось изменить громкость станции %s: %s", device.get("ip"), type(error).__name__)
             with self._lock:
                 self._volume_pending.pop(key, None)
-            self.volumeResult.emit(json.dumps({
-                "device_key": key, "requested": requested, "actual": None, "confirmed": False,
-            }, ensure_ascii=False))
-            self.deviceError.emit(key, "Не удалось изменить громкость. Проверь сеть и повтори попытку.")
         finally:
             if lock.locked():
                 lock.release()
+        # Publish only the final coalesced value. The UI can keep the fader
+        # responsive while dragging without snapping back to an older request.
+        if final_state:
+            self.stateUpdated.emit(json.dumps(final_state, ensure_ascii=False))
+        self.volumeResult.emit(json.dumps({
+            "device_key": key, "requested": final_requested,
+            "actual": None if failed else final_actual,
+            "confirmed": False if failed else final_confirmed,
+        }, ensure_ascii=False))
+        if failed:
+            self.deviceError.emit(key, "Не удалось изменить громкость. Проверь сеть и повтори попытку.")
 
     @Slot(result=str)
     def getAudioOutputs(self):
