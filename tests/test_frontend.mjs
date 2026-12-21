@@ -595,3 +595,18 @@ test("2.0.7 synchronizes fullscreen karaoke volume with every other volume contr
   assert.match(app, /el\("lyricsVolumeValue"\)/);
   assert.match(app, /el\("lyricsVolume"\)\]/);
 });
+
+\ntest('2.0.8 keeps Overview lyrics available with hidden 3D and disables unavailable lyrics', () => {
+  assert.match(html, /id="overviewLyricsCompactButton"/);
+  assert.match(html, /id="overviewLyricsCompactButton"[^>]*disabled/);
+  assert.match(app, /function updateLyricsAvailability\(\)/);
+  assert.match(app, /knownNoLyrics/);
+  assert.match(app, /overviewLyricsCompactButton/);
+  assert.match(styles, /\.overview-grid\.stage-hidden \.overview-lyrics-compact/);
+  assert.match(styles, /\.lyrics-launch-button:disabled/);
+});
+test('2.0.8 centers music transport and places My Wave and lyrics in a balanced second row', () => {
+  assert.match(styles, /\.music-controls\{display:grid;grid-template-columns:1fr auto 1fr/);
+  assert.match(styles, /\.music-controls>\[data-playback="previous"\]\{grid-area:prev/);
+  assert.match(styles, /\.music-controls>#musicLyricsButton\{grid-area:lyrics/);
+});
