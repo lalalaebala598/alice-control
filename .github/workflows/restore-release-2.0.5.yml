@@ -1,0 +1,43 @@
+name: Restore original Alice Control 2.0.5 installer
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/restore-release-2.0.5.yml"
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  restore-release:
+    runs-on: windows-latest
+    steps:
+      - name: Download original 2.0.5 installer artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: AliceControlSetup-2.0.5
+          run-id: 50826744945
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: restore-artifact
+
+      - name: Verify original 2.0.5 checksum
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exe = "restore-artifact\AliceControlSetup.exe"
+          $sha = "restore-artifact\AliceControlSetup.exe.sha256"
+          if (!(Test-Path $exe) -or !(Test-Path $sha)) { throw "Original 2.0.5 release files are missing." }
+          $actual = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = (Get-Content $sha -Raw).Trim().ToLowerInvariant()
+          if ($actual -ne $expected) { throw "Original 2.0.5 SHA-256 verification failed." }
+
+      - name: Restore original 2.0.5 release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.0.5
+          name: Alice Control 2.0.5
+          files: |
+            restore-artifact/AliceControlSetup.exe
+            restore-artifact/AliceControlSetup.exe.sha256
