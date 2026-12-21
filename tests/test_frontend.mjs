@@ -581,3 +581,17 @@ test("2.0.6 clears inline karaoke state when playback is cleared", () => {
   assert.match(app, /el\("speakerStage"\)\?\.classList\.remove\("is-lyrics-open"\)/);
   assert.match(app, /el\("musicKaraokeLayout"\)\?\.classList\.remove\("is-lyrics-open"\)/);
 });
+
+test("2.0.7 keeps Overview karaoke access visible and constrains the music layout", () => {
+  assert.match(html, /id="stageLyricsButton"/);
+  assert.match(html, /device-heading-actions[\s\S]*?id="stageLyricsButton"/);
+  assert.match(html, /id="lyricsVolume"/);
+  assert.match(styles, /\.music-karaoke-layout\.is-lyrics-open \.music-hero\{grid-template-columns:minmax\(96px/);
+  assert.match(styles, /\.music-karaoke-layout\.is-lyrics-open \.music-details h3/);
+});
+test("2.0.7 synchronizes fullscreen karaoke volume with every other volume control", () => {
+  assert.match(app, /el\("lyricsVolume"\)\?\.addEventListener\("input", previewAnyVolume\)/);
+  assert.match(app, /lyricsSlider = el\("lyricsVolume"\)/);
+  assert.match(app, /el\("lyricsVolumeValue"\)/);
+  assert.match(app, /el\("lyricsVolume"\)\]/);
+});
