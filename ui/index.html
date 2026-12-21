@@ -93,7 +93,7 @@
             <div class="device-heading">
               <div><div class="eyebrow">АКТИВНОЕ УСТРОЙСТВО</div><h2 id="overviewDeviceTitle">Выбери станцию</h2></div>
               <div class="device-heading-actions">
-                <button class="button quiet lyrics-launch-button overview-lyrics-button" id="stageLyricsButton" type="button" aria-pressed="false"><svg><use href="#i-lyrics"/></svg><span>Текст песни</span></button>
+                <button class="button quiet lyrics-launch-button overview-lyrics-button" id="stageLyricsButton" type="button" aria-pressed="false" disabled><svg><use href="#i-lyrics"/></svg><span>Текст песни</span></button>
                 <button class="button quiet stage-visibility-toggle" id="stageVisibilityToggle" type="button" aria-pressed="true" aria-label="Скрыть 3D-модель колонки"><svg><use href="#i-eye-off"/></svg><span>Скрыть 3D</span></button>
                 <span class="connection-badge unknown" id="connectionBadge"><span></span><b>Не выбрана</b></span>
               </div>
@@ -153,7 +153,7 @@
               <button class="button primary play-button" id="playPause"><svg><use href="#i-play"/></svg><span>Включить музыку</span></button>
               <button class="icon-button transport" data-playback="next" aria-label="Следующий трек"><svg><use href="#i-next"/></svg></button>
             </div>
-            <div class="my-wave-row"><button class="my-wave-button" type="button" data-my-wave><svg><use href="#i-sparkles"/></svg><span>Моя волна</span></button></div>
+            <div class="my-wave-row"><button class="my-wave-button" type="button" data-my-wave><svg><use href="#i-sparkles"/></svg><span>Моя волна</span></button><button class="my-wave-button lyrics-launch-button overview-lyrics-compact" id="overviewLyricsCompactButton" type="button" aria-pressed="false" disabled><svg><use href="#i-lyrics"/></svg><span>Текст песни</span></button></div>
 
             <div class="desktop-output-card" id="desktopOutputCard">
               <div class="desktop-output-copy"><span class="eyebrow">ЗВУК НА КОМПЬЮТЕРЕ</span><strong class="desktop-output-title" id="desktopOutputTitle">Слушать в наушниках</strong><small class="desktop-output-hint" id="desktopOutputHint">Перенести текущий трек со станции на выбранное аудиоустройство.</small></div>
@@ -191,7 +191,7 @@
 
       <section class="page" id="page-music" data-title="Музыка" data-crumb="ПЛЕЕР">
         <section class="surface music-page-surface">
-          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 2.0.6</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
+          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 2.0.8</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
           <div class="music-karaoke-layout" id="musicKaraokeLayout">
           <div class="music-hero">
             <div class="music-cover cover-art"><img id="musicCover" alt="Обложка текущего трека"><div class="cover-placeholder"><span class="cover-wave"><i></i><i></i><i></i><i></i><i></i></span><strong class="cover-fallback-title"></strong><small class="cover-fallback-artist">ALICE CONTROL</small></div></div>
@@ -219,7 +219,7 @@
             <button class="button primary play-button" type="button" data-music-toggle><svg><use href="#i-play"/></svg><span>Включить музыку</span></button>
             <button class="icon-button transport" type="button" data-playback="next" aria-label="Следующий трек"><svg><use href="#i-next"/></svg></button>
             <button class="my-wave-button" type="button" data-my-wave><svg><use href="#i-sparkles"/></svg><span>Моя волна</span></button>
-            <button class="my-wave-button lyrics-launch-button" id="musicLyricsButton" type="button" aria-pressed="false"><svg><use href="#i-lyrics"/></svg><span>Текст песни</span></button>
+            <button class="my-wave-button lyrics-launch-button" id="musicLyricsButton" type="button" aria-pressed="false" disabled><svg><use href="#i-lyrics"/></svg><span>Текст песни</span></button>
           </div>
           <div class="music-volume-block">
             <div class="volume-heading"><div><svg><use href="#i-volume"/></svg><b>Громкость станции</b></div><strong id="musicVolumeValue">—</strong></div>
