@@ -381,8 +381,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "2.0.11"'));
-  assert.ok(installer.includes("Alice Control · 2.0.11"));
+  assert.ok(updater.includes('APP_VERSION = "2.0.12"'));
+  assert.ok(installer.includes("Alice Control · 2.0.12"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -468,7 +468,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(app.includes("appPreferences.theme = button.dataset.themeChoice"));
   assert.ok(app.includes("applyTheme();"));
   assert.ok(html.includes("Тема оформления"));
-  assert.ok(updater.includes('APP_VERSION = "2.0.11"'));
+  assert.ok(updater.includes('APP_VERSION = "2.0.12"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -632,4 +632,15 @@ test("2.0.10 keeps Overview karaoke inside its responsive panel and re-centers t
 });
 
 
-  assert.match(app,/backend\?\.recordListeningHistory\(/);
+test("2.0.12 renders listening statistics from local history and reflects playback in the ambient visualizer", () => {
+  assert.match(html, /id="statsTotal"/);
+  assert.match(html, /id="statsTopArtists"/);
+  assert.match(html, /id="statsTopTracks"/);
+  assert.match(app, /function renderListeningStats\(items\)/);
+  assert.match(app, /renderListeningStats\(items\)/);
+  assert.match(app, /backend\?\.recordListeningHistory\(/);
+  assert.match(app, /function updateAmbientVisualizer\(playing\)/);
+  assert.match(app, /updateAmbientVisualizer\(playing\)/);
+  assert.match(styles, /\.ambient-visualizer\[data-state="playing"\]/);
+  assert.match(styles, /\.listening-insights/);
+});
