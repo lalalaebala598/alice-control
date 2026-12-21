@@ -393,10 +393,39 @@ namespace AliceControlSetup
             if (!updateMode) Close();
         }
 
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            using (LinearGradientBrush background = new LinearGradientBrush(ClientRectangle,
+                Color.FromArgb(20, 16, 28), Color.FromArgb(13, 12, 20), LinearGradientMode.Vertical))
+                e.Graphics.FillRectangle(background, ClientRectangle);
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            using (GraphicsPath glow = new GraphicsPath())
+            {
+                glow.AddEllipse(430, -190, 430, 430);
+                using (PathGradientBrush brush = new PathGradientBrush(glow))
+                {
+                    brush.CenterColor = Color.FromArgb(48, 143, 91, 190);
+                    brush.SurroundColors = new[] { Color.FromArgb(0, 143, 91, 190) };
+                    e.Graphics.FillPath(brush, glow);
+                }
+            }
+            using (GraphicsPath glow = new GraphicsPath())
+            {
+                glow.AddEllipse(-210, 330, 360, 360);
+                using (PathGradientBrush brush = new PathGradientBrush(glow))
+                {
+                    brush.CenterColor = Color.FromArgb(24, 103, 76, 151);
+                    brush.SurroundColors = new[] { Color.FromArgb(0, 103, 76, 151) };
+                    e.Graphics.FillPath(brush, glow);
+                }
+            }
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
-            using (Pen pen = new Pen(Color.FromArgb(70, 193, 149, 232), 1F))
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            using (Pen pen = new Pen(Color.FromArgb(90, 193, 149, 232), 1F))
                 e.Graphics.DrawPath(pen, RoundedRectangle(new Rectangle(0, 0, Width - 1, Height - 1), 23));
         }
 
@@ -410,6 +439,40 @@ namespace AliceControlSetup
             path.AddArc(bounds.X, bounds.Bottom - diameter, diameter, diameter, 90, 90);
             path.CloseFigure();
             return path;
+        }
+    }
+
+    internal sealed class AccentPanel : Panel
+    {
+        public AccentPanel()
+        {
+            DoubleBuffered = true;
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+            BackColor = Color.FromArgb(29, 23, 39);
+        }
+
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            Rectangle bounds = new Rectangle(0, 0, Width - 1, Height - 1);
+            using (GraphicsPath path = new GraphicsPath())
+            using (LinearGradientBrush fill = new LinearGradientBrush(bounds,
+                Color.FromArgb(43, 31, 57), Color.FromArgb(25, 22, 36), LinearGradientMode.Horizontal))
+            using (Pen border = new Pen(Color.FromArgb(85, 173, 132, 208), 1F))
+            {
+                int d = 18;
+                path.AddArc(bounds.X, bounds.Y, d, d, 180, 90);
+                path.AddArc(bounds.Right - d, bounds.Y, d, d, 270, 90);
+                path.AddArc(bounds.Right - d, bounds.Bottom - d, d, d, 0, 90);
+                path.AddArc(bounds.X, bounds.Bottom - d, d, d, 90, 90);
+                path.CloseFigure();
+                e.Graphics.FillPath(fill, path);
+                e.Graphics.DrawPath(border, path);
+            }
+            using (LinearGradientBrush accent = new LinearGradientBrush(
+                new Rectangle(0, 12, 3, Height - 24),
+                Color.FromArgb(146, 103, 201), Color.FromArgb(224, 190, 255), LinearGradientMode.Vertical))
+                e.Graphics.FillRoundedRectangle(accent, new Rectangle(0, 12, 3, Height - 24), 2);
         }
     }
 
