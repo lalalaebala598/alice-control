@@ -261,7 +261,7 @@ test("global mini player uses the existing station transport and shared volume s
   assert.match(html, /id="miniVolume"/);
   assert.match(app, /function updateMiniPlayerVisibility\(page\)/);
   assert.match(app, /performPlayback\("toggle"\)/);
-  assert.match(app, /\[el\("volume"\), el\("musicVolume"\), el\("miniVolume"\), el\("expandedVolume"\)\]/);
+  assert.match(app, /\[el\("volume"\), el\("musicVolume"\), el\("miniVolume"\), el\("expandedVolume"\), el\("lyricsVolume"\)\]/);
 });
 
 test("overview and music feedback controls share synchronized rating state", () => {
