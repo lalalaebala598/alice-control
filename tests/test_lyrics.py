@@ -43,6 +43,31 @@ class LyricsParsingTests(unittest.TestCase):
         self.assertTrue(result["instrumental"])
         self.assertEqual(result["lines"], [])
 
+    def test_authenticated_yandex_lyrics_are_preferred_and_parsed(self):
+        class FakeTrackLyrics:
+            def fetch_lyrics(self):
+                return "[00:01.00]From Yandex"
+        class FakeClient:
+            def tracks_lyrics(self, track_id, format_="TEXT"):
+                self.request = (track_id, format_)
+                return FakeTrackLyrics()
+        client = FakeClient()
+        with patch("alice_control.music_library._client", return_value=client), \
+             patch("alice_control.music_library._resolve_track_id", return_value="321"):
+            result = lyrics.fetch_yandex_lyrics("x-token", "opaque-id", "Yandex Song", "Yandex Artist", "Album", 190)
+        self.assertTrue(result["synced"])
+        self.assertEqual(result["provider"], "Яндекс Музыка")
+        self.assertEqual(result["lines"], [{"time": 1.0, "text": "From Yandex"}])
+        self.assertEqual(client.request, ("321", "LRC"))
+
+    def test_yandex_lyrics_fall_back_when_catalog_has_no_lyrics(self):
+        class FakeClient:
+            def tracks_lyrics(self, track_id, format_="TEXT"):
+                return None
+        with patch("alice_control.music_library._client", return_value=FakeClient()), \
+             patch("alice_control.music_library._resolve_track_id", return_value="322"):
+            self.assertIsNone(lyrics.fetch_yandex_lyrics("x-token", "322", "No Lyrics", "Artist", "Album", 190))
+
     def test_fetch_lyrics_uses_exact_track_lookup(self):
         item = {
             "trackName": "Unique Song 205",
