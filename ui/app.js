@@ -960,6 +960,9 @@ function renderLyricsResult(raw) {
   el("lyricsFooterStatus").textContent = result.synced
     ? "Построчная синхронизация · " + String(result.provider || "LRCLIB")
     : "Обычный текст · точные тайминги недоступны";
+  ["lyricsLines", "stageLyricsLines", "musicLyricsLines"].forEach(id => {
+    el(id)?.classList.toggle("is-plain", !result.synced);
+  });
   lyricsLineNodes = renderLyricsList("lyricsLines", "karaoke-line");
   lyricsInlineLineNodes.stage = renderLyricsList("stageLyricsLines", "karaoke-line inline-lyric-line");
   lyricsInlineLineNodes.music = renderLyricsList("musicLyricsLines", "karaoke-line inline-lyric-line");
