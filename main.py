@@ -810,34 +810,42 @@ class Backend(QObject):
         threading.Thread(target=self._volume_worker, args=(device_key, device, requested, lock), daemon=True).start()
 
     def _volume_worker(self, key, device, requested, lock):
+        final_state = None
+        final_actual = None
+        final_confirmed = False
+        final_requested = requested
+        failed = False
         try:
             while True:
-                state = asyncio.run(self.glagol.set_volume(device, requested))
-                actual = state.get("volume") if state else None
-                confirmed = actual is not None and abs(actual - requested) <= 1
-                if state:
-                    self.stateUpdated.emit(json.dumps(state, ensure_ascii=False))
-                self.volumeResult.emit(json.dumps({
-                    "device_key": key, "requested": requested, "actual": actual,
-                    "confirmed": confirmed,
-                }, ensure_ascii=False))
+                final_requested = requested
+                final_state = asyncio.run(self.glagol.set_volume(device, requested))
+                final_actual = final_state.get("volume") if final_state else None
+                final_confirmed = final_actual is not None and abs(final_actual - requested) <= 1
                 with self._lock:
                     next_requested = self._volume_pending.pop(key, None)
                     if next_requested is None:
                         lock.release()
-                        return
+                        break
                 requested = next_requested
         except Exception as error:
+            failed = True
             logger.info("Не удалось изменить громкость станции %s: %s", device.get("ip"), type(error).__name__)
             with self._lock:
                 self._volume_pending.pop(key, None)
-            self.volumeResult.emit(json.dumps({
-                "device_key": key, "requested": requested, "actual": None, "confirmed": False,
-            }, ensure_ascii=False))
-            self.deviceError.emit(key, "Не удалось изменить громкость. Проверь сеть и повтори попытку.")
         finally:
             if lock.locked():
                 lock.release()
+        # Publish only the final coalesced value. The UI can keep the fader
+        # responsive while dragging without snapping back to an older request.
+        if final_state:
+            self.stateUpdated.emit(json.dumps(final_state, ensure_ascii=False))
+        self.volumeResult.emit(json.dumps({
+            "device_key": key, "requested": final_requested,
+            "actual": None if failed else final_actual,
+            "confirmed": False if failed else final_confirmed,
+        }, ensure_ascii=False))
+        if failed:
+            self.deviceError.emit(key, "Не удалось изменить громкость. Проверь сеть и повтори попытку.")
 
     @Slot(result=str)
     def getAudioOutputs(self):
