@@ -381,8 +381,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "2.0.4"'));
-  assert.ok(installer.includes("Alice Control · 2.0.4"));
+  assert.ok(updater.includes('APP_VERSION = "2.0.5"'));
+  assert.ok(installer.includes("Alice Control · 2.0.5"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -468,7 +468,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(app.includes("appPreferences.theme = button.dataset.themeChoice"));
   assert.ok(app.includes("applyTheme();"));
   assert.ok(html.includes("Тема оформления"));
-  assert.ok(updater.includes('APP_VERSION = "2.0.4"'));
+  assert.ok(updater.includes('APP_VERSION = "2.0.5"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -527,4 +527,39 @@ test("2.0.2 renders liked tracks in small pages and defers offscreen artwork", (
   assert.match(app, /libraryCoverObserver\.observe\(img\)/);
   assert.match(app, /new IntersectionObserver/);
   assert.match(app, /library-load-more/);
+});
+
+
+test("2.0.5 exposes a full-screen karaoke mode with lyrics from the backend", () => {
+  for (const id of ["lyricsOverlay", "lyricsClose", "lyricsTitle", "lyricsArtist", "lyricsCover", "lyricsBackdropArt", "lyricsLines", "lyricsStatus", "lyricsSyncBadge", "lyricsSeek", "lyricsToggle", "musicLyricsButton", "expandedLyricsButton"]) {
+    assert.match(html, new RegExp(`id="${id}"`));
+  }
+  assert.match(app, /backend\.loadLyrics\(/);
+  assert.match(app, /backend\.lyricsResult\.connect\(renderLyricsResult\)/);
+  assert.match(app, /function openLyricsOverlay\(\)/);
+  assert.match(app, /function ensureLyrics\(force = false\)/);
+  assert.match(app, /function renderLyricsAtPosition\(position\)/);
+  assert.match(app, /button\.textContent = String\(line\.text \|\| ""\)/);
+  assert.match(app, /sendSeek\(Number\(line\.time\) \|\| 0\)/);
+  assert.match(app, /renderLyricsAtPosition\(estimatedPlaybackPosition\(\)\)/);
+  assert.match(app, /\["lyricsSeek", "lyricsProgressFill", "lyricsPosition", "lyricsDuration"\]/);
+  assert.match(styles, /\.karaoke-overlay\[hidden\]/);
+  assert.match(styles, /\.karaoke-line\.is-active/);
+  assert.match(styles, /prefers-reduced-motion:reduce/);
+});
+
+test("2.0.5 lyrics requests are guarded against stale track responses", () => {
+  assert.match(app, /if \(result\.requestId !== lyricsRequestId \|\| lyricsTrackKey !== trackSignature\(currentState\)\) return/);
+  assert.match(app, /lyricsRequestedTrackKey === key/);
+  assert.match(app, /lyricsActiveLine = active/);
+  assert.match(app, /activeNode\.scrollIntoView/);
+  const backend = fs.readFileSync(path.join(root, "main.py"), "utf8");
+  assert.match(backend, /lyricsResult = Signal\(str\)/);
+  assert.match(backend, /def loadLyrics\(self, request_id, track_id, title, artist, album, duration\)/);
+  const provider = fs.readFileSync(path.join(root, "alice_control", "lyrics.py"), "utf8");
+  assert.match(provider, /https:\/\/lrclib\.net\/api/);
+  assert.match(provider, /def parse_lrc\(/);
+  assert.match(provider, /syncedLyrics/);
+  assert.match(provider, /def fetch_yandex_lyrics\(/);
+  assert.match(provider, /client\.tracks_lyrics\(resolved_id, format_="LRC"\)/);
 });
