@@ -1103,7 +1103,8 @@ function renderListeningStats(items){
   render("statsTopTracks",[...tracks.values()].map(x=>({name:x.title+" · "+x.artist,count:x.count})).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,"ru")));
 }
 function updateAmbientVisualizer(playing){const node=el("overviewVisualizer");if(!node)return;node.dataset.state=playing===true?"playing":playing===false?"paused":"idle";const label=el("visualizerState");if(label)label.textContent=playing===true?"ВОСПРОИЗВЕДЕНИЕ":playing===false?"ПАУЗА":"ОЖИДАНИЕ";}
-\nfunction loadListeningHistory(){if(!backend)return;try{renderListeningHistory(backend.getListeningHistory());}catch{el("historyStatus").textContent="Не удалось загрузить историю прослушиваний.";}}
+
+function loadListeningHistory(){if(!backend)return;try{renderListeningHistory(backend.getListeningHistory());}catch{el("historyStatus").textContent="Не удалось загрузить историю прослушиваний.";}}
 el("historyRefresh")?.addEventListener("click",loadListeningHistory);
 el("historyClear")?.addEventListener("click",()=>{if(!backend||!window.confirm("Очистить всю историю прослушиваний? Это действие нельзя отменить."))return;let result;try{result=JSON.parse(backend.clearListeningHistory());}catch{result={ok:false};}if(result.ok){loadListeningHistory();toast("История прослушиваний очищена.");}else toast(result.error||"Не удалось очистить историю.");});
 function applyKaraokePreferences(){document.documentElement.style.setProperty("--karaoke-font-scale",String(lyricsFontScale));const button=el("lyricsAutoScrollToggle");if(button){button.setAttribute("aria-pressed",String(lyricsAutoScroll));button.classList.toggle("is-active",lyricsAutoScroll);button.title=lyricsAutoScroll?"Автопрокрутка включена":"Автопрокрутка выключена";}}
