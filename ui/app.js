@@ -372,7 +372,7 @@ function renderUpdateCheck(raw) {
   try { result = JSON.parse(raw); } catch { result = { available: false, error: "Не удалось прочитать ответ GitHub." }; }
   el("updateCheckButton").disabled = false;
   el("updateCheckButton").querySelector("span").textContent = "Проверить обновления";
-  const currentVersion = result.currentVersion || "2.0.0";
+  const currentVersion = result.currentVersion || "2.0.3";
   if (!result.available) {
     availableUpdate = null;
     downloadedInstaller = "";
@@ -1746,7 +1746,7 @@ function renderVolumeResult(raw) {
   try { result = JSON.parse(raw); } catch { return; }
   if (!result || result.device_key !== selected) return;
   volumePending = false;
-  const keepOptimisticValue = volumeTimer !== null || volumeDragging;
+  const keepOptimisticValue = volumeTimer !== null || volumeDragging || Number(el("volume").value) !== Number(result.requested);
   if (!keepOptimisticValue) volumeDragging = false;
   updateVolumeControls();
   if (result.actual !== null && result.actual !== undefined) {
@@ -1766,7 +1766,7 @@ function renderVolumeResult(raw) {
       : `Станция сообщила ${result.actual}%; запрос на ${result.requested}% не подтверждён.`;
   } else {
     el("volumeValue").textContent = actualVolume === null ? "—" : `${actualVolume}%`;
-    if (actualVolume !== null && volumeTimer === null && !volumeDragging) { el("volume").value = String(Math.round(actualVolume / 5) * 5); el("musicVolume").value = el("volume").value; el("miniVolume").value = el("volume").value; if (el("expandedVolume")) el("expandedVolume").value = el("volume").value; el("musicVolumeValue").textContent = `${actualVolume}%`; el("expandedVolumeValue").textContent = `${actualVolume}%`; }
+    if (actualVolume !== null && volumeTimer === null && !volumeDragging && Number(el("volume").value) === Number(result.requested)) { el("volume").value = String(Math.round(actualVolume / 5) * 5); el("musicVolume").value = el("volume").value; el("miniVolume").value = el("volume").value; if (el("expandedVolume")) el("expandedVolume").value = el("volume").value; el("musicVolumeValue").textContent = `${actualVolume}%`; el("expandedVolumeValue").textContent = `${actualVolume}%`; }
     el("expandedVolumeValue").textContent = actualVolume === null ? "—" : `${actualVolume}%`;
     el("volumeHint").textContent = "Станция не подтвердила изменение. Показано последнее известное значение.";
   }
@@ -2197,7 +2197,7 @@ function initializeBackend() {
     backend.deviceError.connect(handleDeviceError);
     backend.getCatalog(fillCatalog);
     initializeDesktopOutput();
-    backend.appVersion((version) => { const label = String(version || "1.6.7").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
+    backend.appVersion((version) => { const label = String(version || "2.0.3").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
     backend.authState();
     loadPreferences();
     backend.checkForUpdates(false);
