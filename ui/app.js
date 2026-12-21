@@ -1008,7 +1008,9 @@ function renderLyricsList(containerId, className) {
 function centerLyricsLine(containerId, node) {
   const container = el(containerId);
   if (!container || !node || !container.offsetHeight) return;
-  const target = Math.max(0, node.offsetTop - (container.clientHeight - node.offsetHeight) / 2);
+  const containerRect = container.getBoundingClientRect();
+  const nodeRect = node.getBoundingClientRect();
+  const target = Math.max(0, container.scrollTop + nodeRect.top - containerRect.top - (container.clientHeight - nodeRect.height) / 2);
   const behavior = appPreferences.animations === false ? "auto" : "smooth";
   container.scrollTo({ top: target, behavior });
 }
