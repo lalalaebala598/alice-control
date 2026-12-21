@@ -981,7 +981,7 @@ html.pc-audio-mode .volume-block .equalizer-volume{margin-top:8px}
 
 /* 2.0.2 · soft spectrum shortcut for Yandex My Wave */
 .my-wave-row{display:flex;justify-content:center;margin:13px 0 2px}
-.my-wave-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:176px;padding:10px 19px;border:1px solid rgba(185,151,255,.22);border-radius:999px;background:linear-gradient(112deg,rgba(132,99,255,.16),rgba(70,204,190,.12) 52%,rgba(255,132,184,.14));color:#e9defb;font:700 11px/1.2 inherit;letter-spacing:.025em;box-shadow:0 5px 22px rgba(111,83,173,.12),inset 0 1px rgba(255,255,255,.07);cursor:pointer;transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease}
+.my-wave-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:176px;padding:10px 19px;border:1px solid rgba(185,151,255,.22);border-radius:999px;background:linear-gradient(112deg,rgba(132,99,255,.16),rgba(70,204,190,.12) 52%,rgba(255,132,184,.14));color:#e9defb;font-family:inherit;font-size:11px;font-weight:700;line-height:1.2;letter-spacing:.025em;box-shadow:0 5px 22px rgba(111,83,173,.12),inset 0 1px rgba(255,255,255,.07);cursor:pointer;transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease}
 .my-wave-button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;opacity:.9}
 .my-wave-button:hover{transform:translateY(-1px);border-color:rgba(185,151,255,.42);background:linear-gradient(112deg,rgba(132,99,255,.23),rgba(70,204,190,.18) 52%,rgba(255,132,184,.2));box-shadow:0 8px 26px rgba(111,83,173,.2),inset 0 1px rgba(255,255,255,.1)}
 .my-wave-button:active{transform:translateY(0) scale(.985)}
