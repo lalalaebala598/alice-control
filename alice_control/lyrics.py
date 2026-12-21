@@ -17,7 +17,7 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 _API = "https://lrclib.net/api"
-_USER_AGENT = "AliceControl/2.0.5 (desktop lyrics client)"
+_USER_AGENT = "AliceControl/2.0.6 (desktop lyrics client)"
 _CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
 _CACHE_LOCK = threading.Lock()
 _CACHE_TTL = 60 * 60 * 12
