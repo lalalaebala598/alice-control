@@ -1,4 +1,4 @@
-# Alice Control 2.0.6 — polished track ratings and heart-burst animation
+# Alice Control 2.0.6 — unified animated karaoke experience
 
 ## Alice Control 2.0.6
 
