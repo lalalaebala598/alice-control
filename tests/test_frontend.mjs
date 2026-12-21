@@ -576,3 +576,8 @@ test("2.0.6 inline karaoke toggles in the 3D stage and Music page", () => {
   assert.match(styles, /\.music-karaoke-layout\.is-lyrics-open/);
   assert.match(app, /if \(lyricsData\?\.synced\) renderLyricsAtPosition\(estimatedPlaybackPosition\(\)\)/);
 });
+
+test("2.0.6 clears inline karaoke state when playback is cleared", () => {
+  assert.match(app, /el\("speakerStage"\)\?\.classList\.remove\("is-lyrics-open"\)/);
+  assert.match(app, /el\("musicKaraokeLayout"\)\?\.classList\.remove\("is-lyrics-open"\)/);
+});
