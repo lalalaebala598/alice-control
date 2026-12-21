@@ -256,10 +256,11 @@ function updateMiniPlayerVisibility(page) {
 el("miniPlayPause")?.addEventListener("click", () => performPlayback("toggle"));
 function toggleInlineLyrics(context) {
   if (!stateHasTrack(currentState)) { toast("Сначала включи музыку."); return; }
+  if (!lyricsData?.lines?.length && lyricsTrackKey === trackSignature(currentState)) { toast("Для этого трека текст песни не найден."); return; }
   const isStage = context === "stage";
   const host = isStage ? el("speakerStage") : el("musicKaraokeLayout");
   const panel = isStage ? el("stageLyricsPanel") : el("musicLyricsInline");
-  const button = isStage ? el("stageLyricsButton") : el("musicLyricsButton");
+  const button = isStage ?  (isStage ? el("stageLyricsButton") : el("musicLyricsButton"));
   if (!host || !panel) return;
   const opening = !host.classList.contains("is-lyrics-open");
   if (opening) panel.hidden = false;
@@ -290,6 +291,7 @@ function openLyricsOverlay() {
   overlay.setAttribute("aria-hidden", "false");
   document.body.classList.add("lyrics-open");
   updateLyricsTrack(currentState, trackSignature(currentState));
+  updateLyricsAvailability();
   ensureLyrics();
   renderLyricsAtPosition(estimatedPlaybackPosition());
   el("lyricsClose").focus();
@@ -309,6 +311,7 @@ el("musicLyricsButton")?.addEventListener("click", () => toggleInlineLyrics("mus
 el("stageLyricsButton")?.addEventListener("click", () => toggleInlineLyrics("stage"));
 el("musicLyricsExpand")?.addEventListener("click", openLyricsOverlay);
 el("stageLyricsExpand")?.addEventListener("click", openLyricsOverlay);
+el("overviewLyricsCompactButton")?.addEventListener("click", () => toggleInlineLyrics("stage"));
 el("expandedLyricsButton")?.addEventListener("click", openLyricsOverlay);
 el("lyricsClose")?.addEventListener("click", closeLyricsOverlay);
 el("lyricsOverlay")?.addEventListener("click", event => {
@@ -937,6 +940,17 @@ function ensureLyrics(force = false) {
   );
 }
 
+function updateLyricsAvailability() {
+  const hasTrack = stateHasTrack(currentState);
+  const knownNoLyrics = lyricsTrackKey === trackSignature(currentState) && Array.isArray(lyricsData?.lines) && lyricsData.lines.length === 0;
+  const pending = hasTrack && lyricsTrackKey !== trackSignature(currentState);
+  const available = hasTrack && !knownNoLyrics;
+  for (const button of [el("stageLyricsButton"), el("overviewLyricsCompactButton"), el("musicLyricsButton"), el("expandedLyricsButton")].filter(Boolean)) {
+    button.disabled = !available;
+    button.classList.toggle("is-unavailable", !available);
+    button.title = !hasTrack ? "Нет активного трека" : knownNoLyrics ? "Для этого трека текст не найден" : pending ? "Проверяем наличие текста" : "Открыть текст песни";
+  }
+}
 function renderLyricsResult(raw) {
   let result;
   try { result = JSON.parse(raw); } catch { return; }
@@ -947,6 +961,7 @@ function renderLyricsResult(raw) {
     if (el("stageLyricsStatus")) el("stageLyricsStatus").textContent = result.error || "Текст песни не найден.";
     if (el("musicLyricsStatus")) el("musicLyricsStatus").textContent = result.error || "Текст песни не найден.";
     el("lyricsRetry").hidden = false;
+    updateLyricsAvailability();
     el("lyricsSyncBadge").textContent = "NOT FOUND";
     el("lyricsFooterStatus").textContent = "Можно попробовать поискать ещё раз";
     return;
@@ -964,8 +979,10 @@ function renderLyricsResult(raw) {
     if (el("stageLyricsStatus")) el("stageLyricsStatus").textContent = emptyMessage;
     if (el("musicLyricsStatus")) el("musicLyricsStatus").textContent = emptyMessage;
     el("lyricsRetry").hidden = false;
+    updateLyricsAvailability();
     return;
   }
+  updateLyricsAvailability();
   el("lyricsStatus").textContent = "";
   if (el("stageLyricsStatus")) el("stageLyricsStatus").textContent = "";
   if (el("musicLyricsStatus")) el("musicLyricsStatus").textContent = "";
