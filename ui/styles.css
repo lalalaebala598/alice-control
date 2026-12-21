@@ -1178,3 +1178,29 @@ body.lyrics-open{overflow:hidden}
 
 .music-karaoke-layout .music-hero{order:1}
 .music-karaoke-layout .music-lyrics-inline{order:0}
+
+/* 2.0.7 · stable responsive karaoke composition */
+#page-overview .device-heading-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.overview-lyrics-button{white-space:nowrap;min-height:36px}
+.music-karaoke-layout.is-lyrics-open{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);align-items:stretch}
+.music-karaoke-layout.is-lyrics-open .music-lyrics-inline{min-width:0;width:100%;min-height:clamp(340px,42vh,520px);max-height:560px;box-sizing:border-box}
+.music-karaoke-layout.is-lyrics-open .music-hero{grid-template-columns:minmax(96px,clamp(112px,13vw,164px)) minmax(0,1fr);gap:clamp(12px,1.8vw,22px);width:100%;min-width:0;margin:0;align-self:center;box-sizing:border-box}
+.music-karaoke-layout.is-lyrics-open .music-hero>*{min-width:0}
+.music-karaoke-layout.is-lyrics-open .music-hero .music-cover{width:100%;height:auto;aspect-ratio:1/1;max-width:164px;border-radius:20px}
+.music-karaoke-layout.is-lyrics-open .music-details{min-width:0;overflow-wrap:anywhere}
+.music-karaoke-layout.is-lyrics-open .music-details h3{font-size:clamp(17px,2vw,26px);line-height:1.16;overflow-wrap:anywhere;word-break:normal}
+.music-karaoke-layout.is-lyrics-open .music-details p,.music-karaoke-layout.is-lyrics-open .music-station span{font-size:clamp(11px,1.1vw,14px);overflow-wrap:anywhere;word-break:normal}
+.music-karaoke-layout.is-lyrics-open .music-station{margin-top:14px;min-width:0}
+.music-karaoke-layout.is-lyrics-open .music-lyrics-inline{padding:clamp(13px,1.6vw,20px)}
+.music-karaoke-layout.is-lyrics-open .inline-lyrics-lines{min-width:0}
+.karaoke-volume{display:grid;gap:8px;width:min(460px,100%);margin:0 auto;padding:11px 15px;border:1px solid rgba(255,255,255,.13);border-radius:15px;background:rgba(255,255,255,.055);box-shadow:inset 0 1px rgba(255,255,255,.06)}
+.karaoke-volume-heading{display:flex;align-items:center;justify-content:space-between;color:rgba(246,236,255,.72);font-size:10px}
+.karaoke-volume-heading span{display:flex;align-items:center;gap:7px}
+.karaoke-volume-heading svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8}
+.karaoke-volume-heading strong{color:#fff;font-size:11px;font-variant-numeric:tabular-nums}
+.karaoke-volume-range{width:100%;margin:0;cursor:pointer}
+.karaoke-volume-range:disabled{opacity:.42;cursor:not-allowed}
+.karaoke-panel{grid-template-rows:auto auto minmax(0,1fr) auto auto}
+@media(max-width:850px){.music-karaoke-layout.is-lyrics-open{grid-template-columns:minmax(0,1fr)}.music-karaoke-layout.is-lyrics-open .music-hero{grid-template-columns:minmax(96px,140px) minmax(0,1fr);max-width:620px}.music-karaoke-layout.is-lyrics-open .music-lyrics-inline{min-height:280px;max-height:360px}}
+@media(max-width:520px){.music-karaoke-layout.is-lyrics-open .music-hero{grid-template-columns:92px minmax(0,1fr);gap:12px}.music-karaoke-layout.is-lyrics-open .music-details h3{font-size:17px}.karaoke-volume{padding:9px 12px}}
+@media(prefers-reduced-motion:reduce){.karaoke-volume-range{transition:none!important}}

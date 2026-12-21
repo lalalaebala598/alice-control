@@ -261,7 +261,7 @@ test("global mini player uses the existing station transport and shared volume s
   assert.match(html, /id="miniVolume"/);
   assert.match(app, /function updateMiniPlayerVisibility\(page\)/);
   assert.match(app, /performPlayback\("toggle"\)/);
-  assert.match(app, /\[el\("volume"\), el\("musicVolume"\), el\("miniVolume"\), el\("expandedVolume"\)\]/);
+  assert.match(app, /\[el\("volume"\), el\("musicVolume"\), el\("miniVolume"\), el\("expandedVolume"\), el\("lyricsVolume"\)\]/);
 });
 
 test("overview and music feedback controls share synchronized rating state", () => {
@@ -381,8 +381,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "2.0.6"'));
-  assert.ok(installer.includes("Alice Control · 2.0.6"));
+  assert.ok(updater.includes('APP_VERSION = "2.0.7"'));
+  assert.ok(installer.includes("Alice Control · 2.0.7"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -468,7 +468,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(app.includes("appPreferences.theme = button.dataset.themeChoice"));
   assert.ok(app.includes("applyTheme();"));
   assert.ok(html.includes("Тема оформления"));
-  assert.ok(updater.includes('APP_VERSION = "2.0.6"'));
+  assert.ok(updater.includes('APP_VERSION = "2.0.7"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -580,4 +580,18 @@ test("2.0.6 inline karaoke toggles in the 3D stage and Music page", () => {
 test("2.0.6 clears inline karaoke state when playback is cleared", () => {
   assert.match(app, /el\("speakerStage"\)\?\.classList\.remove\("is-lyrics-open"\)/);
   assert.match(app, /el\("musicKaraokeLayout"\)\?\.classList\.remove\("is-lyrics-open"\)/);
+});
+
+test("2.0.7 keeps Overview karaoke access visible and constrains the music layout", () => {
+  assert.match(html, /id="stageLyricsButton"/);
+  assert.match(html, /device-heading-actions[\s\S]*?id="stageLyricsButton"/);
+  assert.match(html, /id="lyricsVolume"/);
+  assert.match(styles, /\.music-karaoke-layout\.is-lyrics-open \.music-hero\{grid-template-columns:minmax\(96px/);
+  assert.match(styles, /\.music-karaoke-layout\.is-lyrics-open \.music-details h3/);
+});
+test("2.0.7 synchronizes fullscreen karaoke volume with every other volume control", () => {
+  assert.match(app, /el\("lyricsVolume"\)\?\.addEventListener\("input", previewAnyVolume\)/);
+  assert.match(app, /lyricsSlider = el\("lyricsVolume"\)/);
+  assert.match(app, /el\("lyricsVolumeValue"\)/);
+  assert.match(app, /el\("lyricsVolume"\)\]/);
 });

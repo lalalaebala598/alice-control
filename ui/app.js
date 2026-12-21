@@ -446,7 +446,7 @@ function renderUpdateCheck(raw) {
   try { result = JSON.parse(raw); } catch { result = { available: false, error: "Не удалось прочитать ответ GitHub." }; }
   el("updateCheckButton").disabled = false;
   el("updateCheckButton").querySelector("span").textContent = "Проверить обновления";
-  const currentVersion = result.currentVersion || "2.0.5";
+  const currentVersion = result.currentVersion || "2.0.7";
   if (!result.available) {
     availableUpdate = null;
     downloadedInstaller = "";
@@ -731,6 +731,7 @@ function clearPlayerState() {
   el("volume").value = "0";
   if (el("musicVolume")) { el("musicVolume").value = "0"; el("musicVolumeValue").textContent = "—"; }
   if (el("expandedVolume")) { el("expandedVolume").value = "0"; el("expandedVolumeValue").textContent = "—"; }
+  if (el("lyricsVolume")) { el("lyricsVolume").value = "0"; el("lyricsVolumeValue").textContent = "—"; }
   el("volumeHint").textContent = "Текущее значение появится после ответа станции.";
   showCover(null);
   pendingCoverUrl = "";
@@ -1969,11 +1970,12 @@ function sendVolume() {
 }
 
 function mirrorVolumeSlider(source) {
-  for (const target of [el("volume"), el("musicVolume"), el("miniVolume"), el("expandedVolume")].filter(Boolean)) {
+  for (const target of [el("volume"), el("musicVolume"), el("miniVolume"), el("expandedVolume"), el("lyricsVolume")].filter(Boolean)) {
     if (target !== source) { target.value = source.value; target.style.setProperty("--volume-progress", String(source.value) + "%"); }
   }
   el("volumeValue").textContent = String(source.value) + "%";
   el("musicVolumeValue").textContent = String(source.value) + "%";
+  if (el("lyricsVolumeValue")) el("lyricsVolumeValue").textContent = String(source.value) + "%";
 }
 function previewAnyVolume(event) {
   const source = event.currentTarget;
@@ -1985,7 +1987,8 @@ el("volume").addEventListener("input", previewAnyVolume);
 el("musicVolume").addEventListener("input", previewAnyVolume);
 el("miniVolume").addEventListener("input", previewAnyVolume);
 el("expandedVolume")?.addEventListener("input", previewAnyVolume);
-for (const slider of [el("volume"), el("musicVolume"), el("miniVolume"), el("expandedVolume")].filter(Boolean)) slider.addEventListener("change", () => { if (volumeTimer !== null) sendVolume(); });
+el("lyricsVolume")?.addEventListener("input", previewAnyVolume);
+for (const slider of [el("volume"), el("musicVolume"), el("miniVolume"), el("expandedVolume"), el("lyricsVolume")].filter(Boolean)) slider.addEventListener("change", () => { if (volumeTimer !== null) sendVolume(); });
 
 function syncEqualizerBars() {
   const value = Number(el("volume").value) || 0;
@@ -2006,11 +2009,12 @@ function updateVolumeControls() {
   slider.step = "5";
   slider.style.setProperty("--volume-progress", `${Math.max(0, Math.min(100, Number(slider.value) || 0))}%`);
   syncEqualizerBars();
-  const musicSlider = el("musicVolume"), miniSlider = el("miniVolume"), expandedSlider = el("expandedVolume");
-  for (const mirror of [musicSlider, miniSlider, expandedSlider].filter(Boolean)) {
+  const musicSlider = el("musicVolume"), miniSlider = el("miniVolume"), expandedSlider = el("expandedVolume"), lyricsSlider = el("lyricsVolume");
+  for (const mirror of [musicSlider, miniSlider, expandedSlider, lyricsSlider].filter(Boolean)) {
     mirror.disabled = slider.disabled; mirror.value = slider.value; mirror.step = slider.step;
     mirror.style.setProperty("--volume-progress", String(slider.value) + "%");
   }
+  if (el("lyricsVolumeValue")) el("lyricsVolumeValue").textContent = actualVolume === null ? "—" : `${actualVolume}%`;
   slider.classList.toggle("is-changing", volumeDragging || volumePending);
   el("quickVolumeButton").disabled = pcPlaybackMode ? volumePending : (!online || !authConnected || volumePending);
 }
@@ -2031,10 +2035,12 @@ function renderVolumeResult(raw) {
       el("musicVolume").value = el("volume").value;
       el("miniVolume").value = el("volume").value;
       if (el("expandedVolume")) el("expandedVolume").value = el("volume").value;
+      if (el("lyricsVolume")) el("lyricsVolume").value = el("volume").value;
       el("miniVolume").style.setProperty("--volume-progress", el("volume").value + "%");
     }
     el("musicVolumeValue").textContent = `${result.actual}%`;
     el("expandedVolumeValue").textContent = `${result.actual}%`;
+    if (el("lyricsVolumeValue")) el("lyricsVolumeValue").textContent = `${result.actual}%`;
     el("volumeHint").textContent = result.confirmed
       ? `Станция подтвердила громкость ${result.actual}%.`
       : `Станция сообщила ${result.actual}%; запрос на ${result.requested}% не подтверждён.`;
@@ -2042,6 +2048,7 @@ function renderVolumeResult(raw) {
     el("volumeValue").textContent = actualVolume === null ? "—" : `${actualVolume}%`;
     if (actualVolume !== null && volumeTimer === null && !volumeDragging && Number(el("volume").value) === Number(result.requested)) { el("volume").value = String(Math.round(actualVolume / 5) * 5); el("musicVolume").value = el("volume").value; el("miniVolume").value = el("volume").value; if (el("expandedVolume")) el("expandedVolume").value = el("volume").value; el("musicVolumeValue").textContent = `${actualVolume}%`; el("expandedVolumeValue").textContent = `${actualVolume}%`; }
     el("expandedVolumeValue").textContent = actualVolume === null ? "—" : `${actualVolume}%`;
+    if (el("lyricsVolumeValue")) el("lyricsVolumeValue").textContent = actualVolume === null ? "—" : `${actualVolume}%`;
     el("volumeHint").textContent = "Станция не подтвердила изменение. Показано последнее известное значение.";
   }
   updateVolumeControls();
@@ -2472,7 +2479,7 @@ function initializeBackend() {
     backend.deviceError.connect(handleDeviceError);
     backend.getCatalog(fillCatalog);
     initializeDesktopOutput();
-    backend.appVersion((version) => { const label = String(version || "2.0.5").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
+    backend.appVersion((version) => { const label = String(version || "2.0.7").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
     backend.authState();
     loadPreferences();
     backend.checkForUpdates(false);
