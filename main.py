@@ -35,6 +35,7 @@ from alice_control.artwork import ArtworkEngine
 from alice_control.devices import guess_station_model
 from alice_control.glagol import GlagolClient
 from alice_control.music_library import MusicAuthError, MusicLibraryError, load_library, prepare_library_playback, set_track_feedback
+from alice_control.lyrics import LyricsError, fetch_lyrics
 from alice_control.desktop_audio import resolve_track_stream
 from alice_control.storage import COVER_DIR, load_preferences, load_profiles, save_preferences, save_profiles
 from alice_control.state import is_allowed_cover_host
@@ -89,6 +90,7 @@ class Backend(QObject):
     notificationRequested = Signal(str, str)
     musicLibraryUpdated = Signal(str)
     musicActionFinished = Signal(str)
+    lyricsResult = Signal(str)
     libraryPlaybackFinished = Signal(str)
     pcStreamReady = Signal(str)
     pcPlaybackChanged = Signal(str)
@@ -108,6 +110,8 @@ class Backend(QObject):
         self._library_busy = False
         self._library_refresh_pending = False
         self._feedback_lock = threading.Lock()
+        self._lyrics_busy: set[str] = set()
+        self._lyrics_lock = threading.Lock()
         self._command_locks: dict[str, threading.Lock] = {}
         self._state_busy: set[str] = set()
         self._volume_locks: dict[str, threading.Lock] = {}
@@ -559,6 +563,41 @@ class Backend(QObject):
         self.musicLibraryUpdated.emit(json.dumps(result, ensure_ascii=False))
         if refresh_pending:
             self.loadMusicLibrary(True)
+
+    @Slot(str, str, str, str, str)
+    def loadLyrics(self, request_id, title, artist, album, duration):
+        request_id = str(request_id or "")[:120]
+        title, artist, album = str(title or "").strip(), str(artist or "").strip(), str(album or "").strip()
+        if not request_id:
+            return
+        if not title or not artist:
+            self.lyricsResult.emit(json.dumps({"requestId": request_id, "ok": False, "error": "Не удалось определить песню."}, ensure_ascii=False))
+            return
+        with self._lyrics_lock:
+            if request_id in self._lyrics_busy:
+                return
+            self._lyrics_busy.add(request_id)
+        threading.Thread(
+            target=self._lyrics_worker,
+            args=(request_id, title, artist, album, str(duration or "")),
+            daemon=True,
+        ).start()
+
+    def _lyrics_worker(self, request_id, title, artist, album, duration):
+        try:
+            result = fetch_lyrics(title, artist, album, duration)
+        except LyricsError as error:
+            result = {"ok": False, "error": str(error)}
+        except Exception as error:
+            logger.info("Lyrics lookup failed: %s", type(error).__name__)
+            result = {"ok": False, "error": "Не удалось загрузить текст песни."}
+        finally:
+            with self._lyrics_lock:
+                self._lyrics_busy.discard(request_id)
+        result["requestId"] = request_id
+        result["title"] = title
+        result["artist"] = artist
+        self.lyricsResult.emit(json.dumps(result, ensure_ascii=False))
 
     @Slot(str, str, str, str, str)
     def playLibraryItem(self, device_key, kind, item_id, title, artist):
