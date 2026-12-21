@@ -897,8 +897,13 @@ function ensureLyrics(force = false) {
   lyricsData = null;
   lyricsActiveLine = -1;
   lyricsLineNodes = [];
+  lyricsInlineLineNodes = { stage: [], music: [] };
   el("lyricsLines").replaceChildren();
+  el("stageLyricsLines")?.replaceChildren();
+  el("musicLyricsLines")?.replaceChildren();
   el("lyricsStatus").textContent = "Ищем синхронизированный текст…";
+  if (el("stageLyricsStatus")) el("stageLyricsStatus").textContent = "Ищем синхронизированный текст…";
+  if (el("musicLyricsStatus")) el("musicLyricsStatus").textContent = "Ищем синхронизированный текст…";
   el("lyricsRetry").hidden = true;
   el("lyricsSyncBadge").textContent = "SEARCHING";
   const requestId = "lyrics-" + (++lyricsRequestSequence);
@@ -929,7 +934,10 @@ function renderLyricsResult(raw) {
   }
   lyricsData = result;
   lyricsLineNodes = [];
+  lyricsInlineLineNodes = { stage: [], music: [] };
   el("lyricsLines").replaceChildren();
+  el("stageLyricsLines")?.replaceChildren();
+  el("musicLyricsLines")?.replaceChildren();
   const lines = Array.isArray(result.lines) ? result.lines : [];
   if (!lines.length) {
     const emptyMessage = result.instrumental ? "Инструментальная композиция" : "Для этой песни пока нет текста.";
