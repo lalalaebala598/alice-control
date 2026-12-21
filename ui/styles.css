@@ -987,3 +987,5 @@ html.pc-audio-mode .volume-block .equalizer-volume{margin-top:8px}
 .my-wave-button:active{transform:translateY(0) scale(.985)}
 html[data-theme="light"] .my-wave-button{color:#51416e;border-color:rgba(115,91,173,.2);box-shadow:0 5px 18px rgba(87,79,130,.09)}
 @media(prefers-reduced-motion:reduce){.my-wave-button{transition:none}.my-wave-button:hover{transform:none}}
+
+.library-load-more{display:flex;justify-content:center;min-width:190px;margin:14px auto 0;padding:9px 18px;border-radius:999px;font-size:10px}
