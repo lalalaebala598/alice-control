@@ -1970,11 +1970,12 @@ function sendVolume() {
 }
 
 function mirrorVolumeSlider(source) {
-  for (const target of [el("volume"), el("musicVolume"), el("miniVolume"), el("expandedVolume")].filter(Boolean)) {
+  for (const target of [el("volume"), el("musicVolume"), el("miniVolume"), el("expandedVolume"), el("lyricsVolume")].filter(Boolean)) {
     if (target !== source) { target.value = source.value; target.style.setProperty("--volume-progress", String(source.value) + "%"); }
   }
   el("volumeValue").textContent = String(source.value) + "%";
   el("musicVolumeValue").textContent = String(source.value) + "%";
+  if (el("lyricsVolumeValue")) el("lyricsVolumeValue").textContent = String(source.value) + "%";
 }
 function previewAnyVolume(event) {
   const source = event.currentTarget;
