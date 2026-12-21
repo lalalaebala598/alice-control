@@ -870,6 +870,7 @@ function ensureLyrics(force = false) {
   lyricsRequestId = requestId;
   backend.loadLyrics(
     requestId,
+    String(currentState.track_id || ""),
     String(currentState.title || ""),
     String(currentState.artist || ""),
     String(currentState.album || ""),
