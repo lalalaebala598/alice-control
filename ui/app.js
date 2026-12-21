@@ -798,7 +798,7 @@ function renderMusicLibrary(raw) {
   if (!result || !result.ok) {
     el("likedSyncStatus").textContent = result?.error || "Не удалось загрузить любимые треки.";
     el("likedTracksGrid").innerHTML = '<div class="empty-state">Музыкальная библиотека временно недоступна. Попробуй синхронизировать ещё раз.</div>';
-    el("likedArtistsGrid").innerHTML = '<div class="empty-state">Не удалось загрузить исполнителей.</div>'; return;
+    el("likedArtistsGrid").innerHTML = '<div class="empty-state">Не удалось загрузить исполнителей.</div>'; el("likedDislikedTracksGrid").innerHTML = '<div class="empty-state">Не удалось загрузить дизлайки.</div>'; return;
   }
   musicLibrary=result; feedbackQueue.forEach(operation => applyFeedbackToLibrary(musicLibrary, operation)); renderLikedPage(); renderTrackFeedback();
 }
@@ -849,8 +849,8 @@ function renderLikedTrackList(container,tracks){
   appendNextPage();
 }
 function renderLikedPage(){
-  if(!musicLibrary)return;const tracks=musicLibrary.likedTracks||[],artists=musicLibrary.artists||[];
-  el("likedCount").textContent=String(tracks.length);el("likedSyncStatus").textContent=musicLibrary.cached?"Мгновенно загружено из локального кэша · нажми «Синхронизировать» для обновления":(musicLibrary.user?`Аккаунт: ${musicLibrary.user} · синхронизировано с Яндекс Музыкой`:"Синхронизировано с Яндекс Музыкой");
+  if(!musicLibrary)return;const tracks=musicLibrary.likedTracks||[],disliked=musicLibrary.dislikedTracks||[],artists=musicLibrary.artists||[];
+  el("likedCount").textContent=String(tracks.length);el("likedDislikedCount").textContent=`${disliked.length} ${disliked.length===1?"трек":"треков"}`;el("likedSyncStatus").textContent=musicLibrary.cached?"Мгновенно загружено из локального кэша · нажми «Синхронизировать» для обновления":(musicLibrary.user?`Аккаунт: ${musicLibrary.user} · синхронизировано с Яндекс Музыкой`:"Синхронизировано с Яндекс Музыкой");
   el("likedArtistCount").textContent=`${artists.length} ${artists.length===1?"исполнитель":"исполнителей"}`;
   el("likedPlayAll").disabled=!authConnected||!selectedDevice()?.online;
   const grid=el("likedArtistsGrid");grid.replaceChildren();
@@ -858,7 +858,7 @@ function renderLikedPage(){
   else for(const artist of artists){const card=document.createElement("button");card.type="button";card.className="artist-card";const cover=createLibraryCover({name:artist.name,cover:artist.cover},"artist-card-cover");
     const copy=document.createElement("span");copy.className="artist-card-copy";const name=document.createElement("strong");name.textContent=artist.name;const count=document.createElement("small");count.textContent=`${artist.trackCount||0} треков`;
     copy.append(name,count);card.append(cover,copy);card.addEventListener("click",()=>openLikedArtist(artist));grid.append(card);}
-  const query=String(el("likedSearch")?.value||"").trim().toLocaleLowerCase();renderLikedTrackList(el("likedTracksGrid"),query?tracks.filter(item=>`${item.title||""} ${item.artist||""}`.toLocaleLowerCase().includes(query)):tracks);
+  const query=String(el("likedSearch")?.value||"").trim().toLocaleLowerCase();renderLikedTrackList(el("likedTracksGrid"),query?tracks.filter(item=>`${item.title||""} ${item.artist||""}`.toLocaleLowerCase().includes(query)):tracks);renderLikedTrackList(el("likedDislikedTracksGrid"),disliked);
   if(selectedLikedArtist){const updated=artists.find(a=>a.id===selectedLikedArtist.id||a.name===selectedLikedArtist.name);if(updated)renderLikedArtistDetail(updated);}
 }
 function sendStationMusicCommand(command){
@@ -1002,8 +1002,13 @@ function enqueueTrackFeedback(track, kind, enabled = null, sourceButton = null) 
 }
 function sendTrackFeedback(kind, sourceButton = null) {
   if (!currentState) return;
-  enqueueTrackFeedback({ id: String(currentState.track_id || ""), title: String(currentState.title || ""),
-    artist: String(currentState.artist || ""), album: String(currentState.album || "") }, kind, null, sourceButton);
+  const title = String(currentState.title || ""), artist = String(currentState.artist || "");
+  const rawId = String(currentState.track_id || "");
+  const validCatalogId = /^\\d+(?::\\d+)?$/.test(rawId);
+  const known = [...(musicLibrary?.likedTracks || []), ...(musicLibrary?.dislikedTracks || [])]
+    .find(item => feedbackTrackMatches(item, {title, artist}));
+  const trackId = validCatalogId ? rawId : (known?.id || rawId);
+  enqueueTrackFeedback({ id: trackId, title, artist, album: String(currentState.album || "") }, kind, null, sourceButton);
 }
 function renderTrackFeedbackResult(raw) {
   let result; try { result = JSON.parse(raw); } catch { result = { ok: false, error: "Не удалось прочитать ответ Яндекс Музыки." }; }
