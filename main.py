@@ -824,7 +824,6 @@ class Backend(QObject):
                 with self._lock:
                     next_requested = self._volume_pending.pop(key, None)
                     if next_requested is None:
-                        lock.release()
                         break
                 requested = next_requested
         except Exception as error:
