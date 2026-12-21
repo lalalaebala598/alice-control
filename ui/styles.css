@@ -1135,3 +1135,5 @@ body.lyrics-open{overflow:hidden}
   .karaoke-overlay{animation:none}.karaoke-close,.karaoke-line,.karaoke-transport,.karaoke-play{transition:none}
   .karaoke-live-dot{animation:none}.karaoke-line.is-active{transform:none}
 }
+
+.expanded-player-extras{gap:10px;flex-wrap:wrap}
