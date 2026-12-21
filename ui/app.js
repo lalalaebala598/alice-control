@@ -285,7 +285,7 @@ function toggleInlineLyrics(context) {
   if (opening) {
     updateLyricsTrack(currentState, trackSignature(currentState));
     ensureLyrics();
-    renderLyricsAtPosition(estimatedPlaybackPosition());
+    renderLyricsAtPosition(estimatedPlaybackPosition(), true);
   }
 }
 function openLyricsOverlay() {
@@ -1045,7 +1045,7 @@ function centerLyricsLine(containerId, node) {
   container.scrollTo({ top: target, behavior });
 }
 
-function renderLyricsAtPosition(position) {
+function renderLyricsAtPosition(position, forceCenter = false) {
   if (!lyricsData?.synced || !Number.isFinite(position)) return;
   const lines = lyricsData.lines || [];
   let low = 0, high = lines.length - 1, active = -1;
@@ -1054,7 +1054,8 @@ function renderLyricsAtPosition(position) {
     if (Number(lines[mid].time) <= position + 0.045) { active = mid; low = mid + 1; }
     else high = mid - 1;
   }
-  if (active === lyricsActiveLine) return;
+  const activeChanged = active !== lyricsActiveLine;
+  if (!activeChanged && !forceCenter) return;
   lyricsActiveLine = active;
   const allViews = [
     { id: "lyricsLines", nodes: lyricsLineNodes, open: lyricsOverlayOpen },
@@ -1062,7 +1063,7 @@ function renderLyricsAtPosition(position) {
     { id: "musicLyricsLines", nodes: lyricsInlineLineNodes.music, open: el("musicKaraokeLayout")?.classList.contains("is-lyrics-open") },
   ];
   allViews.forEach(view => {
-    view.nodes.forEach((node, index) => {
+    if (activeChanged) view.nodes.forEach((node, index) => {
       node.classList.toggle("is-active", index === active);
       node.classList.toggle("is-previous", index < active);
       node.classList.toggle("is-next", index > active && index <= active + 2);
