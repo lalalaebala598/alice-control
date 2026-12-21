@@ -978,19 +978,20 @@ function dispatchNextTrackFeedback() {
   const operation = feedbackQueue[0];
   renderTrackFeedback();
   el("trackFeedbackHint").textContent = `Сохраняем отметку в Яндекс Музыке · в очереди ${feedbackQueue.length}…`;
-  backend.setTrackFeedback(operation.trackId, operation.title, operation.artist, operation.kind, operation.enabled);
+  backend.setTrackFeedback(operation.trackId, operation.title, operation.artist, operation.album, operation.kind, operation.enabled);
 }
 function enqueueTrackFeedback(track, kind, enabled = null, sourceButton = null) {
   if (!backend || !authConnected) { toast("Сначала подключи аккаунт Яндекса."); return; }
   const trackId = String(track?.id || track?.track_id || "");
   const title = String(track?.title || "");
   const artist = String(track?.artist || "");
+  const album = String(track?.album || "");
   if (!trackId && !title) { toast("Не удалось определить трек."); return; }
   if (!musicLibrary) musicLibrary = { likedTracks: [], dislikedTracks: [], artists: [] };
   const liked = (musicLibrary.likedTracks || []).some(item => feedbackTrackMatches(item, {id:trackId,title,artist}));
   const disliked = (musicLibrary.dislikedTracks || []).some(item => feedbackTrackMatches(item, {id:trackId,title,artist}));
   const nextEnabled = enabled === null ? !(kind === "like" ? liked : disliked) : !!enabled;
-  const operation = { trackId, title, artist, kind, enabled: nextEnabled,
+  const operation = { trackId, title, artist, album, kind, enabled: nextEnabled,
     item: { ...track, id: trackId, title, artist, kind: "track" } };
   applyFeedbackToLibrary(musicLibrary, operation);
   feedbackQueue.push(operation);
