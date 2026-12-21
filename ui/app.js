@@ -460,7 +460,7 @@ function renderUpdateCheck(raw) {
   try { result = JSON.parse(raw); } catch { result = { available: false, error: "Не удалось прочитать ответ GitHub." }; }
   el("updateCheckButton").disabled = false;
   el("updateCheckButton").querySelector("span").textContent = "Проверить обновления";
-  const currentVersion = result.currentVersion || "2.0.7";
+  const currentVersion = result.currentVersion || "3.0.0";
   if (!result.available) {
     availableUpdate = null;
     downloadedInstaller = "";
@@ -508,12 +508,12 @@ function renderUpdateDownload(raw) {
   }
   downloadedInstaller = result.path;
   el("updateTitle").textContent = `Обновление ${result.version} готово`;
-  el("updateSummary").textContent = "Файл проверен. Нажми, чтобы открыть мастер установки.";
-  el("updateAction").disabled = false;
-  el("updateAction").querySelector("span").textContent = "Установить";
-  el("updateAction").querySelector("svg use").setAttribute("href", "#i-download");
-  el("updateCheckStatus").textContent = `Версия ${result.version} скачана и проверена.`;
-  toast(`Обновление ${result.version} готово к установке.`);
+  el("updateSummary").textContent = "Файл проверен. Запускаем установку…";
+  el("updateAction").disabled = true;
+  el("updateAction").querySelector("span").textContent = "Устанавливаем…";
+  el("updateCheckStatus").textContent = "Файл проверен. Приложение перезапустится после установки.";
+  toast(`Устанавливаем Alice Control ${result.version}.`);
+  backend.installUpdate(downloadedInstaller);
 }
 
 function renderDevices(raw) {
@@ -2233,9 +2233,10 @@ function renderAuthStatus(message) {
   el("authText").textContent = message;
   const wasConnected = authConnected;
   authConnected = /аккаунт яндекса подключён/i.test(message) && !/не подключён|отключён/i.test(message);
-  el("loginButton").hidden = authConnected;
+  const authChecking = /проверяем|создаём QR-код|авторизация уже запущена/i.test(message);
+  el("loginButton").hidden = authConnected || authChecking;
   el("logoutButton").hidden = !authConnected;
-  el("qrRow").hidden = authConnected;
+  el("qrRow").hidden = authConnected || !el("qr").getAttribute("src");
   el("authBanner").hidden = authConnected;
   updatePlayButtons(currentState && currentState.playing);
   updateVolumeControls();
@@ -2540,6 +2541,7 @@ function initializeBackend() {
     backend.qrReady.connect((dataUrl) => {
       const qr = el("qr");
       qr.src = dataUrl;
+      el("qrRow").hidden = authConnected;
       go("settings");
     });
     backend.commandResult.connect(renderCommandResult);
@@ -2567,7 +2569,11 @@ function initializeBackend() {
     backend.deviceError.connect(handleDeviceError);
     backend.getCatalog(fillCatalog);
     initializeDesktopOutput();
-    backend.appVersion((version) => { const label = String(version || "2.0.7").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
+    backend.appVersion((version) => { const label = String(version || "3.0.0").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
+    const formatBytes = (bytes) => { const value = Math.max(0, Number(bytes) || 0); if (value < 1024) return value + " Б"; const units = ["КБ","МБ","ГБ","ТБ"]; let size = value / 1024, index = 0; while (size >= 1024 && index < units.length - 1) { size /= 1024; index++; } return size.toFixed(1).replace(".", ",") + " " + units[index]; };
+    const refreshStorageInfo = () => { try { const info = JSON.parse(backend.getStorageInfo()); el("appSizeValue").textContent = formatBytes(info.appBytes); el("cacheSizeValue").textContent = formatBytes(info.cacheBytes); el("totalSizeValue").textContent = formatBytes(info.totalBytes); } catch { el("appSizeValue").textContent = "Недоступно"; el("cacheSizeValue").textContent = "Недоступно"; el("totalSizeValue").textContent = "Недоступно"; } };
+    refreshStorageInfo();
+    el("clearCacheButton").addEventListener("click", () => { const result = JSON.parse(backend.clearCache()); if (result.ok) { toast("Кэш обложек очищен."); refreshStorageInfo(); } else toast(result.error || "Не удалось очистить кэш."); });
     backend.authState();
     loadPreferences();
     backend.checkForUpdates(false);

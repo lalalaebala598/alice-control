@@ -24,7 +24,7 @@ import qrcode
 from PIL import Image
 from zeroconf import ServiceBrowser, ServiceListener, Zeroconf
 
-from PySide6.QtCore import QObject, QProcess, QUrl, Signal, Slot
+from PySide6.QtCore import QObject, QProcess, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QIcon
 from PySide6.QtMultimedia import QAudioOutput, QMediaDevices, QMediaPlayer
 from PySide6.QtWidgets import QApplication, QMainWindow, QMenu, QStyle, QSystemTrayIcon
@@ -37,7 +37,7 @@ from alice_control.glagol import GlagolClient
 from alice_control.music_library import MusicAuthError, MusicLibraryError, load_library, prepare_library_playback, set_track_feedback
 from alice_control.lyrics import LyricsError, fetch_lyrics, fetch_yandex_lyrics
 from alice_control.desktop_audio import resolve_track_stream
-from alice_control.storage import COVER_DIR, load_preferences, load_profiles, save_preferences, save_profiles
+from alice_control.storage import COVER_DIR, app_data_dir, load_preferences, load_profiles, save_preferences, save_profiles
 from alice_control.history import add_listening_history, clear_listening_history, get_listening_history
 from alice_control.state import is_allowed_cover_host
 from alice_control.updater import APP_VERSION, UpdateError, check_for_update, download_verified_update
@@ -146,6 +146,38 @@ class Backend(QObject):
     @Slot(result=str)
     def appVersion(self):
         return APP_VERSION
+
+    @Slot(result=str)
+    def getStorageInfo(self):
+        def folder_size(path: Path) -> int:
+            total = 0
+            try:
+                for item in path.rglob("*"):
+                    if item.is_file():
+                        try:
+                            total += item.stat().st_size
+                        except OSError:
+                            continue
+            except OSError:
+                return total
+            return total
+        cache_size = folder_size(COVER_DIR)
+        app_size = folder_size(Path(sys.executable).resolve().parent) if getattr(sys, "frozen", False) else folder_size(ROOT)
+        return json.dumps({"appBytes": app_size, "cacheBytes": cache_size, "totalBytes": app_size + cache_size})
+
+    @Slot(result=str)
+    def clearCache(self):
+        try:
+            if COVER_DIR.exists():
+                for item in COVER_DIR.iterdir():
+                    if item.is_file() or item.is_symlink():
+                        item.unlink(missing_ok=True)
+                    elif item.is_dir():
+                        import shutil
+                        shutil.rmtree(item)
+            return json.dumps({"ok": True})
+        except OSError:
+            return json.dumps({"ok": False, "error": "Не удалось очистить кэш. Возможно, файлы сейчас используются."}, ensure_ascii=False)
 
     @Slot(result=str)
     def getPreferences(self):
@@ -1357,6 +1389,11 @@ class MainWindow(QMainWindow):
         self.view.page().setWebChannel(self.channel)
         self.setCentralWidget(self.view)
         self.view.load(QUrl.fromLocalFile(str(ROOT / "ui" / "index.html")))
+        self.updateTimer = QTimer(self)
+        self.updateTimer.setInterval(6 * 60 * 60 * 1000)
+        self.updateTimer.timeout.connect(lambda: self.backend.checkForUpdates(False))
+        QTimer.singleShot(8000, lambda: self.backend.checkForUpdates(False))
+        self.updateTimer.start()
 
     def _restoreWindow(self):
         if self.isMinimized():
