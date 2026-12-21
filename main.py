@@ -638,8 +638,8 @@ class Backend(QObject):
             return True
         return norm(state.get("title")) in {norm(value) for value in target.get("trackTitles", []) if value} and (not target.get("artist") or norm(state.get("artist")) == norm(target.get("artist")))
 
-    @Slot(str, str, str, str, bool)
-    def setTrackFeedback(self, track_id, title, artist, feedback, enabled):
+    @Slot(str, str, str, str, str, bool)
+    def setTrackFeedback(self, track_id, title, artist, album, feedback, enabled):
         with self._lock:
             token = self.x_token
         if not token:
@@ -647,20 +647,19 @@ class Backend(QObject):
             return
         threading.Thread(
             target=self._track_feedback_worker,
-            args=(token, str(track_id or ""), str(title or ""), str(artist or ""), str(feedback or ""), bool(enabled)),
+            args=(token, str(track_id or ""), str(title or ""), str(artist or ""), str(album or ""), str(feedback or ""), bool(enabled)),
             daemon=True,
         ).start()
 
-    def _track_feedback_worker(self, token, track_id, title, artist, feedback, enabled):
+    def _track_feedback_worker(self, token, track_id, title, artist, album, feedback, enabled):
         try:
-            # All library mutations share one lock. Rapid clicks are queued by the
-            # frontend and this lock also protects against accidental parallel callers.
+            # Serialize all mutations and verify each one against the same Yandex account.
             with self._feedback_lock:
                 with self._lock:
                     session_matches = token == self.x_token
                 if not session_matches:
                     raise MusicLibraryError("Аккаунт Яндекса изменился. Повтори действие.")
-                result = set_track_feedback(token, track_id, title, artist, feedback, enabled)
+                result = set_track_feedback(token, track_id, title, artist, album, feedback, enabled)
                 with self._lock:
                     if token != self.x_token:
                         raise MusicLibraryError("Аккаунт Яндекса изменился во время запроса. Обнови библиотеку.")
