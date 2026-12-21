@@ -1251,7 +1251,7 @@ body.lyrics-open{overflow:hidden}
 .history-empty-icon{display:grid;place-items:center;width:62px;height:62px;border:1px solid rgba(205,158,240,.2);border-radius:20px;background:rgba(175,117,220,.1);color:#e1c4fa;font-size:29px}
 .history-empty strong{color:#f3eaf9;font-size:15px}.history-empty small{max-width:330px;font-size:11px;line-height:1.6}
 .karaoke-display-tools{display:flex;align-items:center;gap:5px;padding:4px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.045)}
-.karaoke-tool-button{display:grid;place-items:center;min-width:31px;height:30px;padding:0 7px;border:0;border-radius:8px;background:transparent;color:rgba(247,237,255,.72);font:650 12px inherit;cursor:pointer;transition:background .2s,color .2s}
+.karaoke-tool-button{display:grid;place-items:center;min-width:31px;height:30px;padding:0 7px;border:0;border-radius:8px;background:transparent;color:rgba(247,237,255,.72);font:inherit;font-size:12px;font-weight:650;cursor:pointer;transition:background .2s,color .2s}
 .karaoke-tool-button:hover,.karaoke-tool-button.is-active{background:rgba(190,139,232,.18);color:#fff}.karaoke-tool-button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8}
 .karaoke-line{font-size:calc(clamp(20px,3.2vw,36px) * var(--karaoke-font-scale,1))}
 .inline-lyric-line{font-size:calc(clamp(15px,1.35vw,22px) * var(--karaoke-font-scale,1))}
