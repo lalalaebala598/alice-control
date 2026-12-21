@@ -40,13 +40,14 @@
     <symbol id="i-news" viewBox="0 0 24 24"><path d="M4 4h15v16H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm15 3h3v11a2 2 0 0 1-2 2h-1"/><path d="M7 8h4v4H7zm7 0h3m-3 4h3M7 15h10"/></symbol>
     <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3H3v5m0-5 7 7M16 3h5v5m0-5-7 7M3 16v5h5m-5 0 7-7m11 7h-5m5 0v-5m0 5-7-7"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-lyrics" viewBox="0 0 24 24"><path d="M5 4h14M5 9h14M5 14h9M5 19h6"/><path d="M18 14v6m0 0-2-2m2 2 2-2"/></symbol>
   </svg>
 
   <div class="app-shell">
     <aside class="sidebar">
       <a class="brand" href="#overview" aria-label="Alice Control — обзор">
         <span class="brand-mark"><img src="../assets/alice-control-icon.png" alt=""></span>
-        <span class="brand-name">ALICE<br><b>CONTROL</b></span><span class="version-pill">2.0.4</span>
+        <span class="brand-name">ALICE<br><b>CONTROL</b></span><span class="version-pill">2.0.5</span>
       </a>
       <div class="rail-label">ПРОСТРАНСТВО</div>
       <nav class="main-nav" aria-label="Основная навигация">
@@ -60,7 +61,7 @@
         <div class="rail-label">ПРИЛОЖЕНИЕ</div>
         <button class="nav-item" data-page="liked"><svg><use href="#i-heart"/></svg><span>Мне нравится</span></button>
         <button class="nav-item" data-page="settings"><svg><use href="#i-settings"/></svg><span>Настройки</span></button>
-        <p>Локальное управление колонками в домашней сети.</p><div class="app-version" id="appVersionLabel">2.0.4</div>
+        <p>Локальное управление колонками в домашней сети.</p><div class="app-version" id="appVersionLabel">2.0.5</div>
       </div>
     </aside>
 
@@ -185,7 +186,7 @@
 
       <section class="page" id="page-music" data-title="Музыка" data-crumb="ПЛЕЕР">
         <section class="surface music-page-surface">
-          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 2.0.4</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
+          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 2.0.5</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
           <div class="music-hero">
             <div class="music-cover cover-art"><img id="musicCover" alt="Обложка текущего трека"><div class="cover-placeholder"><span class="cover-wave"><i></i><i></i><i></i><i></i><i></i></span><strong class="cover-fallback-title"></strong><small class="cover-fallback-artist">ALICE CONTROL</small></div></div>
             <div class="music-details"><span class="play-state"><span class="tiny-dot unknown" id="musicPlayDot"></span><span id="musicPlayStatus">Статус неизвестен</span></span><h3 id="musicTitle">Сейчас ничего не играет</h3><p id="musicArtist">Исполнитель не определён</p><small id="musicAlbum" class="track-album"></small><div class="music-station"><svg><use href="#i-speaker"/></svg><span id="musicStation">Станция не выбрана</span></div></div>
@@ -207,6 +208,7 @@
             <button class="button primary play-button" type="button" data-music-toggle><svg><use href="#i-play"/></svg><span>Включить музыку</span></button>
             <button class="icon-button transport" type="button" data-playback="next" aria-label="Следующий трек"><svg><use href="#i-next"/></svg></button>
             <button class="my-wave-button" type="button" data-my-wave><svg><use href="#i-sparkles"/></svg><span>Моя волна</span></button>
+            <button class="my-wave-button lyrics-launch-button" id="musicLyricsButton" type="button"><svg><use href="#i-lyrics"/></svg><span>Текст песни</span></button>
           </div>
           <div class="music-volume-block">
             <div class="volume-heading"><div><svg><use href="#i-volume"/></svg><b>Громкость станции</b></div><strong id="musicVolumeValue">—</strong></div>
@@ -294,6 +296,38 @@
           <div class="settings-row"><div><strong>Удалить приложение</strong><p>Удалит Alice Control, ярлыки, локальные настройки и кэш приложения. Действие потребует подтверждения.</p></div><button class="button danger" id="uninstallButton" type="button">Удалить приложение</button></div>
         </section>
       </section>
+      <div class="karaoke-overlay" id="lyricsOverlay" role="dialog" aria-modal="true" aria-labelledby="lyricsTitle" aria-hidden="true" hidden>
+        <div class="karaoke-backdrop" data-lyrics-close>
+          <img id="lyricsBackdropArt" alt="">
+          <div class="karaoke-backdrop-shade"></div>
+        </div>
+        <section class="karaoke-panel">
+          <header class="karaoke-header">
+            <div class="karaoke-brand"><span class="karaoke-brand-mark"><svg><use href="#i-lyrics"/></svg></span><div><strong>ALICE CONTROL</strong><small>KARAOKE MODE</small></div></div>
+            <div class="karaoke-header-actions"><span class="karaoke-sync-badge" id="lyricsSyncBadge">LYRICS</span><button class="karaoke-close" id="lyricsClose" type="button" aria-label="Закрыть караоке"><svg><use href="#i-close"/></svg></button></div>
+          </header>
+          <div class="karaoke-track">
+            <img id="lyricsCover" alt="">
+            <div><small>СЕЙЧАС ИГРАЕТ</small><h1 id="lyricsTitle">Название песни</h1><p id="lyricsArtist">Исполнитель</p></div>
+          </div>
+          <div class="karaoke-stage" id="lyricsStage">
+            <div class="lyrics-status" id="lyricsStatus" role="status" aria-live="polite">Загружаем текст песни…</div>
+            <div class="karaoke-lines" id="lyricsLines"></div>
+          </div>
+          <footer class="karaoke-footer">
+            <div class="karaoke-timeline">
+              <div class="karaoke-time-labels"><span id="lyricsPosition">—:—</span><span id="lyricsDuration">—:—</span></div>
+              <div class="progress-track"><div class="progress-fill" id="lyricsProgressFill"></div><input id="lyricsSeek" class="seek-range" type="range" min="0" max="100" value="0" step="1" aria-label="Перемотка по тексту песни" hidden></div>
+            </div>
+            <div class="karaoke-controls">
+              <button class="karaoke-transport" type="button" data-playback="previous" aria-label="Предыдущий трек"><svg><use href="#i-prev"/></svg></button>
+              <button class="karaoke-play" type="button" id="lyricsToggle" aria-label="Пауза"><svg><use href="#i-pause"/></svg></button>
+              <button class="karaoke-transport" type="button" data-playback="next" aria-label="Следующий трек"><svg><use href="#i-next"/></svg></button>
+            </div>
+            <div class="karaoke-footer-note"><span class="karaoke-live-dot"></span><span id="lyricsFooterStatus">Текст синхронизирован с воспроизведением</span><button type="button" id="lyricsRetry" class="karaoke-retry" hidden>Повторить поиск</button></div>
+          </footer>
+        </section>
+      </div>
       <div class="expanded-player" id="expandedPlayer" role="dialog" aria-modal="true" aria-labelledby="expandedTitle" aria-hidden="true" hidden>
         <div class="expanded-player-backdrop" data-expanded-close></div>
         <section class="expanded-player-panel">
@@ -314,6 +348,7 @@
             </div>
             <div class="expanded-player-extras">
               <button class="my-wave-button" type="button" data-my-wave><svg><use href="#i-sparkles"/></svg><span>Моя волна</span></button>
+              <button class="my-wave-button lyrics-launch-button" id="expandedLyricsButton" type="button"><svg><use href="#i-lyrics"/></svg><span>Текст песни</span></button>
             </div>
             <div class="expanded-volume">
               <div class="volume-heading"><div><svg><use href="#i-volume"/></svg><b>Громкость</b></div><strong id="expandedVolumeValue">—</strong></div>
