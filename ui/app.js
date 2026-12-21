@@ -266,6 +266,10 @@ function toggleInlineLyrics(context) {
   host.classList.toggle("is-lyrics-open", opening);
   panel.setAttribute("aria-hidden", opening ? "false" : "true");
   button?.setAttribute("aria-pressed", opening ? "true" : "false");
+  const buttonLabel = button?.querySelector("span");
+  if (buttonLabel) buttonLabel.textContent = opening
+    ? (isStage ? "Вернуть 3D" : "Скрыть текст")
+    : (isStage ? "Текст" : "Текст песни");
   if (!opening) {
     window.setTimeout(() => {
       if (!host.classList.contains("is-lyrics-open")) panel.hidden = true;
@@ -666,6 +670,8 @@ function clearPlayerState() {
     const panel = el(panelId);
     if (panel) { panel.hidden = true; panel.setAttribute("aria-hidden", "true"); }
     el(buttonId)?.setAttribute("aria-pressed", "false");
+    const label = el(buttonId)?.querySelector("span");
+    if (label) label.textContent = panelId === "stageLyricsPanel" ? "Текст" : "Текст песни";
   }
   el("lyricsStatus").textContent = "Текст появится, когда начнёт играть песня.";
   el("lyricsRetry").hidden = true;
