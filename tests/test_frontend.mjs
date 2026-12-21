@@ -528,3 +528,36 @@ test("2.0.2 renders liked tracks in small pages and defers offscreen artwork", (
   assert.match(app, /new IntersectionObserver/);
   assert.match(app, /library-load-more/);
 });
+
+
+test("2.0.5 exposes a full-screen karaoke mode with lyrics from the backend", () => {
+  for (const id of ["lyricsOverlay", "lyricsClose", "lyricsTitle", "lyricsArtist", "lyricsCover", "lyricsBackdropArt", "lyricsLines", "lyricsStatus", "lyricsSyncBadge", "lyricsSeek", "lyricsToggle", "musicLyricsButton", "expandedLyricsButton"]) {
+    assert.match(html, new RegExp(`id="${id}"`));
+  }
+  assert.match(app, /backend\.loadLyrics\(/);
+  assert.match(app, /backend\.lyricsResult\.connect\(renderLyricsResult\)/);
+  assert.match(app, /function openLyricsOverlay\(\)/);
+  assert.match(app, /function ensureLyrics\(force = false\)/);
+  assert.match(app, /function renderLyricsAtPosition\(position\)/);
+  assert.match(app, /button\.textContent = String\(line\.text \|\| ""\)/);
+  assert.match(app, /sendSeek\(Number\(line\.time\) \|\| 0\)/);
+  assert.match(app, /renderLyricsAtPosition\(livePosition\)/);
+  assert.match(app, /\["lyricsSeek", "lyricsProgressFill", "lyricsPosition", "lyricsDuration"\]/);
+  assert.match(styles, /\.karaoke-overlay\[hidden\]/);
+  assert.match(styles, /\.karaoke-line\.is-active/);
+  assert.match(styles, /prefers-reduced-motion:reduce/);
+});
+
+test("2.0.5 lyrics requests are guarded against stale track responses", () => {
+  assert.match(app, /if \(result\.requestId !== lyricsRequestId \|\| lyricsTrackKey !== trackSignature\(currentState\)\) return/);
+  assert.match(app, /lyricsRequestedTrackKey === key/);
+  assert.match(app, /lyricsActiveLine = active/);
+  assert.match(app, /activeNode\.scrollIntoView/);
+  const backend = fs.readFileSync(path.join(root, "main.py"), "utf8");
+  assert.match(backend, /lyricsResult = Signal\(str\)/);
+  assert.match(backend, /def loadLyrics\(self, request_id, title, artist, album, duration\)/);
+  const provider = fs.readFileSync(path.join(root, "alice_control", "lyrics.py"), "utf8");
+  assert.match(provider, /https:\/\/lrclib\.net\/api/);
+  assert.match(provider, /def parse_lrc\(/);
+  assert.match(provider, /syncedLyrics/);
+});
