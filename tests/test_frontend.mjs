@@ -555,11 +555,11 @@ test("2.0.5 lyrics requests are guarded against stale track responses", () => {
   assert.match(app, /activeNode\.scrollIntoView/);
   const backend = fs.readFileSync(path.join(root, "main.py"), "utf8");
   assert.match(backend, /lyricsResult = Signal\(str\)/);
-  assert.match(backend, /def loadLyrics\(self, request_id, title, artist, album, duration\)/);
+  assert.match(backend, /def loadLyrics\(self, request_id, track_id, title, artist, album, duration\)/);
   const provider = fs.readFileSync(path.join(root, "alice_control", "lyrics.py"), "utf8");
   assert.match(provider, /https:\/\/lrclib\.net\/api/);
   assert.match(provider, /def parse_lrc\(/);
   assert.match(provider, /syncedLyrics/);
-  assert.match(provider, /def fetch_yandex_lyrics\\(/);
-  assert.match(provider, /client\\.tracks_lyrics\\(resolved_id, format_="LRC"\\)/);
+  assert.match(provider, /def fetch_yandex_lyrics\(/);
+  assert.match(provider, /client\.tracks_lyrics\(resolved_id, format_="LRC"\)/);
 });
