@@ -1273,8 +1273,9 @@ function updatePlayButtons(playing) {
   const label = playing === true ? "Пауза" : hasTrack ? "Продолжить" : "Включить музыку";
   const icon = playing === true ? "#i-pause" : "#i-play";
   const device = selectedDevice();
-  for (const button of [el("playPause"), el("miniPlayPause"), ...document.querySelectorAll("[data-music-toggle]")].filter(Boolean)) {
-    button.innerHTML = button.id === "miniPlayPause" ? `<svg><use href="${icon}"/></svg>` : `<svg><use href="${icon}"/></svg><span>${label}</span>`;
+  for (const button of [el("playPause"), el("miniPlayPause"), el("lyricsToggle"), ...document.querySelectorAll("[data-music-toggle]")].filter(Boolean)) {
+    const iconOnly = ["miniPlayPause", "lyricsToggle"].includes(button.id);
+    button.innerHTML = iconOnly ? `<svg><use href="${icon}"/></svg>` : `<svg><use href="${icon}"/></svg><span>${label}</span>`;
     button.setAttribute("aria-label", label);
     button.setAttribute("aria-pressed", String(playing === true));
     button.disabled = pcPlaybackMode ? false : (!device || !device.online || !authConnected);
