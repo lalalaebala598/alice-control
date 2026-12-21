@@ -257,10 +257,10 @@ el("miniPlayPause")?.addEventListener("click", () => performPlayback("toggle"));
 function toggleInlineLyrics(context) {
   if (!stateHasTrack(currentState)) { toast("Сначала включи музыку."); return; }
   if (!lyricsData?.lines?.length && lyricsTrackKey === trackSignature(currentState)) { toast("Для этого трека текст песни не найден."); return; }
-  const isStage = context === "stage";
+  const isStage = context.startsWith("stage");
   const host = isStage ? el("speakerStage") : el("musicKaraokeLayout");
   const panel = isStage ? el("stageLyricsPanel") : el("musicLyricsInline");
-  const button = isStage ?  (isStage ? el("stageLyricsButton") : el("musicLyricsButton"));
+  const button = isStage ? (context === "stage-compact" ? el("overviewLyricsCompactButton") : el("stageLyricsButton")) : el("musicLyricsButton");
   if (!host || !panel) return;
   const opening = !host.classList.contains("is-lyrics-open");
   if (opening) panel.hidden = false;
@@ -308,7 +308,7 @@ function closeLyricsOverlay() {
   focusTarget?.focus();
 }
 el("musicLyricsButton")?.addEventListener("click", () => toggleInlineLyrics("music"));
-el("stageLyricsButton")?.addEventListener("click", () => toggleInlineLyrics("stage"));
+el("stageLyricsButton")?.addEventListener("click", () => toggleInlineLyrics("stage-compact"));
 el("musicLyricsExpand")?.addEventListener("click", openLyricsOverlay);
 el("stageLyricsExpand")?.addEventListener("click", openLyricsOverlay);
 el("overviewLyricsCompactButton")?.addEventListener("click", () => toggleInlineLyrics("stage"));
