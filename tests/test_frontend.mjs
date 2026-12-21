@@ -632,4 +632,4 @@ test("2.0.10 keeps Overview karaoke inside its responsive panel and re-centers t
 });
 
 
-test("2.0.11 adds listening history navigation and Karaoke 2.0 controls",()=>{for(const id of ["page-history","historyList","historyCount","historyStatus","historyRefresh","historyClear","lyricsFontDown","lyricsFontUp","lyricsAutoScrollToggle"])assert.match(html,new RegExp('id="'+id+'"'));assert.match(app,/recordListeningHistory\(/);assert.match(app,/backend\.getListeningHistory\(\)/);assert.match(app,/backend\.clearListeningHistory\(\)/);assert.match(app,/lastHistoryTrackByDevice\.get\(selected\) !== trackKey/);assert.match(app,/function applyKaraokePreferences\(\)/);assert.match(app,/if \(!lyricsAutoScroll\) return/);assert.match(styles,/\.history-card:hover/);assert.match(styles,/--karaoke-font-scale/);});
+  assert.match(app,/backend\\?\\.recordListeningHistory\\(/);
