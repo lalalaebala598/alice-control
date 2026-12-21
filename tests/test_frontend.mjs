@@ -381,8 +381,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "2.0.9"'));
-  assert.ok(installer.includes("Alice Control · 2.0.9"));
+  assert.ok(updater.includes('APP_VERSION = "2.0.11"'));
+  assert.ok(installer.includes("Alice Control · 2.0.11"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -468,7 +468,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(app.includes("appPreferences.theme = button.dataset.themeChoice"));
   assert.ok(app.includes("applyTheme();"));
   assert.ok(html.includes("Тема оформления"));
-  assert.ok(updater.includes('APP_VERSION = "2.0.9"'));
+  assert.ok(updater.includes('APP_VERSION = "2.0.11"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -538,7 +538,7 @@ test("2.0.6 exposes full-screen and inline karaoke modes with lyrics from the ba
   assert.match(app, /backend\.lyricsResult\.connect\(renderLyricsResult\)/);
   assert.match(app, /function openLyricsOverlay\(\)/);
   assert.match(app, /function ensureLyrics\(force = false\)/);
-  assert.match(app, /function renderLyricsAtPosition\(position\)/);
+  assert.match(app, /function renderLyricsAtPosition\(position, forceCenter = false\)/);
   assert.match(app, /button\.textContent = String\(line\.text \|\| ""\)/);
   assert.match(app, /sendSeek\(Number\(line\.time\) \|\| 0\)/);
   assert.match(app, /renderLyricsAtPosition\(estimatedPlaybackPosition\(\)\)/);
@@ -630,3 +630,6 @@ test("2.0.10 keeps Overview karaoke inside its responsive panel and re-centers t
   assert.match(styles, /padding:clamp\(24px,7vh,68px\) 4px/);
   assert.match(styles, /#page-overview \.speaker-stage\.is-lyrics-open\{display:flex!important;height:clamp\(300px,42vh,440px\)/);
 });
+
+
+  assert.match(app,/backend\?\.recordListeningHistory\(/);

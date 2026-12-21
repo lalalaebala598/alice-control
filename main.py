@@ -38,6 +38,7 @@ from alice_control.music_library import MusicAuthError, MusicLibraryError, load_
 from alice_control.lyrics import LyricsError, fetch_lyrics, fetch_yandex_lyrics
 from alice_control.desktop_audio import resolve_track_stream
 from alice_control.storage import COVER_DIR, load_preferences, load_profiles, save_preferences, save_profiles
+from alice_control.history import add_listening_history, clear_listening_history, get_listening_history
 from alice_control.state import is_allowed_cover_host
 from alice_control.updater import APP_VERSION, UpdateError, check_for_update, download_verified_update
 
@@ -563,6 +564,27 @@ class Backend(QObject):
         self.musicLibraryUpdated.emit(json.dumps(result, ensure_ascii=False))
         if refresh_pending:
             self.loadMusicLibrary(True)
+
+    @Slot(str, result=str)
+    def recordListeningHistory(self, raw):
+        try:
+            item = json.loads(raw)
+            result = add_listening_history(item)
+            return json.dumps({"ok": True, "item": result}, ensure_ascii=False)
+        except (ValueError, TypeError, OSError):
+            return json.dumps({"ok": False, "error": "Не удалось сохранить историю прослушиваний."}, ensure_ascii=False)
+
+    @Slot(result=str)
+    def getListeningHistory(self):
+        return json.dumps({"ok": True, "items": get_listening_history()}, ensure_ascii=False)
+
+    @Slot(result=str)
+    def clearListeningHistory(self):
+        try:
+            clear_listening_history()
+            return json.dumps({"ok": True}, ensure_ascii=False)
+        except OSError:
+            return json.dumps({"ok": False, "error": "Не удалось очистить историю."}, ensure_ascii=False)
 
     @Slot(str, str, str, str, str, str)
     def loadLyrics(self, request_id, track_id, title, artist, album, duration):
