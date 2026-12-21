@@ -92,6 +92,9 @@ let lyricsPreviousFocus = null;
 let lyricsActiveLine = -1;
 let lyricsLineNodes = [];
 let lyricsInlineLineNodes = { stage: [], music: [] };
+let lyricsFontScale = 1;
+let lyricsAutoScroll = true;
+let lastHistoryTrackByDevice = new Map();
 
 const pageNames = {
   overview: ["Твоя экосистема", "ОБЗОР"],
@@ -100,6 +103,7 @@ const pageNames = {
   liked: ["Мне нравится", "МОЯ МУЗЫКА"],
   alice: ["Алиса", "АЛИСА"],
   settings: ["Настройки", "НАСТРОЙКИ"],
+  history: ["История прослушиваний", "МОЯ МУЗЫКА"],
 };
 
 const palette = {
@@ -368,6 +372,7 @@ function go(page) {
   el("pageTitle").textContent = pageNames[page][0];
   el("crumb").textContent = pageNames[page][1];
   updateMiniPlayerVisibility(page);
+  if (page === "history") loadListeningHistory();
   if (page === "liked" && backend && authConnected && !musicLibrary) {
     el("likedSyncStatus").textContent = "Загружаем любимые треки…";
     backend.loadMusicLibrary(false);
@@ -790,6 +795,12 @@ function renderStateObject(state) {
   const hasTrack = stateHasTrack(state);
   const trackKey = trackSignature(state);
   updateLyricsTrack(state, trackKey);
+  if (state.playing === true && hasTrack && selected && lastHistoryTrackByDevice.get(selected) !== trackKey) {
+    lastHistoryTrackByDevice.set(selected, trackKey);
+    const device = selectedDevice();
+    backend?.recordListeningHistory(JSON.stringify({title:String(state.title||""),artist:String(state.artist||""),album:String(state.album||""),trackKey,station:String(device?.name||device?.model||"Яндекс Станция"),duration:Number(state.duration)||0}));
+    if (document.querySelector("#page-history.active")) loadListeningHistory();
+  }
   if (trackKey !== coverTrackKey) {
     if (activeCoverId && backend) backend.cancelCover(activeCoverId);
     coverTrackKey = trackKey;
@@ -1041,6 +1052,7 @@ function centerLyricsLine(containerId, node) {
   const containerRect = container.getBoundingClientRect();
   const nodeRect = node.getBoundingClientRect();
   const target = Math.max(0, container.scrollTop + nodeRect.top - containerRect.top - (container.clientHeight - nodeRect.height) / 2);
+  if (!lyricsAutoScroll) return;
   const behavior = appPreferences.animations === false ? "auto" : "smooth";
   container.scrollTo({ top: target, behavior });
 }
@@ -1072,6 +1084,18 @@ function renderLyricsAtPosition(position, forceCenter = false) {
     if (view.open && active >= 0) centerLyricsLine(view.id, view.nodes[active]);
   });
 }
+
+
+function formatHistoryDate(value){const date=new Date(value);if(Number.isNaN(date.getTime()))return "Дата неизвестна";const today=new Date(),yesterday=new Date(today);yesterday.setDate(today.getDate()-1);const same=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();const day=same(date,today)?"Сегодня":same(date,yesterday)?"Вчера":date.toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:date.getFullYear()===today.getFullYear()?undefined:"numeric"});return day+" · "+date.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});}
+function renderListeningHistory(raw){let result;try{result=typeof raw==="string"?JSON.parse(raw):raw;}catch{result=null;}const list=el("historyList");if(!list)return;list.replaceChildren();const items=result?.ok&&Array.isArray(result.items)?result.items:[];el("historyCount").textContent=String(items.length);el("historyStatus").textContent=result?.error||(items.length?"Последние прослушивания сохраняются локально на этом компьютере.":"Здесь появятся треки, которые начнут воспроизводиться после обновления.");if(!items.length){const empty=document.createElement("div");empty.className="history-empty";empty.innerHTML='<span class="history-empty-icon">◷</span><strong>История пока пуста</strong><small>Включай музыку на станции, и Alice Control начнёт собирать твою историю.</small>';list.append(empty);return;}const fragment=document.createDocumentFragment();items.forEach((item,index)=>{const card=document.createElement("article");card.className="history-card";const art=document.createElement("div");art.className="history-art";art.textContent="♪";const copy=document.createElement("div");copy.className="history-copy";const title=document.createElement("strong");title.textContent=item.title||"Без названия";const artist=document.createElement("span");artist.textContent=item.artist||"Исполнитель не указан";const meta=document.createElement("small");meta.textContent=[formatHistoryDate(item.playedAt),item.station].filter(Boolean).join("  ·  ");copy.append(title,artist,meta);const number=document.createElement("span");number.className="history-index";number.textContent=String(index+1).padStart(2,"0");card.append(art,copy,number);fragment.append(card);});list.append(fragment);}
+function loadListeningHistory(){if(!backend)return;try{renderListeningHistory(backend.getListeningHistory());}catch{el("historyStatus").textContent="Не удалось загрузить историю прослушиваний.";}}
+el("historyRefresh")?.addEventListener("click",loadListeningHistory);
+el("historyClear")?.addEventListener("click",()=>{if(!backend||!window.confirm("Очистить всю историю прослушиваний? Это действие нельзя отменить."))return;let result;try{result=JSON.parse(backend.clearListeningHistory());}catch{result={ok:false};}if(result.ok){lastHistoryTrackByDevice.clear();loadListeningHistory();toast("История прослушиваний очищена.");}else toast(result.error||"Не удалось очистить историю.");});
+function applyKaraokePreferences(){document.documentElement.style.setProperty("--karaoke-font-scale",String(lyricsFontScale));const button=el("lyricsAutoScrollToggle");if(button){button.setAttribute("aria-pressed",String(lyricsAutoScroll));button.classList.toggle("is-active",lyricsAutoScroll);button.title=lyricsAutoScroll?"Автопрокрутка включена":"Автопрокрутка выключена";}}
+el("lyricsFontDown")?.addEventListener("click",()=>{lyricsFontScale=Math.max(.75,Math.round((lyricsFontScale-.1)*100)/100);applyKaraokePreferences();});
+el("lyricsFontUp")?.addEventListener("click",()=>{lyricsFontScale=Math.min(1.5,Math.round((lyricsFontScale+.1)*100)/100);applyKaraokePreferences();});
+el("lyricsAutoScrollToggle")?.addEventListener("click",()=>{lyricsAutoScroll=!lyricsAutoScroll;applyKaraokePreferences();if(lyricsAutoScroll)renderLyricsAtPosition(estimatedPlaybackPosition(),true);});
+applyKaraokePreferences();
 
 function libraryItemCover(item) { return String(item.cover || "").replace(/^http:\/\//i, "https://"); }
 
