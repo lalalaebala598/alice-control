@@ -268,9 +268,14 @@ function toggleInlineLyrics(context) {
   panel.setAttribute("aria-hidden", opening ? "false" : "true");
   button?.setAttribute("aria-pressed", opening ? "true" : "false");
   const buttonLabel = button?.querySelector("span");
-  if (buttonLabel) buttonLabel.textContent = opening
-    ? (isStage ? "Вернуть 3D" : "Скрыть текст")
-    : (isStage ? "Текст" : "Текст песни");
+  if (buttonLabel) buttonLabel.textContent = context === "stage-compact"
+    ? (opening ? "Скрыть текст" : "Текст песни")
+    : (opening ? (isStage ? "Вернуть 3D" : "Скрыть текст") : (isStage ? "Текст" : "Текст песни"));
+  if (context === "stage-compact") {
+    el("stageLyricsButton")?.setAttribute("aria-pressed", opening ? "true" : "false");
+  } else if (context === "stage") {
+    el("overviewLyricsCompactButton")?.setAttribute("aria-pressed", opening ? "true" : "false");
+  }
   if (!opening) {
     window.setTimeout(() => {
       if (!host.classList.contains("is-lyrics-open")) panel.hidden = true;
@@ -898,6 +903,7 @@ function updateLyricsTrack(state, trackKey) {
     el("lyricsRetry").hidden = true;
     el("lyricsSyncBadge").textContent = "LYRICS";
   }
+  updateLyricsAvailability();
   if (!nextKey) return;
   el("lyricsTitle").textContent = String(state.title || "Без названия");
   el("lyricsArtist").textContent = String(state.artist || state.album || "Неизвестный исполнитель");
