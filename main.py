@@ -504,7 +504,8 @@ class Backend(QObject):
             self.authStatus.emit("Аккаунт Яндекса подключён.")
 
     @Slot()
-    def loadMusicLibrary(self):
+    @Slot(bool)
+    def loadMusicLibrary(self, force_refresh=False):
         with self._lock:
             if self._library_busy:
                 return
@@ -513,11 +514,11 @@ class Backend(QObject):
                 self.musicLibraryUpdated.emit(json.dumps({"ok": False, "error": "Подключи аккаунт Яндекса в настройках."}, ensure_ascii=False))
                 return
             self._library_busy = True
-        threading.Thread(target=self._music_library_worker, args=(token,), daemon=True).start()
+        threading.Thread(target=self._music_library_worker, args=(token, bool(force_refresh)), daemon=True).start()
 
-    def _music_library_worker(self, token: str):
+    def _music_library_worker(self, token: str, force_refresh=False):
         try:
-            result = load_library(token)
+            result = load_library(token, force_refresh=force_refresh)
             # Never display a result from a session that was replaced while loading.
             with self._lock:
                 if token != self.x_token:
