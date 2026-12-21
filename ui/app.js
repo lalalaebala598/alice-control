@@ -796,11 +796,22 @@ function renderStateObject(state) {
   const hasTrack = stateHasTrack(state);
   const trackKey = trackSignature(state);
   updateLyricsTrack(state, trackKey);
-  if (state.playing === true && hasTrack && selected && lastHistoryTrackByDevice.get(selected) !== trackKey) {
-    lastHistoryTrackByDevice.set(selected, trackKey);
+  const historyTitle = String(state.title || "").trim();
+  const historyArtist = String(state.artist || "").trim();
+  if (state.playing === true && hasTrack && historyTitle && historyArtist && selected
+      && lastHistoryTrackByDevice.get(selected) !== trackKey) {
     const device = selectedDevice();
-    backend?.recordListeningHistory(JSON.stringify({title:String(state.title||""),artist:String(state.artist||""),album:String(state.album||""),trackKey,station:String(device?.name||device?.model||"Яндекс Станция"),duration:Number(state.duration)||0}));
-    if (document.querySelector("#page-history.active")) loadListeningHistory();
+    backend?.recordListeningHistory(JSON.stringify({
+      title: historyTitle, artist: historyArtist, album: String(state.album || ""),
+      trackKey, station: String(device?.name || device?.model || "Яндекс Станция"),
+      duration: Number(state.duration) || 0
+    }), (raw) => {
+      let result;
+      try { result = typeof raw === "string" ? JSON.parse(raw) : raw; } catch { result = null; }
+      if (!result?.ok) return;
+      lastHistoryTrackByDevice.set(selected, trackKey);
+      if (document.querySelector("#page-history.active")) loadListeningHistory();
+    });
   }
   if (trackKey !== coverTrackKey) {
     if (activeCoverId && backend) backend.cancelCover(activeCoverId);
