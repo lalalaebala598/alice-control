@@ -1420,6 +1420,13 @@ function updateProgress(position, duration, seekable) {
       range.value = String(Math.floor(current ?? 0));
     }
   }
+  const miniRange = el("miniPlayerSeek");
+  const miniFill = el("miniPlayerProgressFill");
+  if (miniRange && miniFill) {
+    miniRange.disabled = !available || seekPending || (!pcPlaybackMode && (!authConnected || !selectedDevice()?.online));
+    if (valid) { miniRange.max = String(Math.floor(duration)); miniRange.value = String(Math.floor(current ?? 0)); }
+    miniFill.style.width = current === null ? "0%" : `${Math.min(100, current / duration * 100)}%`;
+  }
   updateSeekJumps(available);
   if (lyricsData?.synced) renderLyricsAtPosition(estimatedPlaybackPosition());
   el("musicSeekHint").textContent = "Потяни ползунок, чтобы перемотать трек.";
@@ -1914,7 +1921,7 @@ function seekByOffset(offset) {
   sendSeek(Math.min(stateDuration, Math.max(0, current + offset)));
 }
 
-for (const range of [el("overviewSeek"), el("musicSeek"), el("expandedSeek"), el("lyricsSeek")].filter(Boolean)) {
+for (const range of [el("overviewSeek"), el("musicSeek"), el("expandedSeek"), el("lyricsSeek"), el("miniPlayerSeek")].filter(Boolean)) {
   range.addEventListener("input", () => previewSeek(range));
   range.addEventListener("change", () => {
     if (seekTimer !== null) sendSeek(Number(range.value));
