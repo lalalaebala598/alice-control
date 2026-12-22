@@ -85,7 +85,7 @@ test('playback refresh stays fast and transport commands do not wait for repeate
   assert.match(app, /window\.setTimeout\(refresh, completedAction === "seek" \? 250 : 450\)/);
   assert.doesNotMatch(app, /window\.setTimeout\(refresh, 1000\)/);
   assert.doesNotMatch(app, /window\.setTimeout\(refresh, 2200\)/);
-  assert.match(app, /1000 \/ 30/);
+  assert.match(app, /1000 \/ 18/);
   assert.match(app, /preserveDrawingBuffer: false/);
 });
 
@@ -661,8 +661,8 @@ test('desktop layout adapts to viewport width and height without forcing a horiz
 test("3.0.3 keeps all seven Music controls in one horizontal row", () => {
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
   assert.match(styles, /grid-template-columns:minmax\(0,1\.35fr\) 40px 44px 54px 44px 40px minmax\(0,1\.35fr\)/);
-  assert.match(styles, /#page-music \\.player-transport-unified>#trackDislikeButton\\{grid-area:auto;grid-column:2/);
-  assert.match(styles, /#page-music \\.player-transport-unified>#musicLyricsButton\\{grid-area:auto;grid-column:7/);
+  assert.ok(styles.includes("#page-music .player-transport-unified>#trackDislikeButton{grid-area:auto;grid-column:2"));
+  assert.ok(styles.includes("#page-music .player-transport-unified>#musicLyricsButton{grid-area:auto;grid-column:7"));
   assert.match(html, /data-my-wave/);
   assert.match(html, /id="trackDislikeButton"/);
   assert.match(html, /data-playback="previous"/);
@@ -678,6 +678,6 @@ test("3.0.3 releases the idle WebGL render loop when motion is disabled", () => 
   assert.match(app, /refresh\(\); \}, 4000\)/);
   assert.match(app, /else if \\(clockDisplay\)/);
   assert.match(app, /window\.setTimeout\\(\\(\\) => queueRenderFrame\\(\\), 1000\\)/);
-  assert.match(html, /ALICE CONTROL 3\\.0\\.3/);
-  assert.match(updater, /APP_VERSION = "3\\.0\\.3"/);
+  assert.ok(html.includes("ALICE CONTROL 3.0.3"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.3"'));
 });
