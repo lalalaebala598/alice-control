@@ -693,10 +693,18 @@ test("artist profile renders saved discography and filters tracks by release", (
 });
 
 
-test("3.0.10 opens artist profiles when an artist card is clicked", () => {
-  assert.match(app, /card\.setAttribute\("aria-label",`Открыть профиль исполнителя \$\{artist\.name\}`\)/);
-  assert.match(app, /card\.addEventListener\("click",event=>\{event\.preventDefault\(\);event\.stopPropagation\(\);openArtistProfile\(artist\);\},\{capture:true\}\)/);
-  assert.match(app, /function openArtistProfile\(name, track = null\)/);
-  assert.match(app, /el\("likedLibraryHome"\)\.hidden = true/);
-  assert.match(app, /el\("likedArtistDetail"\)\.hidden = false/);
+test("3.0.11 uses one delegated click path and a standalone artist profile dialog", () => {
+  assert.match(app, /document\\.addEventListener\\("click", event =>/);
+  assert.match(app, /target\\.closest\\("\\.artist-card"\\)/);
+  assert.match(app, /target\\.closest\\("\\.artist-name-link,\\.artist-picker-choice"\\)/);
+  assert.match(app, /event\\.stopImmediatePropagation\\(\\)/);
+  assert.match(app, /function openArtistProfile\\(name, track = null\\)/);
+  assert.match(app, /function renderArtistProfileModal\\(artist\\)/);
+  assert.match(app, /function closeArtistProfile\\(\\)/);
+  assert.match(app, /el\\("artistProfileModal"\\)/);
+  assert.doesNotMatch(app.slice(app.indexOf("function openArtistProfile"), app.indexOf("function requestArtistProfile")), /go\\("liked"\\)/);
+  assert.match(html, /id="artistProfileModal"/);
+  assert.match(html, /id="artistProfilePhoto"/);
+  assert.match(html, /id="artistProfileTracks"/);
+  assert.match(html, /id="artistProfileAlbums"/);
 });
