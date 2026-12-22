@@ -142,29 +142,27 @@ def _check_via_atom(config: dict[str, str], current_version: str) -> dict[str, o
         return {"available": False, "currentVersion": current_version}
     candidates.sort(key=cmp_to_key(lambda a, b: compare_versions(a[0], b[0])))
     tag, entry = candidates[-1]
-    release_page = f"https://github.com/{config['owner']}/{config['repository']}/releases/expanded_assets/{tag}"
-    try:
-        html = _github_text(release_page)
-    except OSError as error:
-        raise UpdateError("Не удалось прочитать страницу нового релиза.") from error
+    # Build the official release asset URLs from the validated repository and tag.
+    # Scraping GitHub's expanded-assets HTML is brittle and may omit links when
+    # GitHub changes its markup or serves a partial page to rate-limited clients.
     prefix = f"https://github.com/{config['owner']}/{config['repository']}/releases/download/{tag}/"
-    paths = re.findall(r'href="([^" ]+/releases/download/[^" ]+)"', html)
-    asset_urls = []
-    for path in paths:
-        from html import unescape
-        path = unescape(path).replace("&amp;", "&")
-        if path.startswith("/"):
-            path = "https://github.com" + path
-        if path.startswith(prefix):
-            asset_urls.append(path.split("?", 1)[0])
-    installer_url = next((u for u in asset_urls if u.endswith("/" + config["asset"])), None)
-    checksum_url = next((u for u in asset_urls if u.endswith("/" + config["asset"] + ".sha256") or u.endswith("/" + config["asset"] + ".sha256.txt") or u.endswith("/SHA256SUMS.txt")), None)
-    if not installer_url or not checksum_url:
-        raise UpdateError("Релиз найден, но в нём нет установщика и SHA-256-файла. Добавь рядом с установщиком файл AliceControlSetup.exe.sha256 или AliceControlSetup.exe.sha256.txt.")
-    try:
-        checksum_text = _github_text(checksum_url, 4096)
-    except OSError as error:
-        raise UpdateError("Не удалось получить SHA-256 установщика.") from error
+    installer_url = prefix + config["asset"]
+    checksum_candidates = (
+        installer_url + ".sha256",
+        installer_url + ".sha256.txt",
+        prefix + "SHA256SUMS.txt",
+    )
+    checksum_text = ""
+    checksum_url = ""
+    for candidate in checksum_candidates:
+        try:
+            checksum_text = _github_text(candidate, 4096)
+            checksum_url = candidate
+            break
+        except (OSError, UpdateError):
+            continue
+    if not checksum_url:
+        raise UpdateError("Релиз найден, но не удалось получить SHA-256-файл рядом с установщиком.")
     digest_value = None
     if checksum_url.endswith("/SHA256SUMS.txt"):
         # Parse one manifest line at a time; whitespace must never cross lines.
