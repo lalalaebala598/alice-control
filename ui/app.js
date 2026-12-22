@@ -3223,7 +3223,7 @@ async function loadModel(name) {
     : "Модель показывает примерный внешний вид; цвет меняется только в превью.";
   try {
     if (!renderer) renderer = createRenderer(el("speakerCanvas"));
-    const encoded = await new Promise((resolve) => backend.getModel(model.slug, resolve));
+    const encoded = await new Promise((resolve) => { const handler = (raw) => { let result; try { result = JSON.parse(raw); } catch { result = null; } if (result?.slug !== model.slug) return; backend.modelReady.disconnect(handler); resolve(result.data || ""); }; backend.modelReady.connect(handler); backend.requestModel(model.slug); });
     if (loadId !== modelLoadSequence) return;
     if (!encoded) throw new Error("GLB-модель не найдена в приложении.");
     const binary = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0)).buffer;
