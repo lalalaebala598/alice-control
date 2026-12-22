@@ -152,34 +152,30 @@ def _check_via_atom(config: dict[str, str], current_version: str) -> dict[str, o
         installer_url + ".sha256.txt",
         prefix + "SHA256SUMS.txt",
     )
-    checksum_text = ""
-    checksum_url = ""
+    digest_value = None
     for candidate in checksum_candidates:
         try:
             checksum_text = _github_text(candidate, 4096)
-            checksum_url = candidate
-            break
         except (OSError, UpdateError):
             continue
-    if not checksum_url:
-        raise UpdateError("Релиз найден, но не удалось получить SHA-256-файл рядом с установщиком.")
-    digest_value = None
-    if checksum_url.endswith("/SHA256SUMS.txt"):
-        # Parse one manifest line at a time; whitespace must never cross lines.
-        for line in checksum_text.splitlines():
-            fields = line.strip().split()
-            if len(fields) != 2:
-                continue
-            filename = fields[1].lstrip("*")
-            if filename == config["asset"] and re.fullmatch(r"[0-9a-fA-F]{64}", fields[0]):
-                digest_value = fields[0].lower()
-                break
-    else:
-        sidecar_match = re.fullmatch(r"\s*([0-9a-fA-F]{64})(?:\s+\*?.*)?\s*", checksum_text)
-        if sidecar_match:
-            digest_value = sidecar_match.group(1).lower()
+        if candidate.endswith("/SHA256SUMS.txt"):
+            # Parse one manifest line at a time; whitespace must never cross lines.
+            for line in checksum_text.splitlines():
+                fields = line.strip().split()
+                if len(fields) != 2:
+                    continue
+                filename = fields[1].lstrip("*")
+                if filename == config["asset"] and re.fullmatch(r"[0-9a-fA-F]{64}", fields[0]):
+                    digest_value = fields[0].lower()
+                    break
+        else:
+            sidecar_match = re.fullmatch(r"\\s*([0-9a-fA-F]{64})(?:\\s+\\*?.*)?\\s*", checksum_text)
+            if sidecar_match:
+                digest_value = sidecar_match.group(1).lower()
+        if digest_value:
+            break
     if not digest_value:
-        raise UpdateError("Файл SHA-256 релиза не содержит проверочную сумму установщика.")
+        raise UpdateError("Релиз найден, но в нём нет доступной проверочной суммы SHA-256 установщика.")
 
     notes = entry.findtext("a:content", default="", namespaces=ns) or ""
     return {"available": True, "currentVersion": current_version, "version": tag.lstrip("v"),
