@@ -1,4 +1,5 @@
 name: Build and publish Alice Control 3.0.1
+# The main-branch path filter lets the merged release workflow publish this version.
 
 on:
   pull_request:
