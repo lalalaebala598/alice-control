@@ -237,6 +237,29 @@ class MusicLibraryFastSyncTests(unittest.TestCase):
         self.assertNotIn("albums", result)
 
 
+class MusicLibraryArtistHydrationTests(unittest.TestCase):
+    def test_short_liked_tracks_are_hydrated_before_artist_collection_is_built(self):
+        class ShortTrack:
+            id = 51
+            title = "Track without embedded artists"
+            def fetch_track(self):
+                return {"id": 51, "title": self.title,
+                        "artists": [{"id": 9, "name": "Hydrated Artist",
+                                     "cover_uri": "artists/hydrated"}]}
+
+        class LibraryClient(FakeClient):
+            def users_likes_tracks(self): return [ShortTrack()]
+            def users_dislikes_tracks(self): return []
+
+        with patch.object(music_library, "_client", return_value=LibraryClient()):
+            result = music_library.load_library("artist-hydration-token", force_refresh=True)
+        self.assertEqual(len(result["artists"]), 1)
+        self.assertEqual(result["artists"][0]["id"], "9")
+        self.assertEqual(result["artists"][0]["name"], "Hydrated Artist")
+        self.assertEqual(result["likedTracks"][0]["artistIds"], ["9"])
+        self.assertEqual(result["artists"][0]["cover"], "https://artists/hydrated")
+
+
 class MusicLibraryCacheTests(unittest.TestCase):
     def test_second_load_returns_local_cache_without_network_or_client_init(self):
         class LibraryClient(FakeClient):

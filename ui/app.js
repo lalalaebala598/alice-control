@@ -1173,6 +1173,18 @@ function createLibraryFeedbackButton(item, kind) {
   });
   return button;
 }
+function artistNameParts(value){
+  return String(value||"").split(/,| feat\\.? | ft\\.? | x /i).map(name=>name.trim()).filter(Boolean);
+}
+function openArtistFromTrack(name,track){
+  const artists=likedArtistsFromTracks(musicLibrary||{});
+  const ids=Array.isArray(track?.artistIds)?track.artistIds:[];
+  const index=artistNameParts(track?.artist).findIndex(value=>value.toLocaleLowerCase()===String(name).toLocaleLowerCase());
+  const id=String(ids[index]||"");
+  const artist=artists.find(item=>(id&&String(item.id)===id)||item.name.toLocaleLowerCase()===String(name).toLocaleLowerCase())
+    ||{id,name,cover:"",kind:"artist",trackCount:0};
+  openLikedArtist(artist);
+}
 function renderLikedTrackList(container,tracks,emptyLabel="Здесь пока нет любимых треков."){
   if(!container)return;
   const oldMore=container.nextElementSibling;if(oldMore?.classList.contains("library-load-more"))oldMore.remove();
@@ -1184,7 +1196,11 @@ function renderLikedTrackList(container,tracks,emptyLabel="Здесь пока �
     for(;offset<end;offset++){const item=tracks[offset],card=document.createElement("div");card.className="library-card";
       const main=document.createElement("button");main.type="button";main.className="library-card-main";main.setAttribute("aria-label","Воспроизвести "+(item.title||"трек"));
       const cover=createLibraryCover(item),copy=document.createElement("div");copy.className="library-card-copy";
-      const title=document.createElement("strong");title.textContent=item.title||"Без названия";const subtitle=document.createElement("small");subtitle.textContent=item.artist||"Исполнитель не указан";
+      const title=document.createElement("strong");title.textContent=item.title||"Без названия";const subtitle=document.createElement("small");subtitle.className="library-card-artists";
+      const names=artistNameParts(item.artist);
+      if(names.length===1){const link=document.createElement("button");link.type="button";link.className="artist-name-link";link.textContent=names[0];link.addEventListener("click",event=>{event.stopPropagation();openArtistFromTrack(names[0],item);});subtitle.append(link);}
+      else if(names.length>1){const picker=document.createElement("details");picker.className="artist-picker";const summary=document.createElement("summary");summary.textContent=names.join(" · ");picker.append(summary);const menu=document.createElement("span");menu.className="artist-picker-menu";names.forEach(name=>{const choice=document.createElement("button");choice.type="button";choice.className="artist-picker-choice";choice.textContent=name;choice.addEventListener("click",event=>{event.stopPropagation();picker.open=false;openArtistFromTrack(name,item);});menu.append(choice);});picker.append(menu);picker.addEventListener("click",event=>event.stopPropagation());subtitle.append(picker);}
+      else subtitle.textContent="Исполнитель не указан";
       const play=document.createElement("span");play.className="library-card-play";play.textContent="▶";copy.append(title,subtitle);main.append(cover,copy,play);main.addEventListener("click",()=>playLikedTrack(item,main));
       const actions=document.createElement("div");actions.className="library-card-actions";actions.append(createLibraryFeedbackButton(item,"like"),createLibraryFeedbackButton(item,"dislike"));card.append(main,actions);fragment.append(card);}
     container.append(fragment);
@@ -1193,8 +1209,26 @@ function renderLikedTrackList(container,tracks,emptyLabel="Здесь пока �
   };
   appendNextPage();
 }
+function likedArtistsFromTracks(library){
+  const supplied=Array.isArray(library?.artists)?library.artists:[];
+  if(supplied.length)return supplied;
+  const map=new Map();
+  for(const track of library?.likedTracks||[]){
+    const names=String(track.artist||"").split(/,| feat\\.? | ft\\.? | x /i).map(value=>value.trim()).filter(Boolean);
+    const ids=Array.isArray(track.artistIds)?track.artistIds:[];
+    names.forEach((name,index)=>{
+      const id=String(ids[index]||"").trim();
+      const key=id||name.toLocaleLowerCase();
+      if(!key)return;
+      const artist=map.get(key)||{id,name,cover:"",kind:"artist",trackCount:0};
+      artist.trackCount+=1;
+      map.set(key,artist);
+    });
+  }
+  return [...map.values()].sort((a,b)=>a.name.localeCompare(b.name,"ru"));
+}
 function renderLikedPage(){
-  if(!musicLibrary)return;const tracks=musicLibrary.likedTracks||[],disliked=musicLibrary.dislikedTracks||[],artists=musicLibrary.artists||[];
+  if(!musicLibrary)return;const tracks=musicLibrary.likedTracks||[],disliked=musicLibrary.dislikedTracks||[],artists=likedArtistsFromTracks(musicLibrary);
   el("likedCount").textContent=String(tracks.length);el("likedDislikedCount").textContent=`${disliked.length} ${disliked.length===1?"трек":"треков"}`;el("likedSyncStatus").textContent=musicLibrary.cached?"Мгновенно загружено из локального кэша · нажми «Синхронизировать» для обновления":(musicLibrary.user?`Аккаунт: ${musicLibrary.user} · синхронизировано с Яндекс Музыкой`:"Синхронизировано с Яндекс Музыкой");
   el("likedArtistCount").textContent=`${artists.length} ${artists.length===1?"исполнитель":"исполнителей"}`;
   el("likedPlayAll").disabled=!authConnected||!selectedDevice()?.online;
