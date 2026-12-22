@@ -15,7 +15,7 @@ from urllib.parse import urlparse
 
 from alice_control.storage import app_data_dir
 
-APP_VERSION = "3.0.3"
+APP_VERSION = "3.0.4"
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "update_config.json"
 MAX_INSTALLER_SIZE = 512 * 1024 * 1024
 VERSION_RE = re.compile(
@@ -169,7 +169,7 @@ def _check_via_atom(config: dict[str, str], current_version: str) -> dict[str, o
                     digest_value = fields[0].lower()
                     break
         else:
-            sidecar_match = re.fullmatch(r"\\s*([0-9a-fA-F]{64})(?:\\s+\\*?.*)?\\s*", checksum_text)
+            sidecar_match = re.fullmatch(r"\s*([0-9a-fA-F]{64})(?:\s+\*?.*)?\s*", checksum_text)
             if sidecar_match:
                 digest_value = sidecar_match.group(1).lower()
         if digest_value:
