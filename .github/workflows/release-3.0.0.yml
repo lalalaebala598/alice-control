@@ -17,17 +17,7 @@ on:
       - "tools/**"
       - "RELEASE_NOTES_3.0.0.md"
   push:
-    branches: [main]
-    paths:
-      - ".github/workflows/release-3.0.0.yml"
-      - "AliceControl.spec"
-      - "main.py"
-      - "alice_control/**"
-      - "installer/**"
-      - "ui/**"
-      - "tests/**"
-      - "README.md"
-      - "RELEASE_NOTES_3.0.0.md"
+    tags: ["v3.0.0"]
 
 permissions:
   contents: write
