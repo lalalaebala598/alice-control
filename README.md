@@ -1,6 +1,6 @@
-# Alice Control 3.0.4 — unified music and station control
+# Alice Control 3.0.5 — unified music and station control
 
-## Alice Control 3.0.4
+## Alice Control 3.0.5
 
 - Единый режим караоке доступен прямо в сцене 3D-станции и в меню «Музыка».
 - Встроенные панели плавно заменяют визуализацию станции или перестраивают музыкальный блок в двухколоночный режим.

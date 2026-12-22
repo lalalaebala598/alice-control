@@ -92,18 +92,21 @@ function scan(){
 function observe(){
  scan();
  new MutationObserver(records=>{
+  let needsScan=false;
   for(const record of records){
    if(record.type==="attributes"&&record.target.matches?.("#cover,#musicCover,#miniPlayerCover")){
-    const img=record.target;if(img.complete&&img.naturalWidth)analyze(img);
+    const img=record.target;needsScan=true;
+    if(img.complete&&img.naturalWidth)analyze(img);
     else if(!img.getAttribute("src")&&img.id==="cover")apply(neutral,"");
    }
    for(const node of record.addedNodes||[]){
     if(node.nodeType!==1)continue;
-    if(node.matches?.("#cover,#musicCover,#miniPlayerCover"))bind(node);
-    node.querySelectorAll?.("#cover,#musicCover,#miniPlayerCover").forEach(bind);
+    if(node.matches?.("#cover,#musicCover,#miniPlayerCover")){bind(node);needsScan=true;}
+    const images=node.querySelectorAll?.("#cover,#musicCover,#miniPlayerCover");
+    if(images?.length){images.forEach(bind);needsScan=true;}
    }
   }
-  scan();
+  if(needsScan)scan();
  }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["src"]});
  const reduced=matchMedia?.("(prefers-reduced-motion: reduce)");
  if(reduced){root.classList.toggle("ambient-reduced-motion",reduced.matches);reduced.addEventListener?.("change",e=>root.classList.toggle("ambient-reduced-motion",e.matches));}

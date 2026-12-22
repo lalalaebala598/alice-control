@@ -97,6 +97,9 @@ class Backend(QObject):
     pcPlaybackChanged = Signal(str)
     pcDevicesChanged = Signal(str)
     pcReturnReady = Signal(str)
+    storageInfoReady = Signal(str)
+    cacheClearFinished = Signal(str)
+    modelReady = Signal(str)
 
     def __init__(self):
         super().__init__()
@@ -122,6 +125,8 @@ class Backend(QObject):
         self._cover_cancelled: set[str] = set()
         self._update_busy = False
         self._download_busy = False
+        self._storage_busy = False
+        self._cache_clear_busy = False
         self._latest_update: dict | None = None
         self._downloaded_update: str | None = None
         self._lock = threading.RLock()
@@ -147,20 +152,44 @@ class Backend(QObject):
     def appVersion(self):
         return APP_VERSION
 
-    @Slot(result=str)
-    def getStorageInfo(self):
-        cache_size = directory_size(CACHE_DIR)
-        app_size = directory_size(Path(sys.executable).resolve().parent) if getattr(sys, "frozen", False) else directory_size(ROOT)
-        return json.dumps({"appBytes": app_size, "cacheBytes": cache_size, "totalBytes": app_size + cache_size})
+    @Slot()
+    def requestStorageInfo(self):
+        with self._lock:
+            if self._storage_busy:
+                return
+            self._storage_busy = True
+        threading.Thread(target=self._storage_info_worker, daemon=True).start()
 
-    @Slot(result=str)
-    def clearCache(self):
+    def _storage_info_worker(self):
+        try:
+            cache_size = directory_size(CACHE_DIR)
+            app_size = directory_size(Path(sys.executable).resolve().parent) if getattr(sys, "frozen", False) else directory_size(ROOT)
+            result = {"appBytes": app_size, "cacheBytes": cache_size, "totalBytes": app_size + cache_size}
+        except Exception as error:
+            logger.warning("Не удалось получить размер данных приложения: %s", type(error).__name__)
+            result = {"error": "Не удалось получить размер данных приложения."}
+        self.storageInfoReady.emit(json.dumps(result, ensure_ascii=False))
+        with self._lock:
+            self._storage_busy = False
+
+    @Slot()
+    def clearCacheAsync(self):
+        with self._lock:
+            if self._cache_clear_busy:
+                return
+            self._cache_clear_busy = True
+        threading.Thread(target=self._clear_cache_worker, daemon=True).start()
+
+    def _clear_cache_worker(self):
         try:
             clear_cache(CACHE_DIR)
-            return json.dumps({"ok": True})
+            result = {"ok": True}
         except OSError:
             logger.warning("Не удалось очистить кэш приложения", exc_info=True)
-            return json.dumps({"ok": False, "error": "Не удалось очистить кэш. Возможно, файлы сейчас используются."}, ensure_ascii=False)
+            result = {"ok": False, "error": "Не удалось очистить кэш. Возможно, файлы сейчас используются."}
+        self.cacheClearFinished.emit(json.dumps(result, ensure_ascii=False))
+        with self._lock:
+            self._cache_clear_busy = False
 
     @Slot(result=str)
     def getPreferences(self):
@@ -1214,14 +1243,21 @@ class Backend(QObject):
         except OSError:
             return "[]"
 
-    @Slot(str, result=str)
-    def getModel(self, slug):
+    @Slot(str)
+    def requestModel(self, slug):
         if not re.fullmatch(r"[a-z0-9-]+", slug):
-            return ""
+            self.modelReady.emit(json.dumps({"slug": "", "data": ""}))
+            return
+        threading.Thread(target=self._model_worker, args=(slug,), daemon=True).start()
+
+    def _model_worker(self, slug: str):
         try:
-            return base64.b64encode((GLB_DIR / (slug + ".glb")).read_bytes()).decode("ascii")
+            path = GLB_DIR / (slug + ".glb")
+            data = base64.b64encode(path.read_bytes()).decode("ascii")
         except OSError:
-            return ""
+            logger.warning("Не удалось прочитать 3D-модель %s", slug)
+            data = ""
+        self.modelReady.emit(json.dumps({"slug": slug, "data": data}, ensure_ascii=False))
 
     @Slot(str)
     def cancelCover(self, request_id: str):
