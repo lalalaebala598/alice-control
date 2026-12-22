@@ -382,8 +382,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.1"'));
-  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.1"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.2"'));
+  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.2"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -469,7 +469,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(app.includes("appPreferences.theme = button.dataset.themeChoice"));
   assert.ok(app.includes("applyTheme();"));
   assert.ok(html.includes("Тема оформления"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.1"'));
+  assert.ok(updater.includes('APP_VERSION = "3.0.2"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -655,4 +655,21 @@ test('desktop layout adapts to viewport width and height without forcing a horiz
   assert.ok(styles.includes('@media (max-width:980px)'));
   assert.ok(styles.includes('@media (max-width:760px)'));
   assert.ok(styles.includes('.music-controls{grid-template-columns:1fr auto 1fr'));
+});
+
+
+test("3.0.2 aligns the Music transport in a fixed grid and keeps the output selector inside the viewport", () => {
+  const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
+  assert.match(styles, /grid-template-areas:"previous play next dislike like" "\. wave wave lyrics lyrics"/);
+  assert.match(styles, /#page-music \.output-disclosure>\.desktop-output-card\{top:auto;bottom:calc\(100% \+ 10px\)/);
+  assert.match(styles, /max-height:min\(65vh,430px\)/);
+  assert.match(styles, /#page-music \.player-transport-unified>#musicLyricsButton\{grid-area:lyrics/);
+});
+test("3.0.2 improves inline karaoke readability and refreshes storage metrics safely", () => {
+  const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
+  assert.match(styles, /#page-music \.inline-lyric-line\.is-active\{color:#fff/);
+  assert.match(app, /window\.setInterval\(\(\) => \{ if \(!document\.hidden\) refreshStorageInfo\(\); \}, 15000\)/);
+  assert.match(app, /const raw = backend\.getStorageInfo\(\)/);
+  assert.match(html, /ALICE CONTROL 3\.0\.2/);
+  assert.match(html, /class="version-tag">3\.0\.2/);
 });
