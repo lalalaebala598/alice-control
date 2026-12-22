@@ -21,6 +21,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/release-3.0.0.yml"
+      - "RELEASE_NOTES_3.0.2.md"
 
 permissions:
   contents: write
