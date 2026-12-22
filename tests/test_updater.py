@@ -17,7 +17,7 @@ class VersionTests(unittest.TestCase):
         page = '''<a href="/lalalaebala598/alice-control/releases/download/v1.1.1/AliceControlSetup.exe">exe</a>
           <a href="/lalalaebala598/alice-control/releases/download/v1.1.1/SHA256SUMS.txt">sums</a>'''
         sums = ('b' * 64) + '  README.md\n' + ('a' * 64) + '  AliceControlSetup.exe\n'
-        with patch.object(updater, '_github_text', side_effect=[feed, page, sums]):
+        with patch.object(updater, '_github_text', side_effect=[feed, FileNotFoundError(), FileNotFoundError(), sums]):
             result = updater._check_via_atom(config, '1.1.0')
         self.assertEqual(result['digest'], 'sha256:' + 'a' * 64)
 
@@ -27,7 +27,7 @@ class VersionTests(unittest.TestCase):
           <link href="https://github.com/lalalaebala598/alice-control/releases/tag/v1.1.1" /></entry></feed>'''
         page = '''<a href="/lalalaebala598/alice-control/releases/download/v1.1.1/AliceControlSetup.exe">exe</a>
           <a href="/lalalaebala598/alice-control/releases/download/v1.1.1/SHA256SUMS.txt">sums</a>'''
-        with patch.object(updater, '_github_text', side_effect=[feed, page, ('b' * 64) + '  README.md']):
+        with patch.object(updater, '_github_text', side_effect=[feed, FileNotFoundError(), FileNotFoundError(), ('b' * 64) + '  README.md']):
             with self.assertRaises(updater.UpdateError):
                 updater._check_via_atom(config, '1.1.0')
 
@@ -51,7 +51,7 @@ class AtomFallbackTests(unittest.TestCase):
           <link href="https://github.com/lalalaebala598/alice-control/releases/tag/v1.1.1" /></entry></feed>'''
         page = '''<a href="/lalalaebala598/alice-control/releases/download/v1.1.1/AliceControlSetup.exe">exe</a>
           <a href="/lalalaebala598/alice-control/releases/download/v1.1.1/AliceControlSetup.exe.sha256">sha</a>'''
-        with patch.object(updater, '_github_text', side_effect=[feed, page, 'a' * 64]):
+        with patch.object(updater, '_github_text', side_effect=[feed, 'a' * 64]):
             result = updater._check_via_atom(config, '1.1.0')
         self.assertTrue(result['available'])
         self.assertEqual(result['version'], '1.1.1')
@@ -70,7 +70,7 @@ class AtomFallbackTests(unittest.TestCase):
         feed = '''<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>1.1.1</title>
           <link href="https://github.com/lalalaebala598/alice-control/releases/tag/v1.1.1" /></entry></feed>'''
         page = '<a href="/lalalaebala598/alice-control/releases/download/v1.1.1/AliceControlSetup.exe">exe</a>'
-        with patch.object(updater, '_github_text', side_effect=[feed, page]):
+        with patch.object(updater, '_github_text', side_effect=[feed, FileNotFoundError(), FileNotFoundError(), FileNotFoundError()]):
             with self.assertRaises(updater.UpdateError):
                 updater._check_via_atom(config, '1.1.0')
 
