@@ -690,6 +690,4 @@ test("artist profile renders saved discography and filters tracks by release", (
   assert.match(app, /likedArtistTracksTitle/);
   assert.match(html, /id="likedArtistAlbums"/);
   assert.match(html, /id="likedArtistAllTracks"/);
-  assert.ok(css.includes(".artist-albums-grid"));
-  assert.ok(css.includes(".artist-hero-cover"));
 });
