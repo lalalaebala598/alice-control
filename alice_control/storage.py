@@ -25,7 +25,7 @@ COVER_DIR = CACHE_DIR / "covers"
 def directory_size(path: Path) -> int:
     """Return the size of regular files below a directory without following symlinks."""
     total = 0
-    if not path.exists() or not path.is_dir():
+    if path.is_symlink() or not path.exists() or not path.is_dir():
         return total
     for root, directories, files in os.walk(path, followlinks=False):
         directories[:] = [name for name in directories if not (Path(root) / name).is_symlink()]
