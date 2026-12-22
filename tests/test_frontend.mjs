@@ -81,11 +81,11 @@ test('settings expose saved animation, graphics, notification, and autostart con
 
 
 test('playback refresh stays fast and transport commands do not wait for repeated state reads', () => {
-  assert.match(app, /refreshTimer = window\.setInterval\(\(\) => \{ if \(!document\.hidden && selected\) refresh\(\); \}, 2500\)/);
+  assert.match(app, /refreshTimer = window\.setInterval\(\(\) => \{ if \(!document\.hidden && selected\) refresh\(\); \}, 4000\)/);
   assert.match(app, /window\.setTimeout\(refresh, completedAction === "seek" \? 250 : 450\)/);
   assert.doesNotMatch(app, /window\.setTimeout\(refresh, 1000\)/);
   assert.doesNotMatch(app, /window\.setTimeout\(refresh, 2200\)/);
-  assert.match(app, /1000 \/ 30/);
+  assert.match(app, /1000 \/ 18/);
   assert.match(app, /preserveDrawingBuffer: false/);
 });
 
@@ -382,8 +382,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.2"'));
-  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.2"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.3"'));
+  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.3"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -469,7 +469,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(app.includes("appPreferences.theme = button.dataset.themeChoice"));
   assert.ok(app.includes("applyTheme();"));
   assert.ok(html.includes("Тема оформления"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.2"'));
+  assert.ok(updater.includes('APP_VERSION = "3.0.3"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -658,18 +658,26 @@ test('desktop layout adapts to viewport width and height without forcing a horiz
 });
 
 
-test("3.0.2 aligns the Music transport in a fixed grid and keeps the output selector inside the viewport", () => {
+test("3.0.3 keeps all seven Music controls in one horizontal row", () => {
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
-  assert.match(styles, /grid-template-areas:"previous play next dislike like" "\. wave wave lyrics lyrics"/);
-  assert.match(styles, /#page-music \.output-disclosure>\.desktop-output-card\{top:auto;bottom:calc\(100% \+ 10px\)/);
-  assert.match(styles, /max-height:min\(65vh,430px\)/);
-  assert.match(styles, /#page-music \.player-transport-unified>#musicLyricsButton\{grid-area:lyrics/);
+  assert.match(styles, /grid-template-columns:minmax\(0,1\.35fr\) 40px 44px 54px 44px 40px minmax\(0,1\.35fr\)/);
+  assert.ok(styles.includes("#page-music .player-transport-unified>#trackDislikeButton{grid-area:auto;grid-column:2"));
+  assert.ok(styles.includes("#page-music .player-transport-unified>#musicLyricsButton{grid-area:auto;grid-column:7"));
+  assert.match(html, /data-my-wave/);
+  assert.match(html, /id="trackDislikeButton"/);
+  assert.match(html, /data-playback="previous"/);
+  assert.match(html, /data-music-toggle/);
+  assert.match(html, /data-playback="next"/);
+  assert.match(html, /id="trackLikeButton"/);
+  assert.match(html, /id="musicLyricsButton"/);
 });
-test("3.0.2 improves inline karaoke readability and refreshes storage metrics safely", () => {
-  const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
-  assert.match(styles, /#page-music \.inline-lyric-line\.is-active\{color:#fff/);
-  assert.match(app, /window\.setInterval\(\(\) => \{ if \(!document\.hidden\) refreshStorageInfo\(\); \}, 15000\)/);
-  assert.match(app, /const raw = backend\.getStorageInfo\(\)/);
-  assert.match(html, /ALICE CONTROL 3\.0\.2/);
-  assert.match(html, /class="version-tag">3\.0\.2/);
+test("3.0.3 releases the idle WebGL render loop when motion is disabled", () => {
+  assert.match(app, /const reducedMotion = appPreferences\.animations !== true/);
+  assert.match(app, /Static preview: draw once and release the GPU/);
+  assert.match(app, /appPreferences\.graphics === "economy" \? 1000 \/ 12 : appPreferences\.graphics === "high" \? 1000 \/ 24 : 1000 \/ 18/);
+  assert.match(app, /refresh\(\); \}, 4000\)/);
+  assert.ok(app.includes("else if (clockDisplay)"));
+  assert.ok(app.includes("window.setTimeout(() => queueRenderFrame(), 1000)"));
+  assert.ok(html.includes("ALICE CONTROL 3.0.3"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.3"'));
 });

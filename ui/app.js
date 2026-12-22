@@ -2580,7 +2580,7 @@ function initializeBackend() {
     backend.checkForUpdates(false);
     scan();
     // Keep playback metadata fresh without waiting for the old 15-second polling window.
-    refreshTimer = window.setInterval(() => { if (!document.hidden && selected) refresh(); }, 2500);
+    refreshTimer = window.setInterval(() => { if (!document.hidden && selected) refresh(); }, 4000);
     progressPaintAt = performance.now();
     window.setInterval(() => {
       if (!currentState) return;
@@ -3056,7 +3056,7 @@ function renderFrame(now) {
     return;
   }
   {
-    const frameInterval = appPreferences.graphics === "economy" ? 1000 / 18 : appPreferences.graphics === "high" ? 1000 / 30 : 1000 / 24;
+    const frameInterval = appPreferences.graphics === "economy" ? 1000 / 12 : appPreferences.graphics === "high" ? 1000 / 24 : 1000 / 18;
     if (now - renderer.lastFrameAt < frameInterval) { window.requestAnimationFrame(renderFrame); return; }
     renderer.lastFrameAt = now;
     const { gl, program, locations } = renderer;
@@ -3191,7 +3191,17 @@ function renderFrame(now) {
       gl.drawElements(gl.TRIANGLES,mesh.indices.length,mesh.indexType,0);
     }
   }
-  window.requestAnimationFrame(renderFrame);
+  const reducedMotion = appPreferences.animations !== true || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clockDisplay = ["clock-32", "clock-36", "midi-clock", "screen", "matrix-clock"].includes(renderer.display);
+  if (!reducedMotion) {
+    window.requestAnimationFrame(renderFrame);
+  } else if (clockDisplay) {
+    renderLoopActive = false;
+    window.setTimeout(() => queueRenderFrame(), 1000);
+  } else {
+    // Static preview: draw once and release the GPU instead of rendering 18–30 idle frames per second.
+    renderLoopActive = false;
+  }
 }
 
 function hexRgb(hex) {
