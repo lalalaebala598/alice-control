@@ -167,7 +167,8 @@ test('station polling does not start a second artwork lookup beside the frontend
   assert.match(backend, /ArtworkEngine\(COVER_DIR, self\.glagol\.resolve_track_cover\)/);
   assert.match(backend, /self\.artwork\.resolve_track\(/);
   assert.match(artwork, /async def resolve_track\(/);
-  assert.match(artwork, /self\._validate_url\(str\(response\.url\)\)/);
+  assert.match(artwork, /allow_redirects=False/);
+  assert.match(artwork, /self\._validate_url\(urljoin\(current_url, location\)\)/);
   assert.match(artwork, /self\._encode_image\(b"".join\(chunks\)\)/);
 });
 

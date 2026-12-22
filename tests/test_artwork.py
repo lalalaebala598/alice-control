@@ -36,7 +36,7 @@ class ArtworkEngineTests(unittest.TestCase):
             calls = []
             async def resolver(*args):
                 calls.append(args)
-                return "https://images.example.com/cover.jpg"
+                return "https://avatars.yandex.net/cover.jpg"
 
             engine = ArtworkEngine(Path(directory), resolver)
             async def fake_download(url):
@@ -75,6 +75,66 @@ class ArtworkEngineTests(unittest.TestCase):
                 "https://images.example.com/catalog.jpg",
             ])
             self.assertEqual(result["source"], "catalog")
+
+    def test_redirect_to_untrusted_host_is_blocked_before_second_request(self):
+        class FakeResponse:
+            status = 302
+            headers = {"Location": "http://127.0.0.1:8080/private"}
+            async def __aenter__(self): return self
+            async def __aexit__(self, *args): return False
+
+        class FakeSession:
+            def __init__(self, *args, **kwargs): self.requested = []
+            async def __aenter__(self): return self
+            async def __aexit__(self, *args): return False
+            def get(self, url, **kwargs):
+                self.requested.append((url, kwargs))
+                return FakeResponse()
+
+        with tempfile.TemporaryDirectory() as directory:
+            engine = ArtworkEngine(Path(directory), lambda *args: None)
+            session = FakeSession()
+            from unittest.mock import patch
+            with patch("alice_control.artwork.aiohttp.ClientSession", return_value=session):
+                with self.assertRaises(ArtworkError):
+                    asyncio.run(engine._download("https://avatars.yandex.net/cover.jpg"))
+            self.assertEqual(len(session.requested), 1)
+            self.assertFalse(session.requested[0][1]["allow_redirects"])
+
+    def test_redirect_to_allowed_https_host_is_followed_manually(self):
+        body = image_bytes()
+        class FakeResponse:
+            def __init__(self, status, headers=None, payload=b""):
+                self.status, self.headers, self.payload = status, headers or {}, payload
+                self.content = self
+            async def __aenter__(self): return self
+            async def __aexit__(self, *args): return False
+            def raise_for_status(self): pass
+            async def iter_chunked(self, size):
+                yield self.payload
+
+        class FakeSession:
+            def __init__(self, *args, **kwargs):
+                self.requested = []
+                self.responses = [
+                    FakeResponse(302, {"Location": "https://cdn.music.yandex.net/cover.jpg"}),
+                    FakeResponse(200, payload=body),
+                ]
+            async def __aenter__(self): return self
+            async def __aexit__(self, *args): return False
+            def get(self, url, **kwargs):
+                self.requested.append((url, kwargs))
+                return self.responses.pop(0)
+
+        with tempfile.TemporaryDirectory() as directory:
+            engine = ArtworkEngine(Path(directory), lambda *args: None)
+            session = FakeSession()
+            from unittest.mock import patch
+            with patch("alice_control.artwork.aiohttp.ClientSession", return_value=session):
+                result = asyncio.run(engine._download("https://avatars.yandex.net/cover.jpg"))
+            self.assertEqual(len(session.requested), 2)
+            self.assertTrue(all(not call[1]["allow_redirects"] for call in session.requested))
+            self.assertEqual(result, ArtworkEngine._encode_image(body))
 
 
 if __name__ == "__main__":

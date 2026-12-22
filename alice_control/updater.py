@@ -165,12 +165,27 @@ def _check_via_atom(config: dict[str, str], current_version: str) -> dict[str, o
         checksum_text = _github_text(checksum_url, 4096)
     except OSError as error:
         raise UpdateError("Не удалось получить SHA-256 установщика.") from error
-    digest_match = re.search(r"\b([0-9a-fA-F]{64})\b", checksum_text)
-    if not digest_match:
-        raise UpdateError("Файл SHA-256 релиза имеет неверный формат.")
+    digest_value = None
+    if checksum_url.endswith("/SHA256SUMS.txt"):
+        # Parse one manifest line at a time; whitespace must never cross lines.
+        for line in checksum_text.splitlines():
+            fields = line.strip().split()
+            if len(fields) != 2:
+                continue
+            filename = fields[1].lstrip("*")
+            if filename == config["asset"] and re.fullmatch(r"[0-9a-fA-F]{64}", fields[0]):
+                digest_value = fields[0].lower()
+                break
+    else:
+        sidecar_match = re.fullmatch(r"\s*([0-9a-fA-F]{64})(?:\s+\*?.*)?\s*", checksum_text)
+        if sidecar_match:
+            digest_value = sidecar_match.group(1).lower()
+    if not digest_value:
+        raise UpdateError("Файл SHA-256 релиза не содержит проверочную сумму установщика.")
+
     notes = entry.findtext("a:content", default="", namespaces=ns) or ""
     return {"available": True, "currentVersion": current_version, "version": tag.lstrip("v"),
-            "downloadUrl": installer_url, "digest": "sha256:" + digest_match.group(1).lower(),
+            "downloadUrl": installer_url, "digest": "sha256:" + digest_value,
             "assetName": config["asset"], "notes": re.sub(r"<[^>]+>", " ", notes)[:1000], "publishedAt": ""}
 
 
@@ -233,8 +248,15 @@ def download_verified_update(
 ) -> Path:
     config = _read_config()
     parsed = urlparse(url)
-    if parsed.scheme != "https" or parsed.hostname != "github.com" or not parsed.path.startswith(
-        f"/{config['owner']}/{config['repository']}/releases/download/"
+    if (
+        parsed.scheme != "https"
+        or parsed.hostname != "github.com"
+        or parsed.query
+        or parsed.fragment
+        or not re.fullmatch(
+            rf"/{re.escape(config['owner'])}/{re.escape(config['repository'])}/releases/download/[^/]+/{re.escape(config['asset'])}",
+            parsed.path,
+        )
     ):
         raise UpdateError("Адрес обновления не принадлежит GitHub-релизу Alice Control.")
     if not re.fullmatch(r"sha256:[0-9a-fA-F]{64}", expected_digest):
