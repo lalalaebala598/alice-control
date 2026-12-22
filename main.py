@@ -34,7 +34,7 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 from alice_control.artwork import ArtworkEngine
 from alice_control.devices import guess_station_model
 from alice_control.glagol import GlagolClient
-from alice_control.music_library import MusicAuthError, MusicLibraryError, load_library, prepare_library_playback, set_track_feedback
+from alice_control.music_library import MusicAuthError, MusicLibraryError, get_artist_profile, load_library, prepare_library_playback, set_track_feedback
 from alice_control.lyrics import LyricsError, fetch_lyrics, fetch_yandex_lyrics
 from alice_control.desktop_audio import resolve_track_stream
 from alice_control.storage import CACHE_DIR, COVER_DIR, app_data_dir, clear_cache, directory_size, load_preferences, load_profiles, save_preferences, save_profiles
@@ -90,6 +90,7 @@ class Backend(QObject):
     requestClose = Signal()
     notificationRequested = Signal(str, str)
     musicLibraryUpdated = Signal(str)
+    artistProfileReady = Signal(str)
     musicActionFinished = Signal(str)
     lyricsResult = Signal(str)
     libraryPlaybackFinished = Signal(str)
@@ -561,6 +562,29 @@ class Backend(QObject):
             self._save_token(x_token)
             self.authDone.emit("Аккаунт Яндекса подключён. Токен проверен и сохранён в защищённом хранилище Windows.")
             self.authStatus.emit("Аккаунт Яндекса подключён.")
+
+    @Slot(str, str)
+    def loadArtistProfile(self, artist_id: str, artist_name: str):
+        token = self.x_token
+        if not token:
+            self.artistProfileReady.emit(json.dumps({"ok": False, "error": "Подключи аккаунт Яндекса."}, ensure_ascii=False))
+            return
+        threading.Thread(target=self._artist_profile_worker, args=(token, str(artist_id or ""), str(artist_name or "")), daemon=True).start()
+
+    def _artist_profile_worker(self, token: str, artist_id: str, artist_name: str):
+        try:
+            result = get_artist_profile(token, artist_id, artist_name)
+            with self._lock:
+                if token != self.x_token:
+                    result = {"ok": False, "error": "Аккаунт Яндекса изменился. Повтори попытку."}
+        except MusicAuthError:
+            result = {"ok": False, "error": "Сессия Яндекса истекла. Подключи аккаунт заново."}
+        except MusicLibraryError as error:
+            result = {"ok": False, "error": str(error)}
+        except Exception as error:
+            logger.info("Artist profile lookup failed: %s", type(error).__name__)
+            result = {"ok": False, "error": "Не удалось загрузить профиль исполнителя."}
+        self.artistProfileReady.emit(json.dumps(result, ensure_ascii=False))
 
     @Slot()
     @Slot(bool)
