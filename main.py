@@ -564,14 +564,14 @@ class Backend(QObject):
             self.authStatus.emit("Аккаунт Яндекса подключён.")
 
     @Slot(str, str)
-    def loadArtistProfile(self, artist_id: str, artist_name: str):
+    def loadArtistProfile(self, request_id: str, artist_id: str, artist_name: str):
         token = self.x_token
         if not token:
-            self.artistProfileReady.emit(json.dumps({"ok": False, "error": "Подключи аккаунт Яндекса."}, ensure_ascii=False))
+            self.artistProfileReady.emit(json.dumps({"requestId": request_id, "ok": False, "error": "Подключи аккаунт Яндекса."}, ensure_ascii=False))
             return
-        threading.Thread(target=self._artist_profile_worker, args=(token, str(artist_id or ""), str(artist_name or "")), daemon=True).start()
+        threading.Thread(target=self._artist_profile_worker, args=(token, str(request_id or ""), str(artist_id or ""), str(artist_name or "")), daemon=True).start()
 
-    def _artist_profile_worker(self, token: str, artist_id: str, artist_name: str):
+    def _artist_profile_worker(self, token: str, request_id: str, artist_id: str, artist_name: str):
         try:
             result = get_artist_profile(token, artist_id, artist_name)
             with self._lock:
@@ -584,6 +584,7 @@ class Backend(QObject):
         except Exception as error:
             logger.info("Artist profile lookup failed: %s", type(error).__name__)
             result = {"ok": False, "error": "Не удалось загрузить профиль исполнителя."}
+        result["requestId"] = request_id
         self.artistProfileReady.emit(json.dumps(result, ensure_ascii=False))
 
     @Slot()
