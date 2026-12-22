@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from alice_control.storage import DEFAULT_PREFERENCES, load_preferences, normalize_preferences, save_preferences
+from alice_control.storage import DEFAULT_PREFERENCES, clear_cache, directory_size, load_preferences, normalize_preferences, save_preferences
 
 
 class PreferencesTests(unittest.TestCase):
@@ -37,3 +37,40 @@ class ListeningHistoryTests(unittest.TestCase):
         from alice_control.history import add_listening_history
         with tempfile.TemporaryDirectory() as directory:
             with self.assertRaises(ValueError):add_listening_history({"title":"","artist":"x"},Path(directory)/"history.json")
+
+
+
+class CacheManagementTests(unittest.TestCase):
+    def test_size_counts_all_nested_cache_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "cache"
+            (root / "covers").mkdir(parents=True)
+            (root / "music-library").mkdir()
+            (root / "covers" / "cover.b64").write_bytes(b"12345")
+            (root / "music-library" / "library.json").write_bytes(b"1234567")
+            self.assertEqual(directory_size(root), 12)
+
+    def test_clear_cache_removes_nested_caches_but_preserves_user_settings(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "Alice Control"
+            cache = root / "cache"
+            (cache / "covers").mkdir(parents=True)
+            (cache / "music-library").mkdir()
+            (cache / "covers" / "cover.b64").write_bytes(b"cover")
+            (cache / "music-library" / "library.json").write_text("{}", encoding="utf-8")
+            preferences = root / "app_preferences.json"
+            profiles = root / "device_profiles.json"
+            preferences.write_text('{"theme":"dark"}', encoding="utf-8")
+            profiles.write_text('{"station":{"color":"black"}}', encoding="utf-8")
+
+            clear_cache(cache)
+
+            self.assertEqual(list(cache.iterdir()), [])
+            self.assertEqual(preferences.read_text(encoding="utf-8"), '{"theme":"dark"}')
+            self.assertEqual(profiles.read_text(encoding="utf-8"), '{"station":{"color":"black"}}')
+
+    def test_missing_cache_is_a_safe_noop(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory) / "missing-cache"
+            clear_cache(cache)
+            self.assertEqual(directory_size(cache), 0)
