@@ -656,3 +656,20 @@ test('desktop layout adapts to viewport width and height without forcing a horiz
   assert.ok(styles.includes('@media (max-width:760px)'));
   assert.ok(styles.includes('.music-controls{grid-template-columns:1fr auto 1fr'));
 });
+
+
+test("3.0.2 aligns the Music transport in a fixed grid and keeps the output selector inside the viewport", () => {
+  const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
+  assert.match(styles, /grid-template-areas:"previous play next dislike like" "\. wave wave lyrics \."/);
+  assert.match(styles, /#page-music \.output-disclosure>\.desktop-output-card\{top:auto;bottom:calc\(100% \+ 10px\)/);
+  assert.match(styles, /max-height:min\(65vh,430px\)/);
+  assert.match(styles, /#page-music \.player-transport-unified>#musicLyricsButton\{grid-area:lyrics/);
+});
+test("3.0.2 improves inline karaoke readability and refreshes storage metrics safely", () => {
+  const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
+  assert.match(styles, /#page-music \.inline-lyric-line\.is-active\{color:#fff/);
+  assert.match(app, /window\.setInterval\(\(\) => \{ if \(!document\.hidden\) refreshStorageInfo\(\); \}, 15000\)/);
+  assert.match(app, /const raw = backend\.getStorageInfo\(\)/);
+  assert.match(html, /ALICE CONTROL 3\.0\.1/);
+  assert.match(html, /class="version-tag">3\.0\.1/);
+});
