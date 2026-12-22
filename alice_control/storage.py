@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import stat
 from pathlib import Path
 from typing import Any
 
@@ -22,20 +23,38 @@ CACHE_DIR = app_data_dir() / "cache"
 COVER_DIR = CACHE_DIR / "covers"
 
 
-def directory_size(path: Path) -> int:
-    """Return the size of regular files below a directory without following symlinks."""
+def directory_size(path: Path, exclude: tuple[Path, ...] = ()) -> int:
+    """Count regular-file bytes without following symlinks or Windows reparse points."""
+    path = Path(path)
+    excluded = {os.path.normcase(os.path.abspath(item)) for item in exclude}
+    root_path = os.path.normcase(os.path.abspath(path))
+    if root_path in excluded or path.is_symlink() or not path.is_dir():
+        return 0
+
     total = 0
-    if path.is_symlink() or not path.exists() or not path.is_dir():
-        return total
-    for root, directories, files in os.walk(path, followlinks=False):
-        directories[:] = [name for name in directories if not (Path(root) / name).is_symlink()]
-        for name in files:
-            item = Path(root) / name
-            try:
-                if not item.is_symlink() and item.is_file():
-                    total += item.stat().st_size
-            except OSError:
-                continue
+    pending = [path]
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+    while pending:
+        current = pending.pop()
+        try:
+            with os.scandir(current) as entries:
+                for entry in entries:
+                    try:
+                        info = entry.stat(follow_symlinks=False)
+                        attributes = getattr(info, "st_file_attributes", 0)
+                        if entry.is_symlink() or attributes & reparse_flag:
+                            continue
+                        item_path = os.path.normcase(os.path.abspath(entry.path))
+                        if item_path in excluded:
+                            continue
+                        if stat.S_ISDIR(info.st_mode):
+                            pending.append(Path(entry.path))
+                        elif stat.S_ISREG(info.st_mode):
+                            total += info.st_size
+                    except OSError:
+                        continue
+        except OSError:
+            continue
     return total
 
 
@@ -50,6 +69,7 @@ def clear_cache(path: Path = CACHE_DIR) -> None:
             item.unlink()
         elif item.is_dir():
             shutil.rmtree(item)
+
 
 DEFAULT_PREFERENCES = {"animations": True, "graphics": "balanced", "notifications": True, "show3DStage": True, "theme": "main"}
 
@@ -103,4 +123,3 @@ def save_profiles(profiles: dict[str, dict[str, Any]], path: Path = PROFILE_FILE
     temp = path.with_suffix(".tmp")
     temp.write_text(json.dumps(profiles, ensure_ascii=False, indent=2), encoding="utf-8")
     temp.replace(path)
-

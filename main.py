@@ -162,9 +162,17 @@ class Backend(QObject):
 
     def _storage_info_worker(self):
         try:
+            install_root = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else ROOT
+            app_size = directory_size(install_root)
+            data_root = app_data_dir()
             cache_size = directory_size(CACHE_DIR)
-            app_size = directory_size(Path(sys.executable).resolve().parent) if getattr(sys, "frozen", False) else directory_size(ROOT)
-            result = {"appBytes": app_size, "cacheBytes": cache_size, "totalBytes": app_size + cache_size}
+            user_data_size = directory_size(data_root, exclude=(CACHE_DIR,))
+            result = {
+                "appBytes": app_size,
+                "dataBytes": user_data_size,
+                "cacheBytes": cache_size,
+                "totalBytes": app_size + user_data_size + cache_size,
+            }
         except Exception as error:
             logger.warning("Не удалось получить размер данных приложения: %s", type(error).__name__)
             result = {"error": "Не удалось получить размер данных приложения."}
