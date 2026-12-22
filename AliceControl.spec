@@ -41,4 +41,4 @@ exe = EXE(
     entitlements_file=None,
     icon="assets/alice-control.ico",
 )
-coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=True, name="AliceControl")
+coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name="AliceControl")
