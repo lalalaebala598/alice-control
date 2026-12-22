@@ -1,4 +1,4 @@
-name: Legacy release workflow (disabled)
+name: Archived manual build 2.0.12
 
 on:
   workflow_dispatch:
