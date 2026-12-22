@@ -167,12 +167,12 @@ def _check_via_atom(config: dict[str, str], current_version: str) -> dict[str, o
         raise UpdateError("Не удалось получить SHA-256 установщика.") from error
     if checksum_url.endswith("/SHA256SUMS.txt"):
         digest_match = re.search(
-            rf"^([0-9a-fA-F]{{64}})\\s+\\*?{re.escape(config['asset'])}\\s*$",
+            rf"^([0-9a-fA-F]{64})\s+\*?{re.escape(config['asset'])}\s*$",
             checksum_text,
             re.MULTILINE,
         )
     else:
-        digest_match = re.fullmatch(r"\\s*([0-9a-fA-F]{{64}})(?:\\s+\\*?.*)?\\s*", checksum_text)
+        digest_match = re.fullmatch(r"\s*([0-9a-fA-F]{64})(?:\s+\*?.*)?\s*", checksum_text)
     if not digest_match:
         raise UpdateError("Файл SHA-256 релиза не содержит проверочную сумму установщика.")
 
