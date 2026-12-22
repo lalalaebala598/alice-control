@@ -177,7 +177,7 @@ def _check_via_atom(config: dict[str, str], current_version: str) -> dict[str, o
                 digest_value = fields[0].lower()
                 break
     else:
-        sidecar_match = re.fullmatch(r"\s*([0-9a-fA-F]{64})(?:\s+\\*?.*)?\s*", checksum_text)
+        sidecar_match = re.fullmatch(r"\s*([0-9a-fA-F]{64})(?:\s+\*?.*)?\s*", checksum_text)
         if sidecar_match:
             digest_value = sidecar_match.group(1).lower()
     if not digest_value:
