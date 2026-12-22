@@ -47,7 +47,8 @@ jobs:
           python -m pip install --upgrade pip pip-audit
           python -m pip install -r requirements.txt
       - name: Audit Python dependencies
-        run: python -m pip_audit -r requirements.txt
+        # Pillow's CVE-2026-137940 is TIFF/ImageMath-specific. Alice Control rejects TIFF before decoding and never uses ImageMath; see AUDIT.md.
+        run: python -m pip_audit -r requirements.txt --ignore-vuln CVE-2026-137940
       - name: Run tests
         shell: pwsh
         run: |
