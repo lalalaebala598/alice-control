@@ -11,7 +11,7 @@ import logging
 import uuid
 from io import BytesIO
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import aiohttp
 from PIL import Image, ImageOps
@@ -95,16 +95,27 @@ class ArtworkEngine:
             "Referer": "https://music.yandex.ru/",
         }
         async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
-            async with session.get(url, allow_redirects=True, max_redirects=5) as response:
-                response.raise_for_status()
-                self._validate_url(str(response.url))
-                chunks, total = [], 0
-                async for chunk in response.content.iter_chunked(64 * 1024):
-                    total += len(chunk)
-                    if total > _MAX_DOWNLOAD:
-                        raise ArtworkError("Файл обложки превышает допустимый размер.")
-                    chunks.append(chunk)
-        return self._encode_image(b"".join(chunks))
+            current_url = url
+            for redirect_count in range(6):
+                # Validate each redirect target before making a request to it.
+                # Checking only response.url after automatic redirects is too late:
+                # an allowed image host could otherwise redirect to a local service.
+                async with session.get(current_url, allow_redirects=False) as response:
+                    if response.status in {301, 302, 303, 307, 308}:
+                        location = response.headers.get("Location")
+                        if not location or redirect_count >= 5:
+                            raise ArtworkError("Слишком много перенаправлений источника изображения.")
+                        current_url = self._validate_url(urljoin(current_url, location))
+                        continue
+                    response.raise_for_status()
+                    chunks, total = [], 0
+                    async for chunk in response.content.iter_chunked(64 * 1024):
+                        total += len(chunk)
+                        if total > _MAX_DOWNLOAD:
+                            raise ArtworkError("Файл обложки превышает допустимый размер.")
+                        chunks.append(chunk)
+                    return self._encode_image(b"".join(chunks))
+        raise ArtworkError("Не удалось загрузить изображение после перенаправлений.")
 
     def _read_cache(self, path: Path) -> bytes | None:
         try:
