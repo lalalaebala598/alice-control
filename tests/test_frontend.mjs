@@ -660,7 +660,7 @@ test('desktop layout adapts to viewport width and height without forcing a horiz
 
 test("3.0.2 aligns the Music transport in a fixed grid and keeps the output selector inside the viewport", () => {
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
-  assert.match(styles, /grid-template-areas:"previous play next dislike like" "\. wave wave lyrics \."/);
+  assert.match(styles, /grid-template-areas:"previous play next dislike like" "\. wave wave lyrics lyrics"/);
   assert.match(styles, /#page-music \.output-disclosure>\.desktop-output-card\{top:auto;bottom:calc\(100% \+ 10px\)/);
   assert.match(styles, /max-height:min\(65vh,430px\)/);
   assert.match(styles, /#page-music \.player-transport-unified>#musicLyricsButton\{grid-area:lyrics/);
