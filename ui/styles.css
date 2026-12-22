@@ -1517,7 +1517,7 @@ html,body{min-width:0;width:100%;max-width:100%;}
 .mini-player-progress:hover input::-moz-range-thumb,.mini-player-progress input:focus-visible::-moz-range-thumb{opacity:1;transform:scale(1.15)}
 
 /* 3.0.2 · precise music transport, safe output popover and readable karaoke */
-#page-music .player-transport-unified{display:grid;grid-template-columns:repeat(5,minmax(46px,1fr));grid-template-areas:"previous play next dislike like" ". wave wave lyrics .";align-items:center;justify-items:center;gap:12px clamp(8px,1.35vw,18px);width:min(100%,560px);margin:22px auto 0}
+#page-music .player-transport-unified{display:grid;grid-template-columns:repeat(5,minmax(46px,1fr));grid-template-areas:"previous play next dislike like" ". wave wave lyrics lyrics";align-items:center;justify-items:center;gap:12px clamp(8px,1.35vw,18px);width:min(100%,560px);margin:22px auto 0}
 #page-music .player-transport-unified>[data-playback="previous"]{grid-area:previous}
 #page-music .player-transport-unified>[data-music-toggle]{grid-area:play}
 #page-music .player-transport-unified>[data-playback="next"]{grid-area:next}
