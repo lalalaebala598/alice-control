@@ -99,6 +99,7 @@ class Backend(QObject):
     pcReturnReady = Signal(str)
     storageInfoReady = Signal(str)
     cacheClearFinished = Signal(str)
+    modelReady = Signal(str)
 
     def __init__(self):
         super().__init__()
@@ -1242,14 +1243,21 @@ class Backend(QObject):
         except OSError:
             return "[]"
 
-    @Slot(str, result=str)
-    def getModel(self, slug):
+    @Slot(str)
+    def requestModel(self, slug):
         if not re.fullmatch(r"[a-z0-9-]+", slug):
-            return ""
+            self.modelReady.emit(json.dumps({"slug": "", "data": ""}))
+            return
+        threading.Thread(target=self._model_worker, args=(slug,), daemon=True).start()
+
+    def _model_worker(self, slug: str):
         try:
-            return base64.b64encode((GLB_DIR / (slug + ".glb")).read_bytes()).decode("ascii")
+            path = GLB_DIR / (slug + ".glb")
+            data = base64.b64encode(path.read_bytes()).decode("ascii")
         except OSError:
-            return ""
+            logger.warning("Не удалось прочитать 3D-модель %s", slug)
+            data = ""
+        self.modelReady.emit(json.dumps({"slug": slug, "data": data}, ensure_ascii=False))
 
     @Slot(str)
     def cancelCover(self, request_id: str):
