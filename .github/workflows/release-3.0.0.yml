@@ -17,7 +17,9 @@ on:
       - "tools/**"
       - "RELEASE_NOTES_3.0.1.md"
   push:
-    tags: ["v3.0.1"]
+    branches: [main]
+    paths:
+      - ".github/workflows/release-3.0.0.yml"
 
 permissions:
   contents: write
