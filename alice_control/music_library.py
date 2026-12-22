@@ -119,7 +119,9 @@ def _artist_item(artist: Any) -> dict[str, Any]:
 
 def _hydrate_track(client: Any, track: Any) -> Any:
     title = str(_value(track, "title", default="") or "").strip()
-    if title and title != "Без названия":
+    # TrackShort objects can contain a title while omitting artist metadata.
+    # Hydrate those records too, otherwise the artist collection is silently empty.
+    if title and title != "Без названия" and _artist_objects(track):
         return track
     fetch_track = getattr(track, "fetch_track", None)
     if callable(fetch_track):
@@ -285,10 +287,11 @@ def load_library(x_token: str, force_refresh: bool = False) -> dict[str, Any]:
     try:
         liked = _track_list(client.users_likes_tracks())
         disliked = _track_list(client.users_dislikes_tracks())
-        liked_tracks = [_track_item(_hydrate_track(client, track), "like") for track in liked]
+        hydrated_liked = [_hydrate_track(client, track) for track in liked]
+        liked_tracks = [_track_item(track, "like") for track in hydrated_liked]
         disliked_tracks = [_track_item(_hydrate_track(client, track), "dislike") for track in disliked]
         artist_map: dict[str, dict[str, Any]] = {}
-        for track in liked:
+        for track in hydrated_liked:
             for artist in _artist_objects(track):
                 item = _artist_item(artist)
                 key = item["id"] or item["name"].casefold()
