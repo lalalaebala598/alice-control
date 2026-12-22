@@ -277,6 +277,30 @@ def _fill_artist_covers(client: Any, artists: list[dict[str, Any]]) -> None:
             logger.debug("Artist cover batch failed: %s", type(error).__name__)
 
 
+def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "") -> dict[str, Any]:
+    """Fetch canonical artist metadata and artwork from Yandex Music."""
+    client = _client(x_token)
+    artist = None
+    if artist_id:
+        try:
+            values = client.artists([int(artist_id) if str(artist_id).isdigit() else artist_id]) or []
+            artist = values[0] if values else None
+        except Exception as error:
+            logger.debug("Artist profile lookup by id failed: %s", type(error).__name__)
+    if artist is None and artist_name:
+        try:
+            result = client.search(str(artist_name), type_="artist")
+            candidates = _value(_value(result, "artists", default=None), "results", default=[]) or []
+            wanted = _normalize_track_text(artist_name)
+            artist = next((item for item in candidates if _normalize_track_text(_value(item, "name", default="")) == wanted), None)
+        except Exception as error:
+            logger.debug("Artist profile lookup by name failed: %s", type(error).__name__)
+    if artist is None:
+        return {"ok": False, "error": "Исполнитель не найден в каталоге Яндекс Музыки."}
+    item = _artist_item(artist)
+    return {"ok": True, "artist": item}
+
+
 def load_library(x_token: str, force_refresh: bool = False) -> dict[str, Any]:
     """Return a local snapshot instantly; refresh from Yandex only on first load or explicit sync."""
     if not force_refresh:
