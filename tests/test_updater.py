@@ -16,7 +16,7 @@ class VersionTests(unittest.TestCase):
           <link href="https://github.com/lalalaebala598/alice-control/releases/tag/v1.1.1" /></entry></feed>'''
         page = '''<a href="/lalalaebala598/alice-control/releases/download/v1.1.1/AliceControlSetup.exe">exe</a>
           <a href="/lalalaebala598/alice-control/releases/download/v1.1.1/SHA256SUMS.txt">sums</a>'''
-        sums = ('b' * 64) + '  README.md\\n' + ('a' * 64) + '  AliceControlSetup.exe\\n'
+        sums = ('b' * 64) + '  README.md\n' + ('a' * 64) + '  AliceControlSetup.exe\n'
         with patch.object(updater, '_github_text', side_effect=[feed, page, sums]):
             result = updater._check_via_atom(config, '1.1.0')
         self.assertEqual(result['digest'], 'sha256:' + 'a' * 64)
