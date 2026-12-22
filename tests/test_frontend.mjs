@@ -694,17 +694,18 @@ test("artist profile renders saved discography and filters tracks by release", (
 
 
 test("3.0.11 uses one delegated click path and a standalone artist profile dialog", () => {
-  assert.match(app, /document\\.addEventListener\\("click", event =>/);
-  assert.match(app, /target\\.closest\\("\\.artist-card"\\)/);
-  assert.match(app, /target\\.closest\\("\\.artist-name-link,\\.artist-picker-choice"\\)/);
-  assert.match(app, /event\\.stopImmediatePropagation\\(\\)/);
-  assert.match(app, /function openArtistProfile\\(name, track = null\\)/);
-  assert.match(app, /function renderArtistProfileModal\\(artist\\)/);
-  assert.match(app, /function closeArtistProfile\\(\\)/);
-  assert.match(app, /el\\("artistProfileModal"\\)/);
-  assert.doesNotMatch(app.slice(app.indexOf("function openArtistProfile"), app.indexOf("function requestArtistProfile")), /go\\("liked"\\)/);
-  assert.match(html, /id="artistProfileModal"/);
-  assert.match(html, /id="artistProfilePhoto"/);
-  assert.match(html, /id="artistProfileTracks"/);
-  assert.match(html, /id="artistProfileAlbums"/);
+  assert.ok(app.includes('document.addEventListener("click", event =>'));
+  assert.ok(app.includes('target.closest(".artist-card")'));
+  assert.ok(app.includes('target.closest(".artist-name-link,.artist-picker-choice")'));
+  assert.ok(app.includes("event.stopImmediatePropagation()"));
+  assert.ok(app.includes("function openArtistProfile(name, track = null)"));
+  assert.ok(app.includes("function renderArtistProfileModal(artist)"));
+  assert.ok(app.includes("function closeArtistProfile()"));
+  assert.ok(app.includes('el("artistProfileModal")'));
+  const openProfile = app.slice(app.indexOf("function openArtistProfile"), app.indexOf("function requestArtistProfile"));
+  assert.ok(!openProfile.includes('go("liked")'));
+  assert.ok(html.includes('id="artistProfileModal"'));
+  assert.ok(html.includes('id="artistProfilePhoto"'));
+  assert.ok(html.includes('id="artistProfileTracks"'));
+  assert.ok(html.includes('id="artistProfileAlbums"'));
 });
