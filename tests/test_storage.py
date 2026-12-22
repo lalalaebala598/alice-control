@@ -86,8 +86,8 @@ class StorageAccountingTests(unittest.TestCase):
             (root / "app_preferences.json").write_bytes(b"prefs")
             (root / "device_profiles.json").write_bytes(b"profiles")
             (cache / "cover.bin").write_bytes(b"1234567")
-            self.assertEqual(directory_size(root), 19)
-            self.assertEqual(directory_size(root, exclude=(cache,)), 12)
+            self.assertEqual(directory_size(root), 20)
+            self.assertEqual(directory_size(root, exclude=(cache,)), 13)
             self.assertEqual(directory_size(cache), 7)
 
     def test_directory_size_skips_directory_symlinks(self):
