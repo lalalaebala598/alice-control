@@ -681,3 +681,15 @@ test("3.0.6 releases the idle WebGL render loop when motion is disabled", () => 
   assert.ok(html.includes("ALICE CONTROL 3.0.6"));
   assert.ok(updater.includes('APP_VERSION = "3.0.6"'));
 });
+
+
+test("artist profile renders saved discography and filters tracks by release", () => {
+  assert.match(app, /function renderLikedArtistDetail\\(artist\\)/);
+  assert.match(app, /likedArtistAlbums/);
+  assert.match(app, /likedArtistAllTracks/);
+  assert.match(app, /likedArtistTracksTitle/);
+  assert.match(html, /id="likedArtistAlbums"/);
+  assert.match(html, /id="likedArtistAllTracks"/);
+  assert.match(css, /\\.artist-albums-grid/);
+  assert.match(css, /\\.artist-hero-cover/);
+});
