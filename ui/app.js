@@ -1199,13 +1199,18 @@ function makeArtistLinks(element, value) {
   const names = artistNameParts(value);
   element.replaceChildren();
   if (!names.length) { element.textContent = String(value || ""); return; }
-  names.forEach((name, index) => {
-    if (index) element.append(document.createTextNode(" · "));
+  if (names.length === 1) {
     const button = document.createElement("button");
-    button.type = "button"; button.className = "artist-name-link"; button.textContent = name;
-    button.addEventListener("click", event => { event.stopPropagation(); openArtistProfile(name); });
-    element.append(button);
-  });
+    button.type = "button"; button.className = "artist-name-link"; button.textContent = names[0];
+    button.addEventListener("click", event => { event.stopPropagation(); openArtistProfile(names[0]); });
+    element.append(button); return;
+  }
+  const picker = document.createElement("details"); picker.className = "artist-picker artist-inline-picker";
+  const summary = document.createElement("summary"); summary.textContent = names.join(" · ");
+  const menu = document.createElement("span"); menu.className = "artist-picker-menu";
+  names.forEach(name => { const choice = document.createElement("button"); choice.type = "button"; choice.className = "artist-picker-choice"; choice.textContent = name;
+    choice.addEventListener("click", event => { event.stopPropagation(); picker.open = false; openArtistProfile(name); }); menu.append(choice); });
+  picker.append(summary, menu); picker.addEventListener("click", event => event.stopPropagation()); element.append(picker);
 }
 function createLibraryCover(item,className="library-cover") {
   const box=document.createElement("div");box.className=className+(item.cover?"":" no-cover");
