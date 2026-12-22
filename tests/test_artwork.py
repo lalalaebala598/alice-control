@@ -36,7 +36,7 @@ class ArtworkEngineTests(unittest.TestCase):
             calls = []
             async def resolver(*args):
                 calls.append(args)
-                return "https://images.example.com/cover.jpg"
+                return "https://avatars.yandex.net/cover.jpg"
 
             engine = ArtworkEngine(Path(directory), resolver)
             async def fake_download(url):
@@ -97,7 +97,7 @@ class ArtworkEngineTests(unittest.TestCase):
             from unittest.mock import patch
             with patch("alice_control.artwork.aiohttp.ClientSession", return_value=session):
                 with self.assertRaises(ArtworkError):
-                    asyncio.run(engine._download("https://images.example.com/cover.jpg"))
+                    asyncio.run(engine._download("https://avatars.yandex.net/cover.jpg"))
             self.assertEqual(len(session.requested), 1)
             self.assertFalse(session.requested[0][1]["allow_redirects"])
 
@@ -131,7 +131,7 @@ class ArtworkEngineTests(unittest.TestCase):
             session = FakeSession()
             from unittest.mock import patch
             with patch("alice_control.artwork.aiohttp.ClientSession", return_value=session):
-                result = asyncio.run(engine._download("https://images.example.com/cover.jpg"))
+                result = asyncio.run(engine._download("https://avatars.yandex.net/cover.jpg"))
             self.assertEqual(len(session.requested), 2)
             self.assertTrue(all(not call[1]["allow_redirects"] for call in session.requested))
             self.assertEqual(result, ArtworkEngine._encode_image(body))
