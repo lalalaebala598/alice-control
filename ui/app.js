@@ -835,14 +835,14 @@ function renderStateObject(state) {
   el("playDot").className = `tiny-dot ${playing === true ? "playing" : playing === false ? "" : "unknown"}`;
   el("musicPlayDot").className = `tiny-dot ${playing === true ? "playing" : playing === false ? "" : "unknown"}`;
   el("miniPlayerTitle").textContent = title || (hasTrack ? "Без названия" : "Сейчас ничего не играет");
-  el("miniPlayerArtist").textContent = state.artist || state.album || "Яндекс Станция";
+  makeArtistLinks(el("miniPlayerArtist"), state.artist || state.album || "Яндекс Станция");
   el("expandedTitle").textContent = title || (hasTrack ? "Без названия" : "Сейчас ничего не играет");
-  el("expandedArtist").textContent = state.artist || state.album || "Яндекс Станция";
+  makeArtistLinks(el("expandedArtist"), state.artist || state.album || "Яндекс Станция");
   el("trackTitle").textContent = title || (hasTrack ? "Без названия" : waiting ? "Сейчас ничего не играет" : "Название трека не передано");
-  el("trackArtist").textContent = state.artist || (waiting ? "Попроси Алису включить музыку" : "Исполнитель не передан станцией");
+  makeArtistLinks(el("trackArtist"), state.artist || (waiting ? "Попроси Алису включить музыку" : "Исполнитель не передан станцией"));
   el("trackAlbum").textContent = state.album || "";
   el("musicTitle").textContent = title || (hasTrack ? "Без названия" : waiting ? "Сейчас ничего не играет" : "Название трека не передано");
-  el("musicArtist").textContent = state.artist || (waiting ? "Можно попросить Алису включить музыку" : "Исполнитель не передан станцией");
+  makeArtistLinks(el("musicArtist"), state.artist || (waiting ? "Можно попросить Алису включить музыку" : "Исполнитель не передан станцией"));
   el("musicAlbum").textContent = state.album || "";
   el("lastUpdate").textContent = "";
   const duration = hasTrack && Number.isFinite(state.duration) && state.duration > 0 ? state.duration : null;
@@ -1099,7 +1099,7 @@ function renderLyricsAtPosition(position, forceCenter = false) {
 
 
 function formatHistoryDate(value){const date=new Date(value);if(Number.isNaN(date.getTime()))return "Дата неизвестна";const today=new Date(),yesterday=new Date(today);yesterday.setDate(today.getDate()-1);const same=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();const day=same(date,today)?"Сегодня":same(date,yesterday)?"Вчера":date.toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:date.getFullYear()===today.getFullYear()?undefined:"numeric"});return day+" · "+date.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});}
-function renderListeningHistory(raw){let result;try{result=typeof raw==="string"?JSON.parse(raw):raw;}catch{result=null;}const list=el("historyList");if(!list)return;list.replaceChildren();const items=result?.ok&&Array.isArray(result.items)?result.items:[];renderListeningStats(items);el("historyCount").textContent=String(items.length);el("historyStatus").textContent=result?.error||(items.length?"Последние прослушивания сохраняются локально на этом компьютере.":"Здесь появятся треки, которые начнут воспроизводиться после обновления.");if(!items.length){const empty=document.createElement("div");empty.className="history-empty";empty.innerHTML='<span class="history-empty-icon">◷</span><strong>История пока пуста</strong><small>Включай музыку на станции, и Alice Control начнёт собирать твою историю.</small>';list.append(empty);return;}const fragment=document.createDocumentFragment();items.forEach((item,index)=>{const card=document.createElement("article");card.className="history-card";const art=document.createElement("div");art.className="history-art";art.textContent="♪";const copy=document.createElement("div");copy.className="history-copy";const title=document.createElement("strong");title.textContent=item.title||"Без названия";const artist=document.createElement("span");artist.textContent=item.artist||"Исполнитель не указан";const meta=document.createElement("small");meta.textContent=[formatHistoryDate(item.playedAt),item.station].filter(Boolean).join("  ·  ");copy.append(title,artist,meta);const number=document.createElement("span");number.className="history-index";number.textContent=String(index+1).padStart(2,"0");card.append(art,copy,number);fragment.append(card);});list.append(fragment);}
+function renderListeningHistory(raw){let result;try{result=typeof raw==="string"?JSON.parse(raw):raw;}catch{result=null;}const list=el("historyList");if(!list)return;list.replaceChildren();const items=result?.ok&&Array.isArray(result.items)?result.items:[];renderListeningStats(items);el("historyCount").textContent=String(items.length);el("historyStatus").textContent=result?.error||(items.length?"Последние прослушивания сохраняются локально на этом компьютере.":"Здесь появятся треки, которые начнут воспроизводиться после обновления.");if(!items.length){const empty=document.createElement("div");empty.className="history-empty";empty.innerHTML='<span class="history-empty-icon">◷</span><strong>История пока пуста</strong><small>Включай музыку на станции, и Alice Control начнёт собирать твою историю.</small>';list.append(empty);return;}const fragment=document.createDocumentFragment();items.forEach((item,index)=>{const card=document.createElement("article");card.className="history-card";const art=document.createElement("div");art.className="history-art";art.textContent="♪";const copy=document.createElement("div");copy.className="history-copy";const title=document.createElement("strong");title.textContent=item.title||"Без названия";const artist=document.createElement("span");artist.className="history-artist";makeArtistLinks(artist,item.artist||"Исполнитель не указан");const meta=document.createElement("small");meta.textContent=[formatHistoryDate(item.playedAt),item.station].filter(Boolean).join("  ·  ");copy.append(title,artist,meta);const number=document.createElement("span");number.className="history-index";number.textContent=String(index+1).padStart(2,"0");card.append(art,copy,number);fragment.append(card);});list.append(fragment);}
 
 function renderListeningStats(items){
   const valid=Array.isArray(items)?items:[];
@@ -1147,9 +1147,69 @@ function renderMusicLibrary(raw) {
   }
   musicLibrary=result; feedbackQueue.forEach(operation => applyFeedbackToLibrary(musicLibrary, operation)); renderLikedPage(); renderTrackFeedback();
 }
+const artistProfilePending = new Map();
+function artistByName(name, track = null) {
+  const clean = String(name || "").trim();
+  if (!clean) return null;
+  const ids = Array.isArray(track?.artistIds) ? track.artistIds : [];
+  const names = artistNameParts(track?.artist || "");
+  const index = names.findIndex(value => value.toLocaleLowerCase() === clean.toLocaleLowerCase());
+  const id = String(ids[index] || "");
+  return (musicLibrary?.artists || []).find(item => (id && String(item.id) === id) || String(item.name || "").toLocaleLowerCase() === clean.toLocaleLowerCase())
+    || { id, name: clean, cover: "", kind: "artist", trackCount: 0 };
+}
+function openArtistProfile(name, track = null) {
+  const artist = typeof name === "object" ? name : artistByName(name, track);
+  if (!artist?.name) return;
+  selectedLikedArtist = artist;
+  go("liked");
+  el("likedLibraryHome").hidden = true;
+  el("likedArtistDetail").hidden = false;
+  renderLikedArtistDetail(artist);
+  if (backend && !artist.cover) requestArtistProfile(artist, null);
+}
+function requestArtistProfile(artist, image = null) {
+  if (!backend || !artist?.name) return;
+  const requestId = "artist-profile-" + (++libraryCoverSequence);
+  artistProfilePending.set(requestId, { artist, image });
+  backend.loadArtistProfile(requestId, String(artist.id || ""), String(artist.name || ""));
+}
+function renderArtistProfileResult(raw) {
+  let result; try { result = typeof raw === "string" ? JSON.parse(raw) : raw; } catch { return; }
+  const pending = artistProfilePending.get(result?.requestId);
+  if (!pending) return;
+  artistProfilePending.delete(result.requestId);
+  if (!result.ok || !result.artist) return;
+  Object.assign(pending.artist, result.artist);
+  if (pending.image && result.artist.cover) {
+    const coverRequestId = "library-cover-" + (++libraryCoverSequence);
+    libraryCoverRequests.set(coverRequestId, { image: pending.image, item: result.artist, source: "artist-profile" });
+    backend.loadCover(coverRequestId, libraryItemCover(result.artist));
+  }
+  if (selectedLikedArtist && (selectedLikedArtist.id === pending.artist.id || selectedLikedArtist.name === pending.artist.name)) renderLikedArtistDetail(pending.artist);
+  document.querySelectorAll(".artist-card[data-artist-name]").forEach(card => {
+    if (card.dataset.artistName === pending.artist.name && result.artist.cover) {
+      const cover = card.querySelector("img");
+      if (cover) { const coverRequestId = "library-cover-" + (++libraryCoverSequence); libraryCoverRequests.set(coverRequestId,{image:cover,item:result.artist,source:"artist-profile"}); backend.loadCover(coverRequestId,libraryItemCover(result.artist)); }
+    }
+  });
+}
+function makeArtistLinks(element, value) {
+  if (!element) return;
+  const names = artistNameParts(value);
+  element.replaceChildren();
+  if (!names.length) { element.textContent = String(value || ""); return; }
+  names.forEach((name, index) => {
+    if (index) element.append(document.createTextNode(" · "));
+    const button = document.createElement("button");
+    button.type = "button"; button.className = "artist-name-link"; button.textContent = name;
+    button.addEventListener("click", event => { event.stopPropagation(); openArtistProfile(name); });
+    element.append(button);
+  });
+}
 function createLibraryCover(item,className="library-cover") {
   const box=document.createElement("div");box.className=className+(item.cover?"":" no-cover");
-  if(item.cover || item.kind==="track"){const img=document.createElement("img");img.loading="lazy";img.decoding="async";img.alt="";img.onerror=()=>{img.remove();box.classList.add("no-cover");};box.append(img);if(backend){if(libraryCoverObserver){libraryCoverItems.set(img,item);libraryCoverObserver.observe(img);}else requestLibraryCover(img,item);}}
+  if(item.cover || item.kind==="track" || item.kind==="artist"){const img=document.createElement("img");img.loading="lazy";img.decoding="async";img.alt=item.kind==="artist"?(item.name||"Исполнитель"):"";img.onerror=()=>{img.remove();box.classList.add("no-cover");};box.append(img);if(backend){if(item.kind==="artist"&&!item.cover)requestArtistProfile(item,img);else if(libraryCoverObserver){libraryCoverItems.set(img,item);libraryCoverObserver.observe(img);}else requestLibraryCover(img,item);}}
   else{const fallback=document.createElement("span");fallback.textContent=(item.name||item.title||"♪").trim().slice(0,1).toUpperCase();box.append(fallback);}
   return box;
 }
@@ -1176,15 +1236,7 @@ function createLibraryFeedbackButton(item, kind) {
 function artistNameParts(value){
   return String(value||"").split(/,| feat\\.? | ft\\.? | x /i).map(name=>name.trim()).filter(Boolean);
 }
-function openArtistFromTrack(name,track){
-  const artists=likedArtistsFromTracks(musicLibrary||{});
-  const ids=Array.isArray(track?.artistIds)?track.artistIds:[];
-  const index=artistNameParts(track?.artist).findIndex(value=>value.toLocaleLowerCase()===String(name).toLocaleLowerCase());
-  const id=String(ids[index]||"");
-  const artist=artists.find(item=>(id&&String(item.id)===id)||item.name.toLocaleLowerCase()===String(name).toLocaleLowerCase())
-    ||{id,name,cover:"",kind:"artist",trackCount:0};
-  openLikedArtist(artist);
-}
+function openArtistFromTrack(name,track){openArtistProfile(name,track);}
 function renderLikedTrackList(container,tracks,emptyLabel="Здесь пока нет любимых треков."){
   if(!container)return;
   const oldMore=container.nextElementSibling;if(oldMore?.classList.contains("library-load-more"))oldMore.remove();
@@ -1234,7 +1286,7 @@ function renderLikedPage(){
   el("likedPlayAll").disabled=!authConnected||!selectedDevice()?.online;
   const grid=el("likedArtistsGrid");grid.replaceChildren();
   if(!artists.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="Исполнители появятся здесь, когда в любимых треках будет доступна информация об артистах.";grid.append(empty);}
-  else for(const artist of artists){const card=document.createElement("button");card.type="button";card.className="artist-card";const cover=createLibraryCover({name:artist.name,cover:artist.cover},"artist-card-cover");
+  else for(const artist of artists){const card=document.createElement("button");card.type="button";card.className="artist-card";card.dataset.artistName=artist.name;const cover=createLibraryCover({...artist,kind:"artist"},"artist-card-cover");
     const copy=document.createElement("span");copy.className="artist-card-copy";const name=document.createElement("strong");name.textContent=artist.name;const count=document.createElement("small");count.textContent=`${artist.trackCount||0} треков`;
     copy.append(name,count);card.append(cover,copy);card.addEventListener("click",()=>openLikedArtist(artist));grid.append(card);}
   const query=String(el("likedSearch")?.value||"").trim().toLocaleLowerCase();renderLikedTrackList(el("likedTracksGrid"),query?tracks.filter(item=>`${item.title||""} ${item.artist||""}`.toLocaleLowerCase().includes(query)):tracks);renderLikedTrackList(el("likedDislikedTracksGrid"),disliked,"Пока нет треков с дизлайком.");
@@ -1278,11 +1330,12 @@ function renderLikedArtistDetail(artist){
   el("likedArtistName").textContent=artist.name;
   el("likedArtistMeta").textContent=`${tracks.length} треков в коллекции · ${albums.length} релизов с сохранёнными треками`;
   const hero=el("likedArtistCover");hero.replaceChildren();
-  if(artist.cover){
-    const img=document.createElement("img");img.alt=artist.name;
-    img.onerror=()=>{hero.replaceChildren();const f=document.createElement("span");f.textContent=artist.name.slice(0,1).toUpperCase();hero.append(f);};
-    hero.append(img);if(backend)requestLibraryCover(img,{...artist,kind:"artist"});else img.src=libraryItemCover(artist);
-  }else{const f=document.createElement("span");f.textContent=artist.name.slice(0,1).toUpperCase();hero.append(f);}
+  const img=document.createElement("img");img.alt=artist.name;img.loading="eager";
+  img.onerror=()=>{img.remove();hero.classList.add("no-cover");const f=document.createElement("span");f.textContent=artist.name.slice(0,1).toUpperCase();hero.append(f);};
+  hero.classList.remove("no-cover");hero.append(img);
+  if(artist.cover){if(backend)requestLibraryCover(img,{...artist,kind:"artist"});else img.src=libraryItemCover(artist);}
+  else if(backend)requestArtistProfile(artist,img);
+  else {img.remove();hero.classList.add("no-cover");const f=document.createElement("span");f.textContent=artist.name.slice(0,1).toUpperCase();hero.append(f);}
   const albumGrid=el("likedArtistAlbums");albumGrid.replaceChildren();
   if(!albums.length){const empty=document.createElement("div");empty.className="artist-albums-empty";empty.textContent="Альбомы появятся здесь, когда они будут представлены в твоей музыкальной коллекции.";albumGrid.append(empty);}
   else albums.forEach(album=>{
@@ -2617,6 +2670,7 @@ function initializeBackend() {
     backend.volumeResult.connect(renderVolumeResult);
     backend.transportFinished.connect(renderTransportFinished);
     backend.coverReady.connect(renderCoverReady);
+    backend.artistProfileReady.connect(renderArtistProfileResult);
     backend.coverDiagnostic.connect(renderCoverDiagnostic);
     backend.updateCheckStarted.connect(renderUpdateCheckStarted);
     backend.updateCheckFinished.connect(renderUpdateCheck);
