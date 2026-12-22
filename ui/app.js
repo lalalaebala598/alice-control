@@ -1193,8 +1193,26 @@ function renderLikedTrackList(container,tracks,emptyLabel="Здесь пока �
   };
   appendNextPage();
 }
+function likedArtistsFromTracks(library){
+  const supplied=Array.isArray(library?.artists)?library.artists:[];
+  if(supplied.length)return supplied;
+  const map=new Map();
+  for(const track of library?.likedTracks||[]){
+    const names=String(track.artist||"").split(/,| feat\\.? | ft\\.? | x /i).map(value=>value.trim()).filter(Boolean);
+    const ids=Array.isArray(track.artistIds)?track.artistIds:[];
+    names.forEach((name,index)=>{
+      const id=String(ids[index]||"").trim();
+      const key=id||name.toLocaleLowerCase();
+      if(!key)return;
+      const artist=map.get(key)||{id,name,cover:"",kind:"artist",trackCount:0};
+      artist.trackCount+=1;
+      map.set(key,artist);
+    });
+  }
+  return [...map.values()].sort((a,b)=>a.name.localeCompare(b.name,"ru"));
+}
 function renderLikedPage(){
-  if(!musicLibrary)return;const tracks=musicLibrary.likedTracks||[],disliked=musicLibrary.dislikedTracks||[],artists=musicLibrary.artists||[];
+  if(!musicLibrary)return;const tracks=musicLibrary.likedTracks||[],disliked=musicLibrary.dislikedTracks||[],artists=likedArtistsFromTracks(musicLibrary);
   el("likedCount").textContent=String(tracks.length);el("likedDislikedCount").textContent=`${disliked.length} ${disliked.length===1?"трек":"треков"}`;el("likedSyncStatus").textContent=musicLibrary.cached?"Мгновенно загружено из локального кэша · нажми «Синхронизировать» для обновления":(musicLibrary.user?`Аккаунт: ${musicLibrary.user} · синхронизировано с Яндекс Музыкой`:"Синхронизировано с Яндекс Музыкой");
   el("likedArtistCount").textContent=`${artists.length} ${artists.length===1?"исполнитель":"исполнителей"}`;
   el("likedPlayAll").disabled=!authConnected||!selectedDevice()?.online;
