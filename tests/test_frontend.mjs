@@ -677,7 +677,7 @@ test("3.0.3 releases the idle WebGL render loop when motion is disabled", () => 
   assert.match(app, /appPreferences\.graphics === "economy" \? 1000 \/ 12 : appPreferences\.graphics === "high" \? 1000 \/ 24 : 1000 \/ 18/);
   assert.match(app, /refresh\(\); \}, 4000\)/);
   assert.ok(app.includes("else if (clockDisplay)"));
-  assert.match(app, /window\.setTimeout\\(\\(\\) => queueRenderFrame\\(\\), 1000\\)/);
+  assert.ok(app.includes("window.setTimeout(() => queueRenderFrame(), 1000)"));
   assert.ok(html.includes("ALICE CONTROL 3.0.3"));
   assert.ok(updater.includes('APP_VERSION = "3.0.3"'));
 });
