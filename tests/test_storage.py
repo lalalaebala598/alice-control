@@ -74,3 +74,32 @@ class CacheManagementTests(unittest.TestCase):
             cache = Path(directory) / "missing-cache"
             clear_cache(cache)
             self.assertEqual(directory_size(cache), 0)
+
+
+
+class StorageAccountingTests(unittest.TestCase):
+    def test_directory_size_can_exclude_cache_without_double_counting(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "Alice Control"
+            cache = root / "cache"
+            cache.mkdir(parents=True)
+            (root / "app_preferences.json").write_bytes(b"prefs")
+            (root / "device_profiles.json").write_bytes(b"profiles")
+            (cache / "cover.bin").write_bytes(b"1234567")
+            self.assertEqual(directory_size(root), 19)
+            self.assertEqual(directory_size(root, exclude=(cache,)), 12)
+            self.assertEqual(directory_size(cache), 7)
+
+    def test_directory_size_skips_directory_symlinks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "app"
+            outside = Path(directory) / "outside"
+            root.mkdir()
+            outside.mkdir()
+            (outside / "large.bin").write_bytes(b"x" * 100)
+            (root / "normal.bin").write_bytes(b"abc")
+            try:
+                (root / "linked").symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Directory symlinks are unavailable on this system")
+            self.assertEqual(directory_size(root), 3)
