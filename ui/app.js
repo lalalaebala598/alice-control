@@ -1229,9 +1229,43 @@ function playNextLikedQueueTrack(){
 function openLikedArtist(artist){selectedLikedArtist=artist;el("likedLibraryHome").hidden=true;el("likedArtistDetail").hidden=false;renderLikedArtistDetail(artist);}
 function likedArtistTracks(artist){return(musicLibrary?.likedTracks||[]).filter(item=>(artist.id&&(item.artistIds||[]).includes(String(artist.id)))||(!artist.id&&String(item.artist||"").split(",").map(v=>v.trim()).includes(artist.name)));}
 function renderLikedArtistDetail(artist){
-  if(!artist||!musicLibrary)return;selectedLikedArtist=artist;const tracks=likedArtistTracks(artist);el("likedArtistName").textContent=artist.name;el("likedArtistMeta").textContent=`${tracks.length} треков в твоих любимых`;
-  const hero=el("likedArtistCover");hero.replaceChildren();if(artist.cover){const img=document.createElement("img");img.alt=artist.name;img.onerror=()=>{hero.replaceChildren();const f=document.createElement("span");f.textContent=artist.name.slice(0,1).toUpperCase();hero.append(f);};hero.append(img);if(backend)requestLibraryCover(img,{...artist,kind:"artist"});else img.src=libraryItemCover(artist);}else{const f=document.createElement("span");f.textContent=artist.name.slice(0,1).toUpperCase();hero.append(f);}
-  el("likedArtistPlay").disabled=!authConnected||!selectedDevice()?.online;renderLikedTrackList(el("likedArtistTracks"),tracks);
+  if(!artist||!musicLibrary)return;
+  selectedLikedArtist=artist;
+  const tracks=likedArtistTracks(artist);
+  const albumsMap=new Map();
+  tracks.forEach(track=>{
+    const title=String(track.album||"").trim();
+    if(!title)return;
+    const key=title.toLocaleLowerCase();
+    if(!albumsMap.has(key))albumsMap.set(key,{title,cover:track.cover||"",tracks:[]});
+    const album=albumsMap.get(key);album.tracks.push(track);if(!album.cover&&track.cover)album.cover=track.cover;
+  });
+  const albums=[...albumsMap.values()].sort((a,b)=>a.title.localeCompare(b.title,"ru"));
+  el("likedArtistName").textContent=artist.name;
+  el("likedArtistMeta").textContent=`${tracks.length} треков в коллекции · ${albums.length} релизов с сохранёнными треками`;
+  const hero=el("likedArtistCover");hero.replaceChildren();
+  if(artist.cover){
+    const img=document.createElement("img");img.alt=artist.name;
+    img.onerror=()=>{hero.replaceChildren();const f=document.createElement("span");f.textContent=artist.name.slice(0,1).toUpperCase();hero.append(f);};
+    hero.append(img);if(backend)requestLibraryCover(img,{...artist,kind:"artist"});else img.src=libraryItemCover(artist);
+  }else{const f=document.createElement("span");f.textContent=artist.name.slice(0,1).toUpperCase();hero.append(f);}
+  const albumGrid=el("likedArtistAlbums");albumGrid.replaceChildren();
+  if(!albums.length){const empty=document.createElement("div");empty.className="artist-albums-empty";empty.textContent="Альбомы появятся здесь, когда они будут представлены в твоей музыкальной коллекции.";albumGrid.append(empty);}
+  else albums.forEach(album=>{
+    const card=document.createElement("button");card.type="button";card.className="artist-album-card";card.setAttribute("aria-label","Показать треки альбома "+album.title);
+    const cover=createLibraryCover({title:album.title,cover:album.cover,kind:"album"},"artist-album-cover");
+    const copy=document.createElement("span");copy.className="artist-album-copy";
+    const title=document.createElement("strong");title.textContent=album.title;
+    const count=document.createElement("small");count.textContent=album.tracks.length+" "+(album.tracks.length===1?"трек":"треков")+" в коллекции";
+    copy.append(title,count);card.append(cover,copy);
+    card.addEventListener("click",()=>{el("likedArtistTracksTitle").textContent=album.title;el("likedArtistAllTracks").hidden=false;renderLikedTrackList(el("likedArtistTracks"),album.tracks,"В этом релизе пока нет сохранённых треков.");});
+    albumGrid.append(card);
+  });
+  el("likedArtistAllTracks").hidden=true;
+  el("likedArtistTracksTitle").textContent="Все сохранённые треки";
+  el("likedArtistAllTracks").onclick=()=>{el("likedArtistAllTracks").hidden=true;el("likedArtistTracksTitle").textContent="Все сохранённые треки";renderLikedTrackList(el("likedArtistTracks"),tracks);};
+  el("likedArtistPlay").disabled=!authConnected||!selectedDevice()?.online;
+  renderLikedTrackList(el("likedArtistTracks"),tracks);
 }
 el("likedArtistBack")?.addEventListener("click",()=>{selectedLikedArtist=null;el("likedArtistDetail").hidden=true;el("likedLibraryHome").hidden=false;});
 

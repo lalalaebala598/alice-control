@@ -187,7 +187,7 @@
 
       <section class="page" id="page-music" data-title="Музыка" data-crumb="ПЛЕЕР">
         <section class="surface music-page-surface">
-          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 3.0.6</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
+          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 3.0.7</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
           <div class="music-karaoke-layout" id="musicKaraokeLayout">
           <div class="music-hero">
             <div class="music-cover cover-art"><img id="musicCover" alt="Обложка текущего трека"><div class="cover-placeholder"><span class="cover-wave"><i></i><i></i><i></i><i></i><i></i></span><strong class="cover-fallback-title"></strong><small class="cover-fallback-artist">ALICE CONTROL</small></div></div>
@@ -225,8 +225,9 @@
             <section class="liked-section"><div class="liked-section-heading"><div><div class="eyebrow">ТВОИ ОТМЕТКИ</div><h3>Не рекомендовать</h3></div><small id="likedDislikedCount">0 треков</small></div><div class="library-grid liked-track-grid" id="likedDislikedTracksGrid"><div class="empty-state">Треки с дизлайком появятся здесь.</div></div></section>
           </div>
           <div class="liked-artist-detail" id="likedArtistDetail" hidden><button class="button quiet liked-back-button" id="likedArtistBack" type="button">← Назад к коллекции</button>
-            <div class="artist-hero"><div class="artist-hero-cover" id="likedArtistCover"><span>♪</span></div><div><div class="eyebrow">ИСПОЛНИТЕЛЬ ИЗ ТВОЕЙ КОЛЛЕКЦИИ</div><h2 id="likedArtistName">Исполнитель</h2><p id="likedArtistMeta">Треки, которые ты добавил в «Мне нравится».</p><button class="button primary" id="likedArtistPlay" type="button"><svg><use href="#i-play"/></svg><span>Включить исполнителя</span></button></div></div>
-            <div class="liked-section"><div class="liked-section-heading"><div><div class="eyebrow">ИЗ ТВОИХ ЛАЙКОВ</div><h3>Треки исполнителя</h3></div></div><div class="library-grid liked-track-grid" id="likedArtistTracks"></div></div>
+            <div class="artist-hero"><div class="artist-hero-cover" id="likedArtistCover"><span>♪</span></div><div class="artist-hero-copy"><div class="eyebrow">ПРОФИЛЬ ИСПОЛНИТЕЛЯ</div><h2 id="likedArtistName">Исполнитель</h2><p id="likedArtistMeta">Музыка из твоей коллекции Яндекс Музыки.</p><button class="button primary" id="likedArtistPlay" type="button"><svg><use href="#i-play"/></svg><span>Включить все треки</span></button></div></div>
+            <section class="liked-section artist-discography"><div class="liked-section-heading"><div><div class="eyebrow">ДИСКОГРАФИЯ</div><h3>Альбомы и релизы</h3></div><small>По сохранённым трекам</small></div><div class="artist-albums-grid" id="likedArtistAlbums"></div></section>
+            <div class="liked-section"><div class="liked-section-heading"><div><div class="eyebrow">ТВОЯ КОЛЛЕКЦИЯ</div><h3 id="likedArtistTracksTitle">Все сохранённые треки</h3></div><button class="button quiet artist-all-tracks" id="likedArtistAllTracks" type="button" hidden>Показать все треки</button></div><div class="library-grid liked-track-grid" id="likedArtistTracks"></div></div>
           </div>
         </section>
       </section>
