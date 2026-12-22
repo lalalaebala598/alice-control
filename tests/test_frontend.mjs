@@ -670,6 +670,6 @@ test("3.0.2 improves inline karaoke readability and refreshes storage metrics sa
   assert.match(styles, /#page-music \.inline-lyric-line\.is-active\{color:#fff/);
   assert.match(app, /window\.setInterval\(\(\) => \{ if \(!document\.hidden\) refreshStorageInfo\(\); \}, 15000\)/);
   assert.match(app, /const raw = backend\.getStorageInfo\(\)/);
-  assert.match(html, /ALICE CONTROL 3\.0\.1/);
-  assert.match(html, /class="version-tag">3\.0\.1/);
+  assert.match(html, /ALICE CONTROL 3\.0\.2/);
+  assert.match(html, /class="version-tag">3\.0\.2/);
 });
