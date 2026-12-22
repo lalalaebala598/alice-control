@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +18,38 @@ def app_data_dir() -> Path:
 
 PROFILE_FILE = app_data_dir() / "device_profiles.json"
 PREFERENCES_FILE = app_data_dir() / "app_preferences.json"
-COVER_DIR = app_data_dir() / "cache" / "covers"
+CACHE_DIR = app_data_dir() / "cache"
+COVER_DIR = CACHE_DIR / "covers"
+
+
+def directory_size(path: Path) -> int:
+    """Return the size of regular files below a directory without following symlinks."""
+    total = 0
+    if path.is_symlink() or not path.exists() or not path.is_dir():
+        return total
+    for root, directories, files in os.walk(path, followlinks=False):
+        directories[:] = [name for name in directories if not (Path(root) / name).is_symlink()]
+        for name in files:
+            item = Path(root) / name
+            try:
+                if not item.is_symlink() and item.is_file():
+                    total += item.stat().st_size
+            except OSError:
+                continue
+    return total
+
+
+def clear_cache(path: Path = CACHE_DIR) -> None:
+    """Remove cache contents only; preserve preferences, profiles and credentials."""
+    if not path.exists():
+        return
+    if path.is_symlink() or not path.is_dir():
+        raise OSError("Cache path is not a directory")
+    for item in path.iterdir():
+        if item.is_symlink() or item.is_file():
+            item.unlink()
+        elif item.is_dir():
+            shutil.rmtree(item)
 
 DEFAULT_PREFERENCES = {"animations": True, "graphics": "balanced", "notifications": True, "show3DStage": True, "theme": "main"}
 
