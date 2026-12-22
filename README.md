@@ -1,6 +1,6 @@
-# Alice Control 2.0.6 — unified animated karaoke experience
+# Alice Control 3.0.0 — unified music and station control
 
-## Alice Control 2.0.6
+## Alice Control 3.0.0
 
 - Единый режим караоке доступен прямо в сцене 3D-станции и в меню «Музыка».
 - Встроенные панели плавно заменяют визуализацию станции или перестраивают музыкальный блок в двухколоночный режим.
@@ -61,7 +61,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 1. В локальном проекте повысь `APP_VERSION` в `alice_control/updater.py` и номер версии в `installer/Setup.cs`.
 2. Собери установщик командой `.\build_windows.ps1`.
-3. Создай GitHub Release с новым тегом `v2.0.6`.
+3. Создай GitHub Release с новым тегом `v3.0.0`
 4. Прикрепи `artifacts\AliceControlSetup.exe` под точным именем `AliceControlSetup.exe` и опубликуй Release.
 
 Публичный репозиторий используется для раздачи установщиков. После публикации более новой версии приложение покажет плашку и скачает файл с этого Release; перед запуском мастер установки проверит SHA-256. Если GitHub API временно ограничен, приложение читает публичную Atom-ленту релизов и ищет рядом с установщиком `AliceControlSetup.exe.sha256`, `AliceControlSetup.exe.sha256.txt` или `SHA256SUMS.txt`. Без установщика и корректной SHA-256-суммы обновление не запускается. Исходный проект и история изменений доступны в этом GitHub-репозитории.
