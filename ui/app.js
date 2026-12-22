@@ -3191,7 +3191,17 @@ function renderFrame(now) {
       gl.drawElements(gl.TRIANGLES,mesh.indices.length,mesh.indexType,0);
     }
   }
-  window.requestAnimationFrame(renderFrame);
+  const reducedMotion = appPreferences.animations !== true || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clockDisplay = ["clock-32", "clock-36", "midi-clock", "screen", "matrix-clock"].includes(renderer.display);
+  if (!reducedMotion) {
+    window.requestAnimationFrame(renderFrame);
+  } else if (clockDisplay) {
+    renderLoopActive = false;
+    window.setTimeout(() => queueRenderFrame(), 1000);
+  } else {
+    // Static preview: draw once and release the GPU instead of rendering 18–30 idle frames per second.
+    renderLoopActive = false;
+  }
 }
 
 function hexRgb(hex) {
