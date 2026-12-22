@@ -674,6 +674,8 @@ test("3.0.3 keeps all seven Music controls in one horizontal row", () => {
 test("3.0.3 releases the idle WebGL render loop when motion is disabled", () => {
   assert.match(app, /const reducedMotion = appPreferences\\.animations !== true/);
   assert.match(app, /Static preview: draw once and release the GPU/);
+  assert.match(app, /appPreferences\.graphics === "economy" \? 1000 \/ 12 : appPreferences\.graphics === "high" \? 1000 \/ 24 : 1000 \/ 18/);
+  assert.match(app, /refresh\(\); \}, 4000\)/);
   assert.match(app, /else if \\(clockDisplay\\)/);
   assert.match(app, /window\\.setTimeout\\(\\(\\) => queueRenderFrame\\(\\), 1000\\)/);
   assert.match(html, /ALICE CONTROL 3\\.0\\.3/);
