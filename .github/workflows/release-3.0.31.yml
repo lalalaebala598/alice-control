@@ -1,6 +1,4 @@
 name: Build and publish Alice Control 3.0.31
-# The main-branch path filter lets the merged release workflow publish this version.
-
 on:
   pull_request:
     branches: [main]
@@ -19,9 +17,6 @@ on:
       - "RELEASE_NOTES_3.0.31.md"
   push:
     branches: [main, release/3.0.31]
-    paths:
-      - ".github/workflows/release-3.0.31.yml"
-      - "RELEASE_NOTES_3.0.31.md"
 
 permissions:
   contents: write
