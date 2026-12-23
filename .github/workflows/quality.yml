@@ -43,5 +43,6 @@ jobs:
           python -m unittest discover -s tests -v
           python tools/check_artwork_catalog.py
           node --check ui/app.js
+          node --check ui/audio-sphere.js
           node tests/test_frontend.mjs
           node tests/test_models.mjs
