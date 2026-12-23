@@ -710,8 +710,11 @@ test("3.0.15 keeps all seven Music controls in one horizontal row", () => {
   assert.match(html, /id="trackLikeButton"/);
   assert.match(html, /id="musicLyricsButton"/);
 });
-test("3.0.29 keeps refresh controls visibly responsive and records concrete tracks despite stale pause flags", () => {
-  assert.ok(app.includes('if (String(state.title || "").trim())'));
+test("3.0.29 uses backend-owned track capture and visibly responsive refresh controls", () => {
+  const backend = fs.readFileSync(path.join(root, "main.py"), "utf8");
+  assert.match(backend, /self\.listening_history\.record_station_state\(device_key, station, state\)/);
+  assert.match(backend, /def _state_worker\(self, key, device\):[\s\S]*?self\._record_playing_state\(key, device, state\)/);
+  assert.doesNotMatch(app, /recordListeningHistory/);
   assert.ok(app.includes('animateRefresh(el("updateCheckButton"))'));
   assert.ok(app.includes("Обновляем состояние станции…"));
   assert.ok(styles.includes("#updateCheckButton:active:not(:disabled)"));
