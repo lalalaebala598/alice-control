@@ -13,6 +13,10 @@
 </head>
 <body>
   <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></symbol>
+    <symbol id="i-house" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20V10Z"/><path d="M9 21v-7h6v7"/></symbol>
     <symbol id="i-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></symbol>
     <symbol id="i-speaker" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="6"/><path d="M8.5 7h7M9 17.5h6"/><circle cx="12" cy="12" r="1.7"/></symbol>
     <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c5.2 0 8.7 4.7 9.5 6-.4.7-1.6 2.4-3.8 3.8M6.2 6.2C3.9 7.7 2.8 9.7 2.5 11c.8 1.3 4.3 8 9.5 8 1.1 0 2.1-.3 3-.7"/></symbol>
@@ -58,6 +62,7 @@
         <button class="nav-item active" data-page="overview"><svg><use href="#i-overview"/></svg><span>Обзор</span></button>
         <button class="nav-item" data-page="music"><svg><use href="#i-music"/></svg><span>Музыка</span></button>
         <button class="nav-item" data-page="stations"><svg><use href="#i-speaker"/></svg><span>Мои станции</span></button>
+        <button class="nav-item" data-page="smart-home"><svg><use href="#i-house"/></svg><span>Умный дом</span></button>
         <button class="nav-item" data-page="alice"><img class="nav-alice-icon" src="../assets/alice-control-icon.png" alt=""><span>Алиса</span></button>
       </nav>
       <div class="sidebar-bottom">
@@ -194,7 +199,7 @@
 
       <section class="page" id="page-music" data-title="Музыка" data-crumb="ПЛЕЕР">
         <section class="surface music-page-surface">
-          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 3.0.32</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
+          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 3.0.33</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
           <div class="music-karaoke-layout" id="musicKaraokeLayout">
           <div class="music-hero">
             <div class="music-cover cover-art"><img id="musicCover" alt="Обложка текущего трека"><div class="cover-placeholder"><span class="cover-wave"><i></i><i></i><i></i><i></i><i></i></span><strong class="cover-fallback-title"></strong><small class="cover-fallback-artist">ALICE CONTROL</small></div></div>
@@ -326,6 +331,46 @@
         </div>
       </section>
 
+      <section class="page smart-home-page" id="page-smart-home" data-title="Умный дом" data-crumb="УМНЫЙ ДОМ">
+        <section class="smart-home-hero surface">
+          <div class="smart-home-hero-glow" aria-hidden="true"></div>
+          <div class="smart-home-hero-copy">
+            <div class="eyebrow"><span class="smart-home-live-dot"></span> ALICE CONTROL · SMART HOME</div>
+            <h2>Твой дом. Твои правила.</h2>
+            <p>Все устройства, комнаты и сценарии из «Дома с Алисой» в одном красивом пространстве.</p>
+            <div class="smart-home-hero-actions">
+              <button class="button primary smart-home-connect" id="smartHomeConnect" type="button"><svg><use href="#i-house"/></svg><span>Подключить умный дом</span></button>
+              <button class="button quiet" id="smartHomeRefresh" type="button" hidden><svg><use href="#i-refresh"/></svg><span>Обновить</span></button>
+              <button class="button quiet" id="smartHomeDisconnect" type="button" hidden>Отключить</button>
+            </div>
+            <div class="smart-home-status" id="smartHomeStatus" role="status" aria-live="polite">Подключи аккаунт Яндекса, чтобы увидеть свой дом.</div>
+          </div>
+          <div class="smart-home-house-art" aria-hidden="true"><div class="smart-home-orbit orbit-one"></div><div class="smart-home-orbit orbit-two"></div><div class="smart-home-house"><span class="house-roof"></span><span class="house-body"><i></i><i></i><b></b></span></div><span class="smart-home-art-icon art-bulb">✧</span><span class="smart-home-art-icon art-signal">⌁</span></div>
+        </section>
+
+        <section class="smart-home-onboarding surface" id="smartHomeOnboarding">
+          <div class="smart-home-onboarding-icon"><svg><use href="#i-shield"/></svg></div>
+          <div class="smart-home-onboarding-copy"><div class="eyebrow">БЫСТРОЕ ПОДКЛЮЧЕНИЕ</div><h3>Один вход, и всё на месте</h3><p>Откроется официальная страница Яндекса. Подтверди доступ к просмотру и управлению устройствами. Повторно добавлять лампы, розетки и другие устройства не понадобится.</p><div class="smart-home-permissions"><span><svg><use href="#i-check"/></svg> Устройства и комнаты</span><span><svg><use href="#i-check"/></svg> Состояния в реальном времени по запросу</span><span><svg><use href="#i-check"/></svg> Управление и сценарии</span></div></div>
+        </section>
+
+        <section class="smart-home-dashboard" id="smartHomeDashboard" hidden>
+          <div class="smart-home-metrics">
+            <article class="smart-home-metric"><span class="metric-icon"><svg><use href="#i-house"/></svg></span><div><small>УСТРОЙСТВА</small><strong id="smartHomeDeviceCount">0</strong><span>в твоём доме</span></div></article>
+            <article class="smart-home-metric"><span class="metric-icon"><svg><use href="#i-layers"/></svg></span><div><small>КОМНАТЫ</small><strong id="smartHomeRoomCount">0</strong><span>пространств</span></div></article>
+            <article class="smart-home-metric"><span class="metric-icon"><svg><use href="#i-sparkles"/></svg></span><div><small>СЦЕНАРИИ</small><strong id="smartHomeScenarioCount">0</strong><span>быстрых действий</span></div></article>
+          </div>
+          <section class="smart-home-section">
+            <header class="smart-home-section-heading"><div><div class="eyebrow">ТВОЁ ПРОСТРАНСТВО</div><h3>Устройства</h3></div><label class="smart-home-search"><svg><use href="#i-search"/></svg><input id="smartHomeSearch" type="search" placeholder="Найти устройство…" autocomplete="off"></label></header>
+            <div class="smart-home-room-filters" id="smartHomeRoomFilters" role="group" aria-label="Фильтр по комнатам"><button class="smart-room-filter active" type="button" data-room-filter="all">Все</button></div>
+            <div class="smart-home-device-grid" id="smartHomeDeviceGrid"><div class="smart-home-empty">Загружаем устройства…</div></div>
+          </section>
+          <section class="smart-home-section smart-home-scenes-section">
+            <header class="smart-home-section-heading"><div><div class="eyebrow">ОДНО НАЖАТИЕ</div><h3>Сценарии</h3></div></header>
+            <div class="smart-home-scene-grid" id="smartHomeScenarioGrid"><div class="smart-home-empty">Сценарии появятся здесь, если они настроены в Яндексе.</div></div>
+          </section>
+        </section>
+      </section>
+
       <section class="page" id="page-settings" data-title="Настройки" data-crumb="ПРИЛОЖЕНИЕ">
         <section class="surface page-surface settings-surface">
           <div class="eyebrow">ПРИЛОЖЕНИЕ</div><h2>Настройки</h2>
@@ -337,7 +382,7 @@
           <div class="settings-row"><div><strong>Анимации</strong><p>Можно отключить движение и свечение для спокойного режима.</p></div><button class="switch-button" id="animationsToggle" type="button" role="switch" aria-checked="true" aria-label="Анимации интерфейса и станции"><span></span></button></div>
           <div class="settings-row"><div><strong>Качество визуализации</strong><p>Более высокое качество делает сферу детальнее, но использует больше ресурсов видеокарты.</p></div><div class="quality-options" role="group" aria-label="Качество визуализации"><button class="quality-option" type="button" data-graphics-quality="economy">Эконом</button><button class="quality-option" type="button" data-graphics-quality="balanced">Баланс</button><button class="quality-option" type="button" data-graphics-quality="high">Высокое</button></div></div>
           <p class="settings-feedback" id="preferencesStatus" role="status" aria-live="polite"></p>
-          <div class="settings-row update-settings-row"><div><strong>Обновления <span class="version-tag">3.0.32</span></strong><p id="updateStatus">Версия приложения: проверяем…</p></div><div class="update-settings-actions"><small id="updateCheckStatus">Проверка при запуске включена</small><button class="button quiet refresh-animated" id="updateCheckButton"><svg><use href="#i-refresh"/></svg><span>Проверить обновления</span></button></div></div>
+          <div class="settings-row update-settings-row"><div><strong>Обновления <span class="version-tag">3.0.33</span></strong><p id="updateStatus">Версия приложения: проверяем…</p></div><div class="update-settings-actions"><small id="updateCheckStatus">Проверка при запуске включена</small><button class="button quiet refresh-animated" id="updateCheckButton"><svg><use href="#i-refresh"/></svg><span>Проверить обновления</span></button></div></div>
           <div class="settings-row qr-row" id="qrRow" hidden><div><strong>QR-код авторизации</strong><p>Отсканируй код приложением Яндекса и подтверди вход.</p></div><img id="qr" alt="QR-код авторизации Яндекса"></div>
           
           <div class="settings-row app-storage-row"><div><strong>Данные приложения</strong><p>Установленные файлы, пользовательские данные и временный кэш. Размеры считаются отдельно.</p><div class="storage-metrics"><span>Файлы программы <b id="appSizeValue">Считаем…</b></span><span>Настройки и данные <b id="dataSizeValue">Считаем…</b></span><span>Кэш <b id="cacheSizeValue">Считаем…</b></span><span>Всего <b id="totalSizeValue">Считаем…</b></span></div></div><button class="button quiet" id="clearCacheButton" type="button">Очистить кэш</button></div>

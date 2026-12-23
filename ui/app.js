@@ -100,6 +100,7 @@ let lyricsAutoScroll = true;
 const pageNames = {
   overview: ["Твоя экосистема", "ОБЗОР"],
   stations: ["Мои станции", "МОИ СТАНЦИИ"],
+  "smart-home": ["Умный дом", "УМНЫЙ ДОМ"],
   music: ["Музыка", "МУЗЫКА"],
   liked: ["Мне нравится", "МОЯ МУЗЫКА"],
   alice: ["Алиса", "АЛИСА"],
@@ -375,6 +376,7 @@ function go(page) {
   el("crumb").textContent = pageNames[page][1];
   updateMiniPlayerVisibility(page);
   if (page === "history") loadListeningHistory();
+  if (page === "smart-home" && backend && smartHomeConnected) backend.refreshSmartHome();
   if (page === "liked" && backend && authConnected && !musicLibrary) {
     el("likedSyncStatus").textContent = "Загружаем любимые треки…";
     backend.loadMusicLibrary(false);
@@ -2808,6 +2810,176 @@ function initializeDesktopOutput() {
     });
   }));
 }
+let smartHomeSnapshot = { rooms: [], groups: [], devices: [], scenarios: [], households: [] };
+let smartHomeConnected = false;
+let smartHomeConfigured = false;
+let smartHomeRoom = "all";
+
+function smartHomeEscape(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[char]);
+}
+function smartHomeStatus(raw) {
+  let result;
+  try { result = typeof raw === "string" ? JSON.parse(raw) : raw; } catch { result = null; }
+  if (!result) return;
+  const status = el("smartHomeStatus");
+  if (status) {
+    status.textContent = result.message || "";
+    status.dataset.kind = result.kind || "info";
+  }
+  if (result.kind === "connected") {
+    smartHomeConnected = true;
+    el("smartHomeOnboarding").hidden = true;
+    el("smartHomeDashboard").hidden = false;
+    el("smartHomeConnect").hidden = true;
+    el("smartHomeRefresh").hidden = false;
+    el("smartHomeDisconnect").hidden = false;
+  } else if (result.kind === "disconnected") {
+    smartHomeConnected = false;
+    el("smartHomeOnboarding").hidden = false;
+    el("smartHomeDashboard").hidden = true;
+    el("smartHomeConnect").hidden = false;
+    el("smartHomeRefresh").hidden = true;
+    el("smartHomeDisconnect").hidden = true;
+  } else if (result.kind === "loading" || result.kind === "busy") {
+    el("smartHomeConnect").disabled = true;
+    el("smartHomeConnect").classList.add("is-loading");
+    if (smartHomeConnected) {
+      el("smartHomeOnboarding").hidden = true;
+      el("smartHomeDashboard").hidden = false;
+      el("smartHomeConnect").hidden = true;
+      el("smartHomeRefresh").hidden = false;
+      el("smartHomeDisconnect").hidden = false;
+    }
+  } else {
+    el("smartHomeConnect").disabled = false;
+    el("smartHomeConnect").classList.remove("is-loading");
+  }
+  if (result.kind === "connected" || result.kind === "error" || result.kind === "setup" || result.kind === "disconnected") {
+    el("smartHomeConnect").disabled = false;
+    el("smartHomeConnect").classList.remove("is-loading");
+  }
+}
+function smartHomeCapabilityControls(device) {
+  const capabilities = Array.isArray(device.capabilities) ? device.capabilities : [];
+  const controls = [];
+  for (const capability of capabilities) {
+    const type = String(capability.type || "");
+    const state = capability.state || {};
+    if (type === "devices.capabilities.on_off") {
+      const isOn = state.value === true || state.on === true;
+      controls.push(`<button class="smart-device-toggle ${isOn ? "is-on" : ""}" type="button" data-smart-onoff data-device-id="${smartHomeEscape(device.id)}" data-capability="${smartHomeEscape(type)}" data-next="${isOn ? "false" : "true"}" aria-pressed="${isOn}"><i></i><span>${isOn ? "Включено" : "Выключено"}</span></button>`);
+    } else if (type === "devices.capabilities.range") {
+      const instance = String(capability.parameters?.instance || "");
+      if (!["brightness", "temperature"].includes(instance)) continue;
+      const range = capability.parameters?.range || {};
+      const min = Number.isFinite(Number(range.min)) ? Number(range.min) : 0;
+      const max = Number.isFinite(Number(range.max)) ? Number(range.max) : (instance === "brightness" ? 100 : 30);
+      const value = Number.isFinite(Number(state.value)) ? Number(state.value) : min;
+      const label = instance === "brightness" ? "Яркость" : "Температура";
+      controls.push(`<label class="smart-device-range"><span><small>${label}</small><b data-range-value>${smartHomeEscape(value)}${instance === "brightness" ? "%" : "°"}</b></span><input type="range" min="${min}" max="${max}" step="${Number(range.precision) > 0 ? Number(range.precision) : 1}" value="${value}" data-smart-range data-device-id="${smartHomeEscape(device.id)}" data-capability="${smartHomeEscape(type)}" data-instance="${instance}" aria-label="${label}"></label>`);
+    }
+  }
+  return controls.length ? controls.join("") : '<div class="smart-device-no-controls">Состояние доступно · управление зависит от возможностей устройства</div>';
+}
+function renderSmartHomeDevices() {
+  const root = el("smartHomeDeviceGrid");
+  const query = String(el("smartHomeSearch")?.value || "").trim().toLowerCase();
+  const devices = (smartHomeSnapshot.devices || []).filter((device) => {
+    const roomMatch = smartHomeRoom === "all" || String(device.room || "") === smartHomeRoom;
+    const searchText = [device.name, device.type, device.room].join(" ").toLowerCase();
+    return roomMatch && (!query || searchText.includes(query));
+  });
+  if (!devices.length) {
+    root.innerHTML = '<div class="smart-home-empty">Устройства не найдены. Попробуй изменить фильтр или поиск.</div>';
+    return;
+  }
+  root.innerHTML = devices.map((device, index) => {
+    const room = (smartHomeSnapshot.rooms || []).find((item) => item.id === device.room)?.name || "Без комнаты";
+    const type = String(device.type || "").split(".").pop().replaceAll("_", " ");
+    const glyph = /light|lamp/.test(device.type || "") ? "✧" : /socket|switch/.test(device.type || "") ? "⌁" : /climate|thermostat/.test(device.type || "") ? "♨" : /sensor/.test(device.type || "") ? "◉" : "⌂";
+    return `<article class="smart-device-card" style="--device-index:${Math.min(index, 12)}"><div class="smart-device-card-top"><span class="smart-device-glyph">${glyph}</span><span class="smart-device-room">${smartHomeEscape(room)}</span></div><h4>${smartHomeEscape(device.name || "Устройство")}</h4><p>${smartHomeEscape(type || "Устройство умного дома")}</p><div class="smart-device-controls">${smartHomeCapabilityControls(device)}</div></article>`;
+  }).join("");
+}
+function renderSmartHomeScenes() {
+  const root = el("smartHomeScenarioGrid");
+  const scenarios = smartHomeSnapshot.scenarios || [];
+  if (!scenarios.length) {
+    root.innerHTML = '<div class="smart-home-empty">Пока нет сценариев. Создай их в приложении «Дом с Алисой».</div>';
+    return;
+  }
+  root.innerHTML = scenarios.map((scenario) => `<button class="smart-home-scene" type="button" data-smart-scenario="${smartHomeEscape(scenario.id)}"><span class="scene-glyph">✦</span><span><b>${smartHomeEscape(scenario.name || "Сценарий")}</b><small>Запустить сценарий</small></span><span class="scene-arrow">↗</span></button>`).join("");
+}
+function renderSmartHomeData(raw) {
+  try { smartHomeSnapshot = typeof raw === "string" ? JSON.parse(raw) : raw; } catch { return; }
+  if (!smartHomeSnapshot || typeof smartHomeSnapshot !== "object") return;
+  smartHomeSnapshot.rooms ||= [];
+  smartHomeSnapshot.devices ||= [];
+  smartHomeSnapshot.scenarios ||= [];
+  smartHomeSnapshot.groups ||= [];
+  smartHomeSnapshot.households ||= [];
+  smartHomeConnected = true;
+  el("smartHomeOnboarding").hidden = true;
+  el("smartHomeDashboard").hidden = false;
+  el("smartHomeConnect").hidden = true;
+  el("smartHomeRefresh").hidden = false;
+  el("smartHomeDisconnect").hidden = false;
+  el("smartHomeDeviceCount").textContent = smartHomeSnapshot.devices.length;
+  el("smartHomeRoomCount").textContent = smartHomeSnapshot.rooms.length;
+  el("smartHomeScenarioCount").textContent = smartHomeSnapshot.scenarios.length;
+  const filters = [{ id: "all", name: "Все устройства" }, ...smartHomeSnapshot.rooms.map((room) => ({ id: room.id, name: room.name }))];
+  el("smartHomeRoomFilters").innerHTML = filters.map((room) => `<button class="smart-room-filter ${smartHomeRoom === room.id ? "active" : ""}" type="button" data-room-filter="${smartHomeEscape(room.id)}">${smartHomeEscape(room.name)}</button>`).join("");
+  renderSmartHomeDevices();
+  renderSmartHomeScenes();
+}
+function smartHomeActionResult(raw) {
+  let result;
+  try { result = typeof raw === "string" ? JSON.parse(raw) : raw; } catch { result = null; }
+  if (result?.ok) toast("Команда отправлена.");
+  else if (result?.error) toast(result.error);
+}
+function initSmartHome() {
+  el("smartHomeConnect").addEventListener("click", () => {
+    if (!backend) return;
+    el("smartHomeConnect").disabled = true;
+    el("smartHomeConnect").classList.add("is-loading");
+    backend.startSmartHomeLogin();
+  });
+  el("smartHomeRefresh").addEventListener("click", () => backend && backend.refreshSmartHome());
+  el("smartHomeDisconnect").addEventListener("click", () => {
+    if (backend && window.confirm("Отключить умный дом от Alice Control?")) backend.disconnectSmartHome();
+  });
+  el("smartHomeSearch").addEventListener("input", renderSmartHomeDevices);
+  el("smartHomeRoomFilters").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-room-filter]");
+    if (!button) return;
+    smartHomeRoom = button.dataset.roomFilter;
+    renderSmartHomeData(smartHomeSnapshot);
+  });
+  el("smartHomeDeviceGrid").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-smart-onoff]");
+    if (!button || !backend) return;
+    const state = { instance: "on", value: button.dataset.next === "true" };
+    backend.controlSmartHomeDevice(button.dataset.deviceId, button.dataset.capability, JSON.stringify(state));
+  });
+  el("smartHomeDeviceGrid").addEventListener("change", (event) => {
+    const input = event.target.closest("[data-smart-range]");
+    if (!input || !backend) return;
+    const state = { instance: input.dataset.instance, value: Number(input.value) };
+    backend.controlSmartHomeDevice(input.dataset.deviceId, input.dataset.capability, JSON.stringify(state));
+  });
+  el("smartHomeDeviceGrid").addEventListener("input", (event) => {
+    const input = event.target.closest("[data-smart-range]");
+    if (input) input.closest(".smart-device-range")?.querySelector("[data-range-value]")?.replaceChildren(document.createTextNode(input.value + (input.dataset.instance === "brightness" ? "%" : "°")));
+  });
+  el("smartHomeScenarioGrid").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-smart-scenario]");
+    if (button && backend) backend.runSmartHomeScenario(button.dataset.smartScenario);
+  });
+}
+
 function initializeBackend() {
   if (!(window.qt && window.QWebChannel)) {
     setNetworkStatus("Подключение интерфейса недоступно", false);
@@ -2821,6 +2993,9 @@ function initializeBackend() {
       if (message.includes("сохранено")) toast(message);
     });
     backend.authStatus.connect(renderAuthStatus);
+    backend.smartHomeStatus.connect(smartHomeStatus);
+    backend.smartHomeData.connect(renderSmartHomeData);
+    backend.smartHomeActionFinished.connect(smartHomeActionResult);
     backend.authDone.connect((message) => {
       el("qr").removeAttribute("src");
       if (message) renderAuthStatus(message);
@@ -2871,6 +3046,18 @@ function initializeBackend() {
     window.setInterval(() => { if (!document.hidden) refreshStorageInfo(); }, 60000);
     el("clearCacheButton").addEventListener("click", () => { el("clearCacheButton").disabled = true; backend.clearCacheAsync(); });
     backend.authState();
+    initSmartHome();
+    try {
+      const smartHomeState = JSON.parse(backend.getSmartHomeState());
+      smartHomeConfigured = smartHomeState.configured === true;
+      if (smartHomeState.connected) {
+        smartHomeConnected = true;
+        smartHomeStatus({ kind: "loading", message: "Подключаемся к твоему дому…" });
+        backend.refreshSmartHome();
+      } else {
+        smartHomeStatus({ kind: "disconnected", message: smartHomeConfigured ? "Подключи аккаунт Яндекса, чтобы загрузить устройства." : "Подключение умного дома пока настраивается." });
+      }
+    } catch (error) { console.warn("Не удалось прочитать состояние умного дома", error); }
     loadPreferences();
     backend.checkForUpdates(false);
     scan();
