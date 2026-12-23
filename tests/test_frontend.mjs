@@ -821,3 +821,17 @@ test('liked navigation and category tabs use dedicated heart, artist, and dislik
   assert.match(html, /data-liked-view="disliked"[^>]*><svg><use href="#i-thumb-down"\/>/);
   assert.match(styles, /\.nav-item\[data-page="liked"\] svg\{color:#ff5578/);
 });
+
+test("listening history has dedicated artist profiles and a branded sort picker", () => {
+  for (const id of ["historyViewTabs", "historyArtistGrid", "historyArtistDetail", "historyArtistHero", "historyArtistTracks", "historySortTrigger", "historySortMenu"]) {
+    assert.match(html, new RegExp(`id="${id}"`));
+  }
+  assert.match(app, /function openHistoryArtist\(name\)/);
+  assert.match(app, /function renderHistoryArtistGrid\(\)/);
+  assert.match(app, /function renderHistoryCoverResult\(request,result\)/);
+  assert.match(app, /libraryRequest\.source === "history"/);
+  assert.match(app, /artistButton\.addEventListener\("click"/);
+  assert.doesNotMatch(html, /id="historyExport"/);
+  assert.doesNotMatch(html, /id="historySort"[^>]*<select/);
+  assert.doesNotMatch(app, /el\("historyExport"\)/);
+});
