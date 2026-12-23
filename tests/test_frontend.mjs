@@ -7,6 +7,8 @@ const root = path.resolve(import.meta.dirname, '..');
 const html = fs.readFileSync(path.join(root, 'ui', 'index.html'), 'utf8');
 const app = fs.readFileSync(path.join(root, 'ui', 'app.js'), 'utf8');
 const styles = fs.readFileSync(path.join(root, 'ui', 'styles.css'), 'utf8');
+const sphere = fs.readFileSync(path.join(root, 'ui', 'audio-sphere.js'), 'utf8');
+const sphereStyles = fs.readFileSync(path.join(root, 'ui', 'audio-sphere.css'), 'utf8');
 const updater = fs.readFileSync(path.join(root, 'alice_control', 'updater.py'), 'utf8');
 
 test('all literal DOM ids referenced by the app exist in the page', () => {
@@ -55,13 +57,18 @@ test('Alice uses a triangular emblem and animates its violet fill for active sta
   assert.match(styles, /prefers-reduced-motion:\s*reduce/);
 });
 
-test('3D preview opens on the front and keeps the clock visible until the user rotates it', () => {
-  assert.match(app, /mode:\s*0,\s*angle:\s*0,\s*tilt:\s*-0\.14/);
-  assert.match(app, /const idleSway = motionReduced \? 0 : Math\.sin\(elapsed \* 0\.32\) \* 0\.018/);
-  assert.match(app, /const idleTurn = motionReduced \? 0 : elapsed \* 0\.12/);
-  assert.match(app, /renderer\.angle = 0;/);
-  assert.doesNotMatch(app, /renderer\.angle \+= frameDelta/);
-  assert.match(app, /base\*=0\.985\+0\.012\*warp\*weft\+0\.004\*grain/);
+test('Audio Sphere replaces the 3D speaker preview and keeps the music stage wired', () => {
+  assert.match(html, /id="audioSphereCanvas"/);
+  assert.match(html, /id="audioSphereMode"/);
+  assert.match(html, /audio-sphere\.css/);
+  assert.match(html, /audio-sphere\.js/);
+  assert.match(sphere, /createRadialGradient/);
+  assert.match(sphere, /stage\.classList\.contains\("is-playing"\)/);
+  assert.match(sphere, /stage\.classList\.contains\("is-listening"\)/);
+  assert.match(sphere, /getImageData/);
+  assert.match(sphere, /scheduleDraw/);
+  assert.match(sphereStyles, /#speakerStage #speakerCanvas/);
+  assert.match(app, /async function loadModel\(name\) \{\s*return;/);
 });
 
 test('QR login instructions disappear after the Yandex account connects', () => {
@@ -382,8 +389,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.16"'));
-  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.16"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.17"'));
+  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.17"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -469,7 +476,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(app.includes("appPreferences.theme = button.dataset.themeChoice"));
   assert.ok(app.includes("applyTheme();"));
   assert.ok(html.includes("Тема оформления"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.16"'));
+  assert.ok(updater.includes('APP_VERSION = "3.0.17"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -679,8 +686,8 @@ test("3.0.15 releases the idle WebGL render loop when motion is disabled", () =>
   assert.match(app, /refresh\(\); \}, 4000\)/);
   assert.ok(app.includes("else if (clockDisplay)"));
   assert.ok(app.includes("window.setTimeout(() => queueRenderFrame(), 1000)"));
-  assert.ok(html.includes("ALICE CONTROL 3.0.16"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.16"'));
+  assert.ok(html.includes("ALICE CONTROL 3.0.17"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.17"'));
 });
 
 
@@ -707,6 +714,6 @@ test("3.0.15 uses the in-page artist detail view as the single profile implement
   assert.match(html, /id="likedArtistDetail"/);
   assert.match(html, /id="likedArtistAlbums"/);
   assert.match(html, /id="likedArtistTracks"/);
-  assert.ok(html.includes("ALICE CONTROL 3.0.16"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.16"'));
+  assert.ok(html.includes("ALICE CONTROL 3.0.17"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.17"'));
 });

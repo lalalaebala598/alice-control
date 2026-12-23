@@ -158,16 +158,17 @@ function renderPreferences() {
     button.setAttribute("aria-checked", String(enabled));
   }
   document.documentElement.classList.toggle("animations-off", appPreferences.animations !== true);
+  document.documentElement.dataset.graphicsQuality = appPreferences.graphics || "balanced";
   const showStage = appPreferences.show3DStage !== false;
   const overviewGrid = document.querySelector("#page-overview .overview-grid");
   overviewGrid?.classList.toggle("stage-hidden", !showStage);
   const stageToggle = el("stageVisibilityToggle");
   if (stageToggle) {
     stageToggle.setAttribute("aria-pressed", String(showStage));
-    stageToggle.setAttribute("aria-label", showStage ? "Скрыть 3D-модель колонки" : "Показать 3D-модель колонки");
+    stageToggle.setAttribute("aria-label", showStage ? "Скрыть аудиосферу" : "Показать аудиосферу");
     stageToggle.innerHTML = showStage
-      ? '<svg><use href="#i-eye-off"/></svg><span>Скрыть 3D</span>'
-      : '<svg><use href="#i-speaker"/></svg><span>Показать 3D</span>';
+      ? '<svg><use href="#i-eye-off"/></svg><span>Скрыть визуализацию</span>'
+      : '<svg><use href="#i-speaker"/></svg><span>Показать визуализацию</span>';
   }
   document.querySelectorAll("[data-graphics-quality]").forEach((button) => {
     const selectedQuality = button.dataset.graphicsQuality === appPreferences.graphics;
@@ -3326,6 +3327,7 @@ function hexRgb(hex) {
 }
 
 async function loadModel(name) {
+  return; // The 3D product render is replaced by the lightweight Audio Sphere.
   const model = catalog.find((item) => item.name === name);
   if (!model || !backend) return;
   if (renderer && renderer.loadedSlug === model.slug && renderer.meshes.length) return;
