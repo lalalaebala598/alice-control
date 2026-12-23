@@ -180,7 +180,7 @@ test('listening history is written only by the backend and read through QWebChan
   assert.doesNotMatch(app, /recordListeningHistory/);
   assert.match(app, /backend\.getListeningHistory\(\(raw\)=>renderListeningHistory\(raw\)\)/);
   assert.match(app, /backend\.clearListeningHistory\(\(raw\)=>/);
-  assert.match(app, /backend\?\.historyUpdated\?\.connect/);
+  assert.match(app, /backend\.historyUpdated\.connect\(\(raw\)=>/);
   const history = fs.readFileSync(path.join(root, 'alice_control', 'listening_history.py'), 'utf8');
   assert.match(history, /def record_station_state\(/);
   assert.match(history, /os\.fsync/);
@@ -679,7 +679,7 @@ test("2.0.12 renders listening statistics from local history and reflects playba
   assert.match(app, /function renderListeningStats\(items\)/);
   assert.match(app, /renderListeningStats\(items\)/);
   assert.match(app, /page-history\.active/);
-  assert.match(app, /backend\?\.recordListeningHistory\(JSON\.stringify\(/);
+  assert.match(app, /backend\.getListeningHistory\(\(raw\)=>renderListeningHistory\(raw\)\)/);
   assert.match(app, /function updateAmbientVisualizer\(playing\)/);
   assert.match(app, /updateAmbientVisualizer\(playing\)/);
   assert.match(styles, /\.ambient-visualizer\[data-state="playing"\]/);
