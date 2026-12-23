@@ -145,7 +145,7 @@ namespace AliceControlSetup
             releaseCard.SetBounds(30, 244, 660, 72);
             releaseCard.BackColor = Surface;
             Controls.Add(releaseCard);
-            Label releaseTitle = MakeLabel((updateMode ? "НОВАЯ ВЕРСИЯ  ·  3.0.16" : "ALICE CONTROL  ·  3.0.16"), 20, 14, 340, 20, 9F, TextColor, true);
+            Label releaseTitle = MakeLabel((updateMode ? "НОВАЯ ВЕРСИЯ  ·  3.0.17" : "ALICE CONTROL  ·  3.0.17"), 20, 14, 340, 20, 9F, TextColor, true);
             releaseCard.Controls.Add(releaseTitle);
             Label releaseDescription = MakeLabel((updateMode ? "Обновление компонентов приложения" : "Быстрая установка · Без лишних окон · Тёмная тема"), 18, 40, 610, 18, 8.5F, Muted, false);
             releaseCard.Controls.Add(releaseDescription);
