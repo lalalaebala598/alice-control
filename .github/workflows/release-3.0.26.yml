@@ -27,7 +27,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-alice-control-3.0.26
+  group: release-alice-control-3.0.26-stable
   cancel-in-progress: false
 
 jobs:
