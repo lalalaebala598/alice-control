@@ -72,8 +72,8 @@ test('Audio Sphere replaces the 3D speaker preview and keeps the music stage wir
   assert.match(sphere, /bezierCurveTo/);
   assert.match(sphere, /paletteMix/);
   assert.match(html, /id="legacyAppearanceControls" hidden/);
-  assert.doesNotMatch(html, /id="saveAppearance"/);
-  assert.doesNotMatch(html, /id="colorSwatches"/);
+  assert.doesNotMatch(html, /class="appearance-save-row"/);
+  assert.doesNotMatch(html, /class="swatches"/);
   assert.match(sphereStyles, /linear-gradient\\(145deg/);
   assert.match(app, /async function loadModel\(name\) \{\s*return;/);
 });
