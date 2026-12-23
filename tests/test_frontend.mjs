@@ -640,7 +640,8 @@ test("2.0.12 renders listening statistics from local history and reflects playba
   assert.match(html, /id="statsTopTracks"/);
   assert.match(app, /function renderListeningStats\(items\)/);
   assert.match(app, /renderListeningStats\(items\)/);
-  assert.match(app, /backend\?\.recordListeningHistory\(/);
+  assert.match(app, /page-history\.active/);
+  assert.doesNotMatch(app, /backend\?\.recordListeningHistory\(/);
   assert.match(app, /function updateAmbientVisualizer\(playing\)/);
   assert.match(app, /updateAmbientVisualizer\(playing\)/);
   assert.match(styles, /\.ambient-visualizer\[data-state="playing"\]/);
