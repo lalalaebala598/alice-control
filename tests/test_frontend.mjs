@@ -174,7 +174,7 @@ test('cover artwork is marked visible only after the image loads and retries aft
 });
 
 test('active station snapshots are persisted to listening history from the visible player state', () => {
-  const capture = app.match(/if \(state\.playing === true && String\(state\.title \|\| ""\)\.trim\(\)\) \{[\s\S]*?backend\?\.recordListeningHistory\(JSON\.stringify\(/)?.[0] || '';
+  const capture = app.match(/if \(state.playing === true && String\(state.title \|\| ""\).trim\(\)\) \{[\s\S]*?backend\?\.recordListeningHistory\(JSON\.stringify\([\s\S]*?\}\)\);/)?.[0] || '';
   assert.ok(capture, 'the UI must forward each active track snapshot to the history store');
   assert.match(capture, /title, artist, album, trackKey: historyTrackKey/);
   assert.match(capture, /station: device\?\.model/);
