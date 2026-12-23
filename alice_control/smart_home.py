@@ -24,7 +24,7 @@ from typing import Any
 
 logger = logging.getLogger("alice_control.smart_home")
 
-CLIENT_ID = os.environ.get("ALICE_CONTROL_YANDEX_SMART_HOME_CLIENT_ID", "").strip()
+CLIENT_ID = os.environ.get("ALICE_CONTROL_YANDEX_SMART_HOME_CLIENT_ID", "239d687d32324331a60989249c500d91").strip()
 REDIRECT_URI = "http://127.0.0.1:8765/callback"
 OAUTH_AUTHORIZE = "https://oauth.yandex.ru/authorize"
 OAUTH_TOKEN = "https://oauth.yandex.ru/token"
@@ -182,7 +182,7 @@ def get_home(token: str) -> dict[str, Any]:
     if data.get("status") not in (None, "ok"):
         raise SmartHomeError("Яндекс не смог загрузить данные умного дома.")
     for key in ("rooms", "groups", "devices", "scenarios", "households"):
-        if not isinstance(data.get(key, []), list):
+        if not isinstance(data.get(key), list):
             data[key] = []
     return data
 
