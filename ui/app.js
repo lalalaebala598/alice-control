@@ -2846,6 +2846,13 @@ function smartHomeStatus(raw) {
   } else if (result.kind === "loading" || result.kind === "busy") {
     el("smartHomeConnect").disabled = true;
     el("smartHomeConnect").classList.add("is-loading");
+    if (smartHomeConnected) {
+      el("smartHomeOnboarding").hidden = true;
+      el("smartHomeDashboard").hidden = false;
+      el("smartHomeConnect").hidden = true;
+      el("smartHomeRefresh").hidden = false;
+      el("smartHomeDisconnect").hidden = false;
+    }
   } else {
     el("smartHomeConnect").disabled = false;
     el("smartHomeConnect").classList.remove("is-loading");
