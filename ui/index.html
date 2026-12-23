@@ -119,7 +119,7 @@
             </div>
 
             <div class="appearance-row audio-sphere-appearance" hidden>
-              <div class="appearance-label"><span class="eyebrow">ВИЗУАЛИЗАЦИЯ</span><strong>Модель и цвет</strong><small>Цвет меняет только превью в приложении.</small></div>
+              <div class="appearance-label"><span class="eyebrow">ВИЗУАЛИЗАЦИЯ</span><strong>Визуализация</strong><small>Сфера автоматически подстраивается под обложку трека.</small></div>
               <div class="model-picker" id="modelPicker">
                 <button class="model-picker-trigger" id="modelPickerButton" type="button" aria-haspopup="listbox" aria-expanded="false"><svg><use href="#i-speaker"/></svg><span id="modelPickerLabel">Выбрать модель</span><svg class="picker-chevron"><use href="#i-chevron"/></svg></button>
                 <div class="model-picker-menu" id="modelPickerMenu" role="listbox" aria-label="Модель станции" hidden></div>
@@ -127,7 +127,7 @@
             </div>
             <div class="swatches" id="colorSwatches" aria-label="Цвет визуализации"></div>
             <div class="appearance-save-row"><span class="inline-note" id="colorName">Визуальный цвет</span><button class="button quiet" id="saveAppearance">Сохранить оформление</button></div>
-            <div class="model-note" id="modelNote">Трёхмерная модель и цвет подстраиваются под выбранную станцию.</div>
+            <div class="model-note" id="modelNote">Световая сфера реагирует на воспроизведение и состояние Алисы.</div>
           </section>
 
           <section class="surface player-surface">
@@ -297,7 +297,7 @@
           <div class="settings-row"><div><strong>Запуск вместе с Windows</strong><p id="autoStartHint">Приложение запускается только по твоему выбору.</p></div><button class="switch-button" id="autoStartToggle" type="button" role="switch" aria-checked="false" aria-label="Запускать Alice Control вместе с Windows" disabled><span></span></button></div>
           <div class="settings-row"><div><strong>Уведомления</strong><p>Сообщать о новых версиях и потере связи со станцией.</p></div><button class="switch-button" id="notificationsToggle" type="button" role="switch" aria-checked="true" aria-label="Системные уведомления"><span></span></button></div>
           <div class="settings-row"><div><strong>Анимации</strong><p>Можно отключить движение и свечение для спокойного режима.</p></div><button class="switch-button" id="animationsToggle" type="button" role="switch" aria-checked="true" aria-label="Анимации интерфейса и станции"><span></span></button></div>
-          <div class="settings-row"><div><strong>Качество 3D</strong><p>Более высокое качество использует больше ресурсов видеокарты.</p></div><div class="quality-options" role="group" aria-label="Качество трёхмерной графики"><button class="quality-option" type="button" data-graphics-quality="economy">Эконом</button><button class="quality-option" type="button" data-graphics-quality="balanced">Баланс</button><button class="quality-option" type="button" data-graphics-quality="high">Высокое</button></div></div>
+          <div class="settings-row"><div><strong>Качество визуализации</strong><p>Более высокое качество делает сферу детальнее, но использует больше ресурсов видеокарты.</p></div><div class="quality-options" role="group" aria-label="Качество визуализации"><button class="quality-option" type="button" data-graphics-quality="economy">Эконом</button><button class="quality-option" type="button" data-graphics-quality="balanced">Баланс</button><button class="quality-option" type="button" data-graphics-quality="high">Высокое</button></div></div>
           <p class="settings-feedback" id="preferencesStatus" role="status" aria-live="polite"></p>
           <div class="settings-row update-settings-row"><div><strong>Обновления <span class="version-tag">3.0.6</span></strong><p id="updateStatus">Версия приложения: проверяем…</p></div><div class="update-settings-actions"><small id="updateCheckStatus">Проверка при запуске включена</small><button class="button quiet" id="updateCheckButton" class="refresh-animated"><svg><use href="#i-refresh"/></svg><span>Проверить обновления</span></button></div></div>
           <div class="settings-row qr-row" id="qrRow" hidden><div><strong>QR-код авторизации</strong><p>Отсканируй код приложением Яндекса и подтверди вход.</p></div><img id="qr" alt="QR-код авторизации Яндекса"></div>
