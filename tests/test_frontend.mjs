@@ -10,6 +10,7 @@ const styles = fs.readFileSync(path.join(root, 'ui', 'styles.css'), 'utf8');
 const sphere = fs.readFileSync(path.join(root, 'ui', 'audio-sphere.js'), 'utf8');
 const sphereStyles = fs.readFileSync(path.join(root, 'ui', 'audio-sphere.css'), 'utf8');
 const updater = fs.readFileSync(path.join(root, 'alice_control', 'updater.py'), 'utf8');
+const installer = fs.readFileSync(path.join(root, 'installer', 'Setup.cs'), 'utf8');
 
 test('all literal DOM ids referenced by the app exist in the page', () => {
   const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]));
@@ -396,8 +397,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.18"'));
-  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.18"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.19"'));
+  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.19"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -483,7 +484,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(app.includes("appPreferences.theme = button.dataset.themeChoice"));
   assert.ok(app.includes("applyTheme();"));
   assert.ok(html.includes("Тема оформления"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.18"'));
+  assert.ok(updater.includes('APP_VERSION = "3.0.19"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -693,8 +694,8 @@ test("3.0.15 releases the idle WebGL render loop when motion is disabled", () =>
   assert.match(app, /refresh\(\); \}, 4000\)/);
   assert.ok(app.includes("else if (clockDisplay)"));
   assert.ok(app.includes("window.setTimeout(() => queueRenderFrame(), 1000)"));
-  assert.ok(html.includes("ALICE CONTROL 3.0.18"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.18"'));
+  assert.ok(html.includes("ALICE CONTROL 3.0.19"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.19"'));
 });
 
 
@@ -721,6 +722,22 @@ test("3.0.15 uses the in-page artist detail view as the single profile implement
   assert.match(html, /id="likedArtistDetail"/);
   assert.match(html, /id="likedArtistAlbums"/);
   assert.match(html, /id="likedArtistTracks"/);
-  assert.ok(html.includes("ALICE CONTROL 3.0.18"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.18"'));
+  assert.ok(html.includes("ALICE CONTROL 3.0.19"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.19"'));
+});
+
+
+test("3.0.19 performs a one-click verified update and automatically restarts", () => {
+  assert.match(html, /id="updateProgress"/);
+  assert.match(html, /id="updateProgressFill"/);
+  assert.match(app, /backend\.downloadUpdate\(availableUpdate\.downloadUrl, availableUpdate\.digest, availableUpdate\.assetName\)/);
+  assert.match(app, /backend\.installUpdate\(downloadedInstaller\)/);
+  assert.match(app, /Проверка пройдена\. Alice Control перезапустится автоматически\./);
+  assert.match(styles, /@keyframes update-banner-in/);
+  assert.match(styles, /translateY\(-18px\)/);
+  assert.match(installer, /HasArgument\("--silent-update"\)/);
+  assert.match(installer, /BeginInvoke\(\(MethodInvoker\)delegate \{ StartInstall\(this, EventArgs\.Empty\); \}\)/);
+  assert.match(installer, /update-staging-/);
+  assert.match(installer, /update-backup-/);
+  assert.match(installer, /Directory\.Move\(backupDirectory, installDirectory\)/);
 });
