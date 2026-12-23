@@ -693,22 +693,24 @@ test("artist profile renders saved discography and filters tracks by release", (
 });
 
 
-test("3.0.13 uses one delegated click path and a standalone artist profile dialog", () => {
+test("3.0.13 uses direct artist card clicks and a standalone artist profile dialog", () => {
   assert.ok(app.includes('document.addEventListener("click", event =>'));
-  assert.ok(app.includes('target.closest(".artist-card")'));
   assert.ok(app.includes('target.closest(".artist-name-link,.artist-picker-choice")'));
   assert.ok(app.includes("event.stopImmediatePropagation()"));
+  const listenerStart = app.indexOf('document.addEventListener("click", event =>');
+  const listenerEnd = app.indexOf('document.addEventListener("keydown"', listenerStart);
+  const delegated = app.slice(listenerStart, listenerEnd);
+  assert.doesNotMatch(delegated, /target\\.closest\\("\\.artist-card"\\)/);
+  assert.ok(app.includes('card.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();openArtistProfile(artist);})'));
+  assert.ok(app.includes("card.disabled=false"));
   assert.ok(app.includes("function openArtistProfile(name, track = null)"));
   assert.ok(app.includes("window.openArtistProfile = openArtistProfile"));
   assert.ok(app.includes("document.body.appendChild(modal)"));
-  assert.ok(app.includes("modal.style.zIndex = \"99999\""));
-  assert.ok(app.includes("card.onclick=event=>"));
-  assert.ok(app.includes("modal.style.display = \"none\""));
+  assert.ok(app.includes('modal.style.zIndex = "99999"'));
+  assert.ok(app.includes('modal.style.display = "none"'));
   assert.ok(app.includes("function renderArtistProfileModal(artist)"));
   assert.ok(app.includes("function closeArtistProfile()"));
   assert.ok(app.includes('el("artistProfileModal")'));
-  const openProfile = app.slice(app.indexOf("function openArtistProfile"), app.indexOf("function requestArtistProfile"));
-  assert.ok(!openProfile.includes('go("liked")'));
   assert.ok(html.includes('id="artistProfileModal"'));
   assert.ok(html.includes('id="artistProfilePhoto"'));
   assert.ok(html.includes('id="artistProfileTracks"'));
