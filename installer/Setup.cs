@@ -255,7 +255,7 @@ namespace AliceControlSetup
             if (installing) return;
             if (completed)
             {
-                LaunchInstalledApp();
+                if (LaunchInstalledApp() && updateMode) Close();
                 return;
             }
             installing = true;
