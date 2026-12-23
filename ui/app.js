@@ -158,6 +158,7 @@ function renderPreferences() {
     button.setAttribute("aria-checked", String(enabled));
   }
   document.documentElement.classList.toggle("animations-off", appPreferences.animations !== true);
+  document.documentElement.dataset.graphicsQuality = appPreferences.graphics || "balanced";
   const showStage = appPreferences.show3DStage !== false;
   const overviewGrid = document.querySelector("#page-overview .overview-grid");
   overviewGrid?.classList.toggle("stage-hidden", !showStage);
