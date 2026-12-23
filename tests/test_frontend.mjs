@@ -754,6 +754,7 @@ test("installer redirects drive-root installs and migrates Windows autostart", (
 });
 
 test("3.0.22 redesigns the liked library into searchable tabs with sorting", () => {
+  assert.ok(html.includes("ALICE CONTROL 3.0.22"));
   assert.match(html, /data-liked-view="tracks"/);
   assert.match(html, /data-liked-view="artists"/);
   assert.match(html, /data-liked-view="disliked"/);
