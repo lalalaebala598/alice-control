@@ -18,7 +18,7 @@ on:
       - "tools/**"
       - "RELEASE_NOTES_3.0.28.md"
   push:
-    branches: [main]
+    branches: [main, fix/history-refresh-3.0.28]
     paths:
       - ".github/workflows/release-3.0.28.yml"
       - "RELEASE_NOTES_3.0.28.md"
@@ -90,7 +90,7 @@ jobs:
             artifacts/AliceControlSetup.exe.sha256
           if-no-files-found: error
       - name: Publish stable GitHub Release
-        if: github.event_name == 'push'
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v3.0.28
