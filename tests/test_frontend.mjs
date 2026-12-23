@@ -519,6 +519,10 @@ test("Alice Control 2.0.2 integrates synchronized headphone playback across over
   assert.match(app, /backend\.seek\(selected, Math\.round\(position\)\)/);
   assert.match(styles, /@keyframes output-glass-sheen/);
   assert.match(styles, /\.desktop-output-card:has\(\.desktop-output-toggle\.is-active\)/);
+  assert.match(mainSource, /_on_pc_media_status/);
+  assert.match(mainSource, /_try_start_pc_stream/);
+  assert.match(mainSource, /_pc_retry_stream_worker/);
+  assert.match(mainSource, /advance_playback_position/);
 });
 
 
