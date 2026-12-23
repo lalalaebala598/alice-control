@@ -453,10 +453,10 @@ namespace AliceControlSetup
         private void RegisterUninstallEntry()
         {
             string uninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\AliceControl";
+            string executable = Path.Combine(installDirectory, "AliceControl.exe");
             using (RegistryKey key = Registry.CurrentUser.CreateSubKey(uninstallKey))
             {
                 if (key == null) return;
-                string executable = Path.Combine(installDirectory, "AliceControl.exe");
                 string uninstaller = Path.Combine(installDirectory, "Uninstall Alice Control.exe");
                 key.SetValue("DisplayName", "Alice Control", RegistryValueKind.String);
                 key.SetValue("DisplayVersion", "3.0.20", RegistryValueKind.String);
