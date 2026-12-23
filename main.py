@@ -1136,6 +1136,7 @@ class Backend(QObject):
                     daemon=True,
                 ).start()
                 return
+            self._pc_return_busy = True
             threading.Thread(
                 target=self._pc_return_worker,
                 args=(self._pc_station_key, position, True),
@@ -1163,6 +1164,7 @@ class Backend(QObject):
         except Exception as error:
             logger.warning("Desktop audio retry failed (%s): %s", type(error).__name__, str(error)[:200])
             self._pc_error_recovery_busy = False
+            self._pc_return_busy = True
             self._pc_return_worker(device_key, position, True)
 
     def _on_pc_position(self, position):
@@ -1311,6 +1313,7 @@ class Backend(QObject):
             return
         self._pc_return_busy = False
         if not result.get("ok"):
+            self._pc_error_recovery_busy = False
             self.pcPlaybackChanged.emit(json.dumps({"error": result.get("error", "Не удалось вернуть звук на станцию.")}, ensure_ascii=False))
             return
         self._pc_mode = False
