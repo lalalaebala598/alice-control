@@ -119,6 +119,7 @@ class Backend(QObject):
         self._lyrics_lock = threading.Lock()
         self._command_locks: dict[str, threading.Lock] = {}
         self._state_busy: set[str] = set()
+        self._history_last_track_by_device: dict[str, str] = {}
         self._volume_locks: dict[str, threading.Lock] = {}
         self._volume_pending: dict[str, int] = {}
         self.artwork = ArtworkEngine(COVER_DIR, self.glagol.resolve_track_cover)
@@ -642,6 +643,31 @@ class Backend(QObject):
         if refresh_pending:
             self.loadMusicLibrary(True)
 
+    def _record_playing_state(self, device_key, device, state):
+        """Persist each newly observed playing track independently of the WebView."""
+        if not isinstance(state, dict) or state.get("playing") is not True:
+            return
+        title = str(state.get("title") or "").strip()
+        if not title:
+            return
+        artist = str(state.get("artist") or "").strip() or "Неизвестный исполнитель"
+        album = str(state.get("album") or "").strip()
+        track_key = "|".join(part.casefold() for part in (title, artist, album))
+        with self._lock:
+            if self._history_last_track_by_device.get(device_key) == track_key:
+                return
+        try:
+            add_listening_history({
+                "title": title, "artist": artist, "album": album, "trackKey": track_key,
+                "station": str(device.get("name") or device.get("model") or "Яндекс Станция"),
+                "duration": state.get("duration") or 0,
+            })
+        except (ValueError, TypeError, OSError):
+            logger.warning("Не удалось сохранить историю воспроизведения для станции %s", device_key, exc_info=True)
+            return
+        with self._lock:
+            self._history_last_track_by_device[device_key] = track_key
+
     @Slot(str, result=str)
     def recordListeningHistory(self, raw):
         try:
@@ -659,6 +685,8 @@ class Backend(QObject):
     def clearListeningHistory(self):
         try:
             clear_listening_history()
+            with self._lock:
+                self._history_last_track_by_device.clear()
             return json.dumps({"ok": True}, ensure_ascii=False)
         except OSError:
             return json.dumps({"ok": False, "error": "Не удалось очистить историю."}, ensure_ascii=False)
@@ -924,6 +952,7 @@ class Backend(QObject):
             state = asyncio.run(self.glagol.read_state(device))
             if state is None:
                 raise RuntimeError("Нет состояния")
+            self._record_playing_state(key, device, state)
             self.stateUpdated.emit(json.dumps(state, ensure_ascii=False))
         except Exception as error:
             logger.info("Не удалось прочитать состояние станции %s: %s", device.get("ip"), type(error).__name__)
