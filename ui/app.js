@@ -1139,9 +1139,6 @@ function loadListeningHistory(){
     el("historyStatus").textContent="Не удалось загрузить историю прослушиваний.";
   }
 }
-backend?.historyUpdated?.connect?.((raw)=>{
-  if(document.querySelector("#page-history.active"))renderListeningHistory(raw);
-});
 el("historyRefresh")?.addEventListener("click",loadListeningHistory);
 el("historyClear")?.addEventListener("click",()=>{
   if(!backend||!window.confirm("Очистить всю историю прослушиваний? Это действие нельзя отменить."))return;
@@ -2767,6 +2764,9 @@ function initializeBackend() {
     });
     backend.commandResult.connect(renderCommandResult);
     backend.stateUpdated.connect(renderState);
+    backend.historyUpdated.connect((raw)=>{
+      if(document.querySelector("#page-history.active"))renderListeningHistory(raw);
+    });
     backend.volumeResult.connect(renderVolumeResult);
     backend.transportFinished.connect(renderTransportFinished);
     backend.coverReady.connect(renderCoverReady);
