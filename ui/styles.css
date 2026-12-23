@@ -1728,3 +1728,109 @@ html[data-theme="light"] .history-sort-wrap select{background:#fff;color:#263248
 .history-artist-track-list{display:grid;gap:9px}
 .history-artist-track-list .history-card{background:rgba(255,255,255,.025)}
 @media(max-width:720px){.history-toolbar{grid-template-columns:1fr;align-items:stretch}.history-sort-control{justify-content:space-between}.history-sort-picker{flex:1}.history-artist-hero{align-items:flex-start;flex-direction:column}.history-artist-hero-cover{width:88px;height:88px;flex-basis:88px}}
+
+
+/* Smart Home */
+.smart-home-page { display: grid; gap: 18px; }
+.smart-home-hero { position: relative; display: flex; min-height: 310px; align-items: center; overflow: hidden; padding: 34px 38px; background: radial-gradient(ellipse at 82% 55%,rgba(150,91,224,.22),transparent 38%),linear-gradient(115deg,rgba(37,27,51,.98),rgba(21,16,30,.96) 58%,rgba(38,23,54,.96)); }
+.smart-home-hero-glow { position: absolute; width: 420px; height: 300px; right: 8%; top: -34%; border-radius: 50%; background: #9c63dc; opacity: .14; filter: blur(85px); pointer-events: none; }
+.smart-home-hero-copy { position: relative; z-index: 2; width: min(610px,68%); }
+.smart-home-hero .eyebrow { display: flex; align-items: center; gap: 9px; color: #c5a5e8; }
+.smart-home-live-dot { width: 7px; height: 7px; border-radius: 50%; background: #9be4bf; box-shadow: 0 0 13px #9be4bf; }
+.smart-home-hero h2 { margin: 14px 0 10px; font-size: clamp(29px,3vw,42px); letter-spacing: -1.5px; line-height: 1.08; }
+.smart-home-hero p { max-width: 500px; margin: 0; color: #b7aabe; font-size: 14px; line-height: 1.75; }
+.smart-home-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 24px; }
+.smart-home-connect { min-height: 45px; padding-inline: 18px; box-shadow: 0 10px 32px #9c63dc38; }
+.smart-home-status { min-height: 18px; margin-top: 13px; color: #9c91a8; font-size: 11px; }
+.smart-home-status[data-kind="connected"] { color: #9be4bf; }
+.smart-home-status[data-kind="error"] { color: #f0a2b0; }
+.smart-home-status[data-kind="setup"] { color: #e8c98c; }
+.smart-home-house-art { position: absolute; right: 7%; top: 50%; width: 260px; height: 240px; transform: translateY(-50%); }
+.smart-home-orbit { position: absolute; inset: 14px; border: 1px solid #c49aef22; border-radius: 50%; transform: rotate(-24deg) scaleY(.68); }
+.smart-home-orbit::after { position: absolute; top: 14%; left: 14%; width: 7px; height: 7px; border-radius: 50%; background: #d6b7ff; box-shadow: 0 0 17px #c79aff; content: ""; }
+.orbit-two { inset: 35px -10px; transform: rotate(38deg) scaleY(.68); border-color: #9f77c522; }
+.orbit-two::after { top: auto; left: auto; right: 12%; bottom: 17%; background: #9be4bf; box-shadow: 0 0 15px #9be4bf; }
+.smart-home-house { position: absolute; top: 72px; left: 75px; width: 110px; height: 100px; filter: drop-shadow(0 18px 30px #9d68d65c); }
+.house-roof { position: absolute; top: 0; left: 10px; width: 90px; height: 90px; border-left: 9px solid #d6bdff; border-top: 9px solid #d6bdff; border-radius: 10px 0 0; transform: rotate(45deg) scale(.72); background: linear-gradient(135deg,#a16ad5,#684393); }
+.house-body { position: absolute; left: 12px; bottom: 0; width: 86px; height: 68px; display: flex; align-items: center; justify-content: center; gap: 12px; border: 1px solid #d6bdff9c; border-radius: 9px 9px 12px 12px; background: linear-gradient(145deg,#8c5bb7,#3c2b54); box-shadow: inset 0 1px #fff3; }
+.house-body i { width: 14px; height: 20px; border: 1px solid #eadbff88; border-radius: 4px; background: #d9c0ff38; }
+.house-body b { position: absolute; bottom: 0; left: 35px; width: 18px; height: 32px; border: 1px solid #e8d8ff88; border-bottom: 0; border-radius: 7px 7px 0 0; background: #d9c0ff38; }
+.smart-home-art-icon { position: absolute; display: grid; place-items: center; width: 35px; height: 35px; border: 1px solid #d4b7f54a; border-radius: 12px; background: #352448cc; color: #e6d3ff; font-size: 22px; box-shadow: 0 8px 25px #0004; }
+.art-bulb { top: 36px; right: 18px; }
+.art-signal { bottom: 34px; left: 16px; color: #a6e6c6; }
+.smart-home-onboarding { display: flex; align-items: flex-start; gap: 18px; padding: 24px 27px; }
+.smart-home-onboarding-icon { display: grid; flex: 0 0 auto; place-items: center; width: 46px; height: 46px; border: 1px solid #b88ce83a; border-radius: 15px; background: #9862cb1c; color: #d6b7ff; }
+.smart-home-onboarding-icon svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.smart-home-onboarding-copy { min-width: 0; }
+.smart-home-onboarding-copy h3 { margin: 5px 0 8px; font-size: 18px; }
+.smart-home-onboarding-copy p { max-width: 850px; margin: 0; color: var(--muted); line-height: 1.7; }
+.smart-home-permissions { display: flex; flex-wrap: wrap; gap: 9px 18px; margin-top: 17px; }
+.smart-home-permissions span { display: inline-flex; align-items: center; gap: 6px; color: #c8bdd1; font-size: 11px; }
+.smart-home-permissions svg { width: 14px; height: 14px; fill: none; stroke: #91dcb6; stroke-width: 2; }
+.smart-home-dashboard { display: grid; gap: 20px; }
+.smart-home-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 13px; }
+.smart-home-metric { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 17px 19px; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(140deg,#211a2bdf,#15111ddd); }
+.metric-icon { display: grid; flex: 0 0 auto; place-items: center; width: 42px; height: 42px; border: 1px solid #b98fe33b; border-radius: 14px; background: #9b64d51c; color: #d9bcff; }
+.metric-icon svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.smart-home-metric div { display: grid; gap: 2px; }
+.smart-home-metric small { color: #92869f; font-size: 8px; font-weight: 750; letter-spacing: 1.3px; }
+.smart-home-metric strong { font-size: 25px; line-height: 1.15; }
+.smart-home-metric span:last-child { color: #8d8297; font-size: 10px; }
+.smart-home-section { min-width: 0; padding: 22px; border: 1px solid var(--line); border-radius: 22px; background: linear-gradient(145deg,#1c1725e8,#110e17ed); }
+.smart-home-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 17px; }
+.smart-home-section-heading h3 { margin: 5px 0 0; font-size: 20px; }
+.smart-home-search { display: flex; align-items: center; gap: 8px; width: min(250px,45%); padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: #0c0912a8; color: #8e829b; }
+.smart-home-search svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.smart-home-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 11px; }
+.smart-home-room-filters { display: flex; gap: 7px; overflow-x: auto; padding: 0 0 14px; scrollbar-width: thin; }
+.smart-room-filter { flex: 0 0 auto; padding: 8px 13px; border: 1px solid var(--line); border-radius: 99px; background: #ffffff04; color: #a99db3; font-size: 10px; cursor: pointer; transition: .2s; }
+.smart-room-filter:hover, .smart-room-filter.active { border-color: #c69aef66; background: #a56ad52a; color: #ead9ff; }
+.smart-home-device-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.smart-device-card { min-width: 0; padding: 16px; border: 1px solid #ffffff0d; border-radius: 17px; background: linear-gradient(145deg,#272033b8,#17131f); animation: smart-device-enter .38s both; animation-delay: calc(var(--device-index,0) * 35ms); transition: border-color .2s,transform .2s,box-shadow .2s; }
+.smart-device-card:hover { transform: translateY(-2px); border-color: #b68bdf4a; box-shadow: 0 12px 26px #0003; }
+@keyframes smart-device-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.smart-device-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.smart-device-glyph { display: grid; place-items: center; width: 39px; height: 39px; border: 1px solid #b78be63d; border-radius: 13px; background: radial-gradient(circle at 30% 20%,#b888e63a,#8a5cba16); color: #e0c5ff; font-size: 21px; }
+.smart-device-room { overflow: hidden; color: #96899f; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.smart-device-card h4 { overflow: hidden; margin: 13px 0 4px; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.smart-device-card p { margin: 0; color: #8f8498; font-size: 10px; text-transform: capitalize; }
+.smart-device-controls { display: grid; gap: 10px; margin-top: 16px; }
+.smart-device-toggle { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 1px solid #ffffff12; border-radius: 10px; background: #ffffff05; color: #aaa0b2; font-size: 10px; cursor: pointer; text-align: left; }
+.smart-device-toggle i { width: 7px; height: 7px; border-radius: 50%; background: #746b7c; }
+.smart-device-toggle.is-on { border-color: #9a75c34c; background: #9766c21a; color: #e2d0fa; }
+.smart-device-toggle.is-on i { background: #a8e7c4; box-shadow: 0 0 10px #8ee1b6; }
+.smart-device-range { display: grid; gap: 6px; }
+.smart-device-range span { display: flex; justify-content: space-between; color: #9f94a8; font-size: 9px; }
+.smart-device-range b { color: #d6c1ed; font-size: 10px; }
+.smart-device-range input { width: 100%; height: 4px; accent-color: #b68be6; cursor: pointer; }
+.smart-device-no-controls { color: #857b8f; font-size: 9px; line-height: 1.5; }
+.smart-home-scene-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 11px; }
+.smart-home-scene { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 13px; border: 1px solid #ffffff10; border-radius: 14px; background: #211a2c; text-align: left; cursor: pointer; transition: .2s; }
+.smart-home-scene:hover { border-color: #c29ae65a; background: #30223f; transform: translateY(-2px); }
+.scene-glyph { display: grid; flex: 0 0 auto; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: #a56bd526; color: #d9bdff; font-size: 18px; }
+.smart-home-scene span:nth-child(2) { display: grid; gap: 4px; min-width: 0; }
+.smart-home-scene b { overflow: hidden; color: #eee5f6; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.smart-home-scene small { color: #93869f; font-size: 9px; }
+.scene-arrow { margin-left: auto; color: #a88bc4; }
+.smart-home-empty { grid-column: 1/-1; padding: 26px 15px; border: 1px dashed #ffffff16; border-radius: 14px; color: #94899e; font-size: 11px; text-align: center; }
+.smart-home-page [hidden] { display: none !important; }
+@media (max-width: 1180px) {
+  .smart-home-device-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .smart-home-scene-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .smart-home-house-art { right: 2%; transform: translateY(-50%) scale(.82); }
+}
+@media (max-width: 760px) {
+  .smart-home-hero { min-height: 280px; padding: 25px; }
+  .smart-home-hero-copy { width: 100%; }
+  .smart-home-house-art { right: -80px; opacity: .24; }
+  .smart-home-onboarding { padding: 19px; }
+  .smart-home-metrics { grid-template-columns: 1fr; }
+  .smart-home-device-grid, .smart-home-scene-grid { grid-template-columns: 1fr; }
+  .smart-home-section { padding: 17px; }
+  .smart-home-section-heading { align-items: flex-start; flex-direction: column; }
+  .smart-home-search { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .smart-device-card { animation: none; }
+  .smart-device-card:hover, .smart-home-scene:hover { transform: none; }
+}
