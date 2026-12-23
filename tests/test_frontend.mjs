@@ -836,3 +836,16 @@ test("listening history has dedicated artist profiles and a branded sort picker"
   assert.doesNotMatch(html, /id="historySort"[^>]*<select/);
   assert.doesNotMatch(app, /el\("historyExport"\)/);
 });
+
+
+test("Smart Home is a single primary destination and uses consistent vector device icons", () => {
+  assert.equal([...html.matchAll(/data-page="smart-home"/g)].length, 1);
+  assert.match(html, /id="i-smart-home"/);
+  assert.match(html, /id="i-lamp"/);
+  assert.match(html, /id="i-plug"/);
+  assert.match(html, /id="i-thermometer"/);
+  assert.match(app, /smart-device-glyph"><svg aria-hidden="true"><use href="#\$\{glyph\}"/><\/svg>/);
+  assert.match(styles, /Alice Control 3\.0\.35/);
+  assert.match(styles, /\.nav-item\.active:before/);
+  assert.match(styles, /prefers-reduced-motion:\s*reduce/);
+});
