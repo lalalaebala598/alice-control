@@ -704,7 +704,7 @@ test("3.0.15 releases the idle WebGL render loop when motion is disabled", () =>
   assert.match(app, /refresh\(\); \}, 4000\)/);
   assert.ok(app.includes("else if (clockDisplay)"));
   assert.ok(app.includes("window.setTimeout(() => queueRenderFrame(), 1000)"));
-  assert.ok(html.includes("ALICE CONTROL 3.0.23"));
+  assert.ok(html.includes("ALICE CONTROL 3.0.26"));
   assert.ok(updater.includes('APP_VERSION = "3.0.26"'));
 });
 
@@ -732,7 +732,7 @@ test("3.0.15 uses the in-page artist detail view as the single profile implement
   assert.match(html, /id="likedArtistDetail"/);
   assert.match(html, /id="likedArtistAlbums"/);
   assert.match(html, /id="likedArtistTracks"/);
-  assert.ok(html.includes("ALICE CONTROL 3.0.23"));
+  assert.ok(html.includes("ALICE CONTROL 3.0.26"));
   assert.ok(updater.includes('APP_VERSION = "3.0.26"'));
 });
 
@@ -764,7 +764,7 @@ test("installer redirects drive-root installs and migrates Windows autostart", (
 });
 
 test("3.0.23 redesigns the liked library into searchable tabs with sorting", () => {
-  assert.ok(html.includes("ALICE CONTROL 3.0.23"));
+  assert.ok(html.includes("ALICE CONTROL 3.0.26"));
   assert.match(html, /data-liked-view="tracks"/);
   assert.match(html, /data-liked-view="artists"/);
   assert.match(html, /data-liked-view="disliked"/);
