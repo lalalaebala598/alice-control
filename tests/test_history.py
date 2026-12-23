@@ -50,11 +50,21 @@ class ListeningHistoryTests(unittest.TestCase):
 
     def test_caps_history_at_500_items(self):
         with tempfile.TemporaryDirectory() as directory:
-            store = ListeningHistoryStore(Path(directory) / "history.json")
-            for index in range(505):
-                store.record_station_state("device-1", "Station", {"title": f"Track {index}"})
+            path = Path(directory) / "history.json"
+            seed = [
+                {
+                    "title": f"Track {index}", "artist": "Artist", "album": "",
+                    "trackKey": f"track-{index}", "deviceKey": "device-1",
+                    "station": "Station", "playedAt": "2026-01-01T00:00:00+00:00",
+                    "duration": 0,
+                }
+                for index in range(500)
+            ]
+            path.write_text(json.dumps(seed), encoding="utf-8")
+            store = ListeningHistoryStore(path)
+            store.record_station_state("device-1", "Station", {"title": "Newest"})
             self.assertEqual(len(store.list()), 500)
-            self.assertEqual(store.list()[0]["title"], "Track 504")
+            self.assertEqual(store.list()[0]["title"], "Newest")
 
     def test_concurrent_writes_do_not_lose_records(self):
         with tempfile.TemporaryDirectory() as directory:
