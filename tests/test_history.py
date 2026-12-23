@@ -1,74 +1,101 @@
-"""Tests for local listening-history persistence, concurrency and deduplication."""
-
+"""Tests for the backend-owned listening history pipeline."""
 import json
 import tempfile
 import threading
 import unittest
 from pathlib import Path
 
-from alice_control.history import add_listening_history, clear_listening_history, get_listening_history
+from alice_control.listening_history import ListeningHistoryStore
 
 
 class ListeningHistoryTests(unittest.TestCase):
-    def test_records_track_and_reads_it_back(self):
+    def test_records_new_station_track_and_reads_it_back(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "nested" / "history.json"
-            record = add_listening_history({
+            store = ListeningHistoryStore(Path(directory) / "nested" / "history.json")
+            record = store.record_station_state("device-1", "Station", {
                 "title": "Track", "artist": "Artist", "album": "Album",
-                "trackKey": "track|artist|album", "station": "Station", "duration": 215,
-            }, path)
-            self.assertEqual(get_listening_history(path), [record])
-            self.assertEqual(record["title"], "Track")
+                "track_id": "track-1", "duration": 215,
+            })
+            self.assertIsNotNone(record)
+            self.assertEqual(store.list(), [record])
             self.assertTrue(record["playedAt"])
 
-    def test_missing_artist_and_station_are_kept_with_safe_labels(self):
+    def test_same_track_snapshots_are_deduplicated_per_station(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "history.json"
-            record = add_listening_history({"title": "Track"}, path)
-            self.assertEqual(record["artist"], "Неизвестный исполнитель")
-            self.assertEqual(record["station"], "Неизвестное устройство")
-            self.assertEqual(get_listening_history(path), [record])
+            store = ListeningHistoryStore(Path(directory) / "history.json")
+            state = {"title": "Track", "artist": "Artist", "track_id": "42"}
+            first = store.record_station_state("device-1", "Station", state)
+            second = store.record_station_state("device-1", "Station", state)
+            self.assertIsNotNone(first)
+            self.assertIsNone(second)
+            self.assertEqual(len(store.list()), 1)
+
+    def test_same_track_on_two_stations_is_recorded_twice(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = ListeningHistoryStore(Path(directory) / "history.json")
+            state = {"title": "Track", "artist": "Artist", "track_id": "42"}
+            store.record_station_state("device-1", "Station 1", state)
+            store.record_station_state("device-2", "Station 2", state)
+            self.assertEqual(len(store.list()), 2)
+
+    def test_track_transition_and_switching_back_are_recorded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = ListeningHistoryStore(Path(directory) / "history.json")
+            first = {"title": "First", "artist": "Artist"}
+            second = {"title": "Second", "artist": "Artist"}
+            store.record_station_state("device-1", "Station", first)
+            store.record_station_state("device-1", "Station", second)
+            store.record_station_state("device-1", "Station", first)
+            self.assertEqual([x["title"] for x in store.list()], ["First", "Second", "First"])
 
     def test_caps_history_at_500_items(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "history.json"
-            for index in range(505):
-                add_listening_history({
-                    "title": f"Track {index}", "artist": "Artist",
-                    "trackKey": f"track-{index}", "station": "Station",
-                }, path)
-            items = get_listening_history(path)
-            self.assertEqual(len(items), 500)
-            self.assertEqual(items[0]["title"], "Track 504")
+            seed = [
+                {
+                    "title": f"Track {index}", "artist": "Artist", "album": "",
+                    "trackKey": f"track-{index}", "deviceKey": "device-1",
+                    "station": "Station", "playedAt": "2026-01-01T00:00:00+00:00",
+                    "duration": 0,
+                }
+                for index in range(500)
+            ]
+            path.write_text(json.dumps(seed), encoding="utf-8")
+            store = ListeningHistoryStore(path)
+            store.record_station_state("device-1", "Station", {"title": "Newest"})
+            self.assertEqual(len(store.list()), 500)
+            self.assertEqual(store.list()[0]["title"], "Newest")
 
     def test_concurrent_writes_do_not_lose_records(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "history.json"
+            store = ListeningHistoryStore(Path(directory) / "history.json")
             threads = [
-                threading.Thread(target=add_listening_history, args=({
-                    "title": f"Track {index}", "artist": "Artist",
-                    "trackKey": f"track-{index}", "station": "Station",
-                }, path))
+                threading.Thread(target=store.record_station_state, args=(
+                    "device-1", "Station", {"title": f"Track {index}", "artist": "Artist"}
+                ))
                 for index in range(30)
             ]
-            for thread in threads: thread.start()
-            for thread in threads: thread.join()
-            self.assertEqual(len(get_listening_history(path)), 30)
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+            self.assertEqual(len(store.list()), 30)
 
-    def test_clear_history_writes_empty_list(self):
+    def test_clear_history_writes_empty_array(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "history.json"
-            add_listening_history({"title": "Track"}, path)
-            clear_listening_history(path)
-            self.assertEqual(get_listening_history(path), [])
+            store = ListeningHistoryStore(path)
+            store.record_station_state("device-1", "Station", {"title": "Track"})
+            store.clear()
+            self.assertEqual(store.list(), [])
             self.assertEqual(json.loads(path.read_text(encoding="utf-8")), [])
 
-    def test_invalid_records_are_rejected(self):
+    def test_empty_or_invalid_track_state_is_ignored(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "history.json"
-            with self.assertRaises(ValueError):
-                add_listening_history({"title": ""}, path)
-            self.assertFalse(path.exists())
+            store = ListeningHistoryStore(Path(directory) / "history.json")
+            self.assertIsNone(store.record_station_state("device-1", "Station", {}))
+            self.assertIsNone(store.record_station_state("device-1", "Station", {"title": "  "}))
+            self.assertFalse(store.path.exists())
 
 
 if __name__ == "__main__":

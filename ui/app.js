@@ -805,27 +805,6 @@ function renderState(raw) {
   } else if (performance.now() >= optimisticPlaybackUntil) {
     optimisticPlaybackValue = null;
   }
-  // Persist every concrete track observed from the station. Some firmware
-  // reports a stale/false playing flag during track transitions; the backend
-  // deduplicates consecutive track/station snapshots before writing history.
-  if (String(state.title || "").trim()) {
-    const device = selectedDevice();
-    const title = String(state.title || "").trim();
-    const artist = String(state.artist || "").trim() || "Неизвестный исполнитель";
-    const album = String(state.album || "").trim();
-    const historyTrackKey = [title, artist, album, state.version || "", state.duration || ""]
-      .map((part) => String(part).trim().toLocaleLowerCase())
-      .join("\u001f");
-    try {
-      backend?.recordListeningHistory(JSON.stringify({
-        title, artist, album, trackKey: historyTrackKey,
-        station: device?.model || device?.name || "Яндекс Станция",
-        duration: state.duration || 0
-      }));
-    } catch (error) {
-      console.warn("Не удалось передать трек в историю прослушиваний.", error);
-    }
-  }
   currentState = state;
   stateReceivedAt = performance.now();
   renderStateObject(state);
@@ -1150,9 +1129,31 @@ function renderListeningStats(items){
 }
 function updateAmbientVisualizer(playing){const node=el("overviewVisualizer");if(!node)return;node.dataset.state=playing===true?"playing":playing===false?"paused":"idle";const label=el("visualizerState");if(label)label.textContent=playing===true?"ВОСПРОИЗВЕДЕНИЕ":playing===false?"ПАУЗА":"ОЖИДАНИЕ";}
 
-function loadListeningHistory(){if(!backend)return;try{renderListeningHistory(backend.getListeningHistory());}catch{el("historyStatus").textContent="Не удалось загрузить историю прослушиваний.";}}
+function loadListeningHistory(){
+  if(!backend)return;
+  el("historyStatus").textContent="Загружаем историю…";
+  try{
+    backend.getListeningHistory((raw)=>renderListeningHistory(raw));
+  }catch(error){
+    console.warn("Не удалось запросить историю прослушиваний.",error);
+    el("historyStatus").textContent="Не удалось загрузить историю прослушиваний.";
+  }
+}
 el("historyRefresh")?.addEventListener("click",loadListeningHistory);
-el("historyClear")?.addEventListener("click",()=>{if(!backend||!window.confirm("Очистить всю историю прослушиваний? Это действие нельзя отменить."))return;let result;try{result=JSON.parse(backend.clearListeningHistory());}catch{result={ok:false};}if(result.ok){loadListeningHistory();toast("История прослушиваний очищена.");}else toast(result.error||"Не удалось очистить историю.");});
+el("historyClear")?.addEventListener("click",()=>{
+  if(!backend||!window.confirm("Очистить всю историю прослушиваний? Это действие нельзя отменить."))return;
+  try{
+    backend.clearListeningHistory((raw)=>{
+      let result;
+      try{result=typeof raw==="string"?JSON.parse(raw):raw;}catch{result={ok:false};}
+      if(result?.ok){loadListeningHistory();toast("История прослушиваний очищена.");}
+      else toast(result?.error||"Не удалось очистить историю.");
+    });
+  }catch(error){
+    console.warn("Не удалось очистить историю прослушиваний.",error);
+    toast("Не удалось очистить историю.");
+  }
+});
 function applyKaraokePreferences(){document.documentElement.style.setProperty("--karaoke-font-scale",String(lyricsFontScale));const button=el("lyricsAutoScrollToggle");if(button){button.setAttribute("aria-pressed",String(lyricsAutoScroll));button.classList.toggle("is-active",lyricsAutoScroll);button.title=lyricsAutoScroll?"Автопрокрутка включена":"Автопрокрутка выключена";}}
 el("lyricsFontDown")?.addEventListener("click",()=>{lyricsFontScale=Math.max(.75,Math.round((lyricsFontScale-.1)*100)/100);applyKaraokePreferences();});
 el("lyricsFontUp")?.addEventListener("click",()=>{lyricsFontScale=Math.min(1.5,Math.round((lyricsFontScale+.1)*100)/100);applyKaraokePreferences();});
@@ -2763,6 +2764,9 @@ function initializeBackend() {
     });
     backend.commandResult.connect(renderCommandResult);
     backend.stateUpdated.connect(renderState);
+    backend.historyUpdated.connect((raw)=>{
+      if(document.querySelector("#page-history.active"))renderListeningHistory(raw);
+    });
     backend.volumeResult.connect(renderVolumeResult);
     backend.transportFinished.connect(renderTransportFinished);
     backend.coverReady.connect(renderCoverReady);

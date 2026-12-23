@@ -38,7 +38,7 @@ from alice_control.music_library import MusicAuthError, MusicLibraryError, get_a
 from alice_control.lyrics import LyricsError, fetch_lyrics, fetch_yandex_lyrics
 from alice_control.desktop_audio import advance_playback_position, clamp_seek_position, resolve_track_stream
 from alice_control.storage import CACHE_DIR, COVER_DIR, app_data_dir, clear_cache, directory_size, load_preferences, load_profiles, save_preferences, save_profiles
-from alice_control.history import add_listening_history, clear_listening_history, get_listening_history
+from alice_control.listening_history import ListeningHistoryStore
 from alice_control.state import is_allowed_cover_host
 from alice_control.updater import APP_VERSION, UpdateError, check_for_update, download_verified_update
 
@@ -78,6 +78,7 @@ class Backend(QObject):
     controlError = Signal(str)
     deviceError = Signal(str, str)
     stateUpdated = Signal(str)
+    historyUpdated = Signal(str)
     volumeResult = Signal(str)
     transportFinished = Signal(str)
     coverReady = Signal(str)
@@ -119,7 +120,7 @@ class Backend(QObject):
         self._lyrics_lock = threading.Lock()
         self._command_locks: dict[str, threading.Lock] = {}
         self._state_busy: set[str] = set()
-        self._history_last_track_by_device: dict[str, str] = {}
+        self.listening_history = ListeningHistoryStore()
         self._volume_locks: dict[str, threading.Lock] = {}
         self._volume_pending: dict[str, int] = {}
         self.artwork = ArtworkEngine(COVER_DIR, self.glagol.resolve_track_cover)
@@ -651,56 +652,38 @@ class Backend(QObject):
             self.loadMusicLibrary(True)
 
     def _record_playing_state(self, device_key, device, state):
-        """Persist every newly observed track; tolerate firmware with unknown play state."""
+        """Record a track transition from the station state, independently of the UI."""
         if not isinstance(state, dict):
             return
-        # History tracks the station's concrete current selection. Firmware can
-        # briefly report a stale paused flag while the player advances, so do not
-        # discard a real track solely because the transport flag is false.
-        title = str(state.get("title") or "").strip()
-        if not title:
-            return
-        artist = str(state.get("artist") or "").strip() or "Неизвестный исполнитель"
-        album = str(state.get("album") or "").strip()
-        source_track_id = str(state.get("track_id") or state.get("trackId") or "").strip()
-        identity = source_track_id or "|".join(part.casefold() for part in (title, artist, album))
-        track_key = "|".join(part.casefold() for part in (identity, title, artist, album))
-        station = str(device.get("name") or device.get("model") or device.get("service_name") or "Яндекс Станция")
-        with self._lock:
-            if self._history_last_track_by_device.get(device_key) == track_key:
-                return
+        station = str(
+            device.get("name") or device.get("model") or device.get("service_name")
+            or "Яндекс Станция"
+        )
         try:
-            add_listening_history({
-                "title": title, "artist": artist, "album": album, "trackKey": track_key,
-                "station": station, "duration": state.get("duration") or 0,
-            })
+            record = self.listening_history.record_station_state(device_key, station, state)
+            if record is not None:
+                self.historyUpdated.emit(json.dumps({
+                    "ok": True, "items": self.listening_history.list()
+                }, ensure_ascii=False))
+                logger.info(
+                    "HISTORY_RECORDED station=%s title=%r artist=%r",
+                    station, record["title"], record["artist"],
+                )
         except Exception:
             logger.exception("Не удалось сохранить историю воспроизведения для станции %s", device_key)
-            return
-        with self._lock:
-            self._history_last_track_by_device[device_key] = track_key
-
-    @Slot(str, result=str)
-    def recordListeningHistory(self, raw):
-        try:
-            item = json.loads(raw)
-            result = add_listening_history(item)
-            return json.dumps({"ok": True, "item": result}, ensure_ascii=False)
-        except (ValueError, TypeError, OSError):
-            return json.dumps({"ok": False, "error": "Не удалось сохранить историю прослушиваний."}, ensure_ascii=False)
 
     @Slot(result=str)
     def getListeningHistory(self):
-        return json.dumps({"ok": True, "items": get_listening_history()}, ensure_ascii=False)
+        return json.dumps({"ok": True, "items": self.listening_history.list()}, ensure_ascii=False)
 
     @Slot(result=str)
     def clearListeningHistory(self):
         try:
-            clear_listening_history()
-            with self._lock:
-                self._history_last_track_by_device.clear()
+            self.listening_history.clear()
+            self.historyUpdated.emit(json.dumps({"ok": True, "items": []}, ensure_ascii=False))
             return json.dumps({"ok": True}, ensure_ascii=False)
         except OSError:
+            logger.exception("Не удалось очистить историю прослушиваний")
             return json.dumps({"ok": False, "error": "Не удалось очистить историю."}, ensure_ascii=False)
 
     @Slot(str, str, str, str, str, str)
@@ -1376,6 +1359,7 @@ class Backend(QObject):
         try:
             state = asyncio.run(self.glagol.control(device, action, position))
             if state:
+                self._record_playing_state(device_key, device, state)
                 self.stateUpdated.emit(json.dumps(state, ensure_ascii=False))
             self.transportFinished.emit(json.dumps({
                 "device_key": device_key, "action": action, "position": position,
