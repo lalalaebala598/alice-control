@@ -849,3 +849,9 @@ test("Smart Home is a single primary destination and uses consistent vector devi
   assert.match(styles, /\.nav-item\.active:before/);
   assert.match(styles, /prefers-reduced-motion:\s*reduce/);
 });
+
+
+test("Smart Home page stays hidden outside its own navigation destination", () => {
+  assert.match(styles, /\.page\.smart-home-page\s*\{\s*display:\s*none;\s*\}/);
+  assert.match(styles, /\.page\.smart-home-page\.active\s*\{\s*display:\s*grid;\s*\}/);
+});
