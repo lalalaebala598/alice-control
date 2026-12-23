@@ -16,7 +16,7 @@ _HISTORY_LOCK = threading.RLock()
 
 
 def _clean(value: Any, limit: int = 240) -> str:
-    return re.sub(r"\\s+", " ", str(value or "")).strip()[:limit]
+    return re.sub(r"\s+", " ", str(value or "")).strip()[:limit]
 
 
 def _safe_duration(value: Any) -> int:
