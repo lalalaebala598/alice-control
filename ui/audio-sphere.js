@@ -56,13 +56,16 @@
     state.alice=stage.classList.contains("is-listening") ? "listening" :
       stage.classList.contains("is-processing") ? "thinking" :
       stage.classList.contains("is-speaking") ? "speaking" : "idle";
-    state.visible=!stage.classList.contains("is-hidden") && !document.hidden;
+    state.visible=!document.querySelector("#page-overview .overview-grid")?.classList.contains("stage-hidden") && !document.hidden;
     state.targetEnergy=state.playing ? 1 : state.alice!=="idle" ? .48 : .12;
     if(modeLabel) modeLabel.textContent=state.alice==="listening" ? "АЛИСА СЛУШАЕТ" :
       state.alice==="thinking" ? "АЛИСА ДУМАЕТ" : state.alice==="speaking" ? "АЛИСА ОТВЕЧАЕТ" :
       state.playing ? "AUDIO SPHERE · LIVE" : "AUDIO SPHERE · IDLE";
     sampleCover();
+    requestAnimationFrame(draw);
   }
+  const visibilityButton=document.getElementById("stageVisibilityToggle");
+  if(visibilityButton)new MutationObserver(sync).observe(visibilityButton,{attributes:true,attributeFilter:["aria-pressed"]});
   new MutationObserver(sync).observe(stage,{attributes:true,attributeFilter:["class"]});
   if(cover){new MutationObserver(sampleCover).observe(cover,{attributes:true,attributeFilter:["src"]});cover.addEventListener("load",sampleCover);}
   if(title)new MutationObserver(sampleCover).observe(title,{childList:true,subtree:true,characterData:true});
