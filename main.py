@@ -1301,7 +1301,7 @@ class Backend(QObject):
             awaitable = self.glagol.control(device, "seek", position)
             asyncio.run(asyncio.wait_for(awaitable, timeout=5.0))
             if playing:
-                asyncio.run(asyncio.wait_for(self.glagol.control(device, "play"), timeout=5.0))
+                asyncio.run(asyncio.wait_for(self.glagol.control(device, "play"), timeout=8.0))
             self.pcReturnReady.emit(json.dumps({"ok": True, "device_key": device_key, "playing": bool(playing)}, ensure_ascii=False))
         except Exception as error:
             logger.info("Station return failed (%s)", type(error).__name__)
