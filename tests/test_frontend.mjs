@@ -173,9 +173,9 @@ test('cover artwork is marked visible only after the image loads and retries aft
   assert.doesNotMatch(ready, /displayedCoverTrackKey = requestTrackKey/);
 });
 
-test('active station snapshots are persisted to listening history from the visible player state', () => {
-  const capture = app.match(/if \(state.playing === true && String\(state.title \|\| ""\).trim\(\)\) \{[\s\S]*?backend\?\.recordListeningHistory\(JSON\.stringify\([\s\S]*?\}\)\);/)?.[0] || '';
-  assert.ok(capture, 'the UI must forward each every concrete track snapshot to the history store');
+test('concrete station track snapshots are persisted to listening history from the visible player state', () => {
+  const capture = app.match(/if \(String\(state.title \|\| ""\).trim\(\)\) \{[\s\S]*?backend\?\.recordListeningHistory\(JSON\.stringify\([\s\S]*?\}\)\);/)?.[0] || '';
+  assert.ok(capture, 'the UI must forward every concrete track snapshot to the history store');
   assert.match(capture, /title, artist, album, trackKey: historyTrackKey/);
   assert.match(capture, /station: device\?\.model/);
   const backend = fs.readFileSync(path.join(root, 'main.py'), 'utf8');
@@ -708,6 +708,16 @@ test("3.0.15 keeps all seven Music controls in one horizontal row", () => {
   assert.match(html, /id="trackLikeButton"/);
   assert.match(html, /id="musicLyricsButton"/);
 });
+test("3.0.28 keeps refresh controls visibly responsive and records concrete tracks despite stale pause flags", () => {
+  assert.match(app, /if \\(String\\(state\\.title \\|\\| ""\\)\\.trim\\(\\)\\)/);
+  assert.match(app, /animateRefresh\\(el\\("updateCheckButton"\\)\\)/);
+  assert.match(app, /Обновляем состояние станции…/);
+  assert.match(styles, /#updateCheckButton:active:not\\(:disabled\\)/);
+  assert.match(styles, /transform: scale\\(\\.91\\)/);
+  assert.match(html, /id="updateCheckButton"[^>]*class="button quiet refresh-animated"/);
+  assert.match(html, /id="refreshButton"[^>]*class="icon-button refresh-animated"/);
+});
+
 test("3.0.15 releases the idle WebGL render loop when motion is disabled", () => {
   assert.match(app, /const reducedMotion = appPreferences\.animations !== true/);
   assert.match(app, /Static preview: draw once and release the GPU/);
