@@ -1,7 +1,7 @@
 /* Audio Sphere: replaces the decorative 3D product render with a music-led visual. */
 #speakerStage{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(340px,42vw,520px);background:radial-gradient(ellipse at 50% 52%,rgba(108,76,151,.15),transparent 58%),linear-gradient(145deg,rgba(18,15,27,.96),rgba(9,9,15,.98))}
-#speakerStage #speakerCanvas{display:none!important}
-#speakerStage #audioSphereCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;touch-action:pan-y}
+#speakerStage #speakerCanvas,#speakerStage .stage-fx-canvas{display:none!important}
+#speakerStage #audioSphereCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2;touch-action:pan-y;opacity:1;transition:opacity .45s ease}
 #speakerStage .stage-orbit{opacity:.12;pointer-events:none}
 #speakerStage .stage-glow{opacity:.18;filter:blur(70px)}
 #speakerStage .model-loading,#speakerStage .drag-hint{display:none!important}
@@ -12,7 +12,7 @@
 #speakerStage .stage-lyrics-panel{z-index:5}
 #speakerStage.is-lyrics-open #audioSphereCanvas{opacity:.12;filter:blur(8px)}
 #speakerStage.is-hidden #audioSphereCanvas{opacity:0}
-.audio-sphere-appearance{display:none!important}
+.audio-sphere-appearance{display:none!important}\n#speakerStage .stage-glow{z-index:0}\n#speakerStage .stage-orbit{z-index:0}\n#speakerStage .stage-caption{z-index:4}
 @keyframes sphere-live{50%{opacity:.35;transform:scale(.72)}}
 @media(max-width:700px){#speakerStage{min-height:320px}#speakerStage .stage-caption{left:13px;bottom:14px}#speakerStage .audio-sphere-caption{right:13px;bottom:17px;font-size:8px}}
 @media(prefers-reduced-motion:reduce){#speakerStage.is-playing .audio-sphere-live-dot{animation:none}}
