@@ -147,6 +147,9 @@ class Backend(QObject):
         self._pc_pending_position_ms: int | None = None
         self._pc_pending_playing = True
         self._pc_start_generation = 0
+        self._pc_error_recovery_busy = False
+        self._pc_retry_track_id = ""
+        self._pc_retry_attempts = 0
         self._pc_replacing_stream = False
         self._pc_transport_busy = False
         self._pc_return_busy = False
@@ -1102,6 +1105,11 @@ class Backend(QObject):
             return
         self._pc_start_generation += 1
         self._pc_replacing_stream = bool(result.get("preserve_mode") or self._pc_mode)
+        next_track_id = str(result.get("trackId") or "")
+        if next_track_id != self._pc_retry_track_id:
+            self._pc_retry_track_id = next_track_id
+            self._pc_retry_attempts = 0
+        self._pc_error_recovery_busy = False
         self._pc_station_key = str(result.get("device_key") or self._pc_station_key or "")
         self._pc_track = {key: result.get(key, "") for key in ("title", "artist", "album", "trackId")}
         self._pc_duration_ms = 0
@@ -1114,7 +1122,48 @@ class Backend(QObject):
 
     def _on_pc_error(self, error, error_string):
         logger.info("Desktop audio playback error (%s): %s", error, str(error_string)[:240])
-        self.pcPlaybackChanged.emit(json.dumps({"error": "Не удалось воспроизвести аудио на выбранном устройстве. Проверь устройство вывода и попробуй ещё раз."}, ensure_ascii=False))
+        if self._pc_mode and not self._pc_error_recovery_busy:
+            track_id = str(getattr(self, "_pc_track", {}).get("trackId") or "")
+            position = max(0, self._pc_player.position()) // 1000
+            playing = self._pc_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState
+            self._pc_error_recovery_busy = True
+            if track_id and self._pc_retry_attempts < 1:
+                self._pc_retry_attempts += 1
+                track = dict(getattr(self, "_pc_track", {}))
+                threading.Thread(
+                    target=self._pc_retry_stream_worker,
+                    args=(self._pc_station_key, track, position, playing),
+                    daemon=True,
+                ).start()
+                return
+            threading.Thread(
+                target=self._pc_return_worker,
+                args=(self._pc_station_key, position, True),
+                daemon=True,
+            ).start()
+            return
+        self.pcPlaybackChanged.emit(json.dumps({"error": "Не удалось восстановить аудиопоток. Возвращаем воспроизведение на станцию."}, ensure_ascii=False))
+
+    def _pc_retry_stream_worker(self, device_key, track, position, playing):
+        try:
+            result = resolve_track_stream(
+                self.x_token,
+                str(track.get("trackId") or ""),
+                str(track.get("title") or ""),
+                str(track.get("artist") or ""),
+            )
+            result.update({
+                "ok": True,
+                "device_key": device_key,
+                "preserve_mode": True,
+                "start_position": position,
+                "resume_playing": bool(playing),
+            })
+            self.pcStreamReady.emit(json.dumps(result, ensure_ascii=False))
+        except Exception as error:
+            logger.warning("Desktop audio retry failed (%s): %s", type(error).__name__, str(error)[:200])
+            self._pc_error_recovery_busy = False
+            self._pc_return_worker(device_key, position, True)
 
     def _on_pc_position(self, position):
         if self._pc_mode: self._emit_pc_state()
