@@ -382,8 +382,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.12"'));
-  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.12"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.13"'));
+  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.13"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -469,7 +469,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(app.includes("appPreferences.theme = button.dataset.themeChoice"));
   assert.ok(app.includes("applyTheme();"));
   assert.ok(html.includes("Тема оформления"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.12"'));
+  assert.ok(updater.includes('APP_VERSION = "3.0.13"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -658,7 +658,7 @@ test('desktop layout adapts to viewport width and height without forcing a horiz
 });
 
 
-test("3.0.12 keeps all seven Music controls in one horizontal row", () => {
+test("3.0.13 keeps all seven Music controls in one horizontal row", () => {
   const styles = fs.readFileSync(path.join(root, "ui", "styles.css"), "utf8");
   assert.match(styles, /grid-template-columns:minmax\(0,1\.35fr\) 40px 44px 54px 44px 40px minmax\(0,1\.35fr\)/);
   assert.ok(styles.includes("#page-music .player-transport-unified>#trackDislikeButton{grid-area:auto;grid-column:2"));
@@ -671,15 +671,15 @@ test("3.0.12 keeps all seven Music controls in one horizontal row", () => {
   assert.match(html, /id="trackLikeButton"/);
   assert.match(html, /id="musicLyricsButton"/);
 });
-test("3.0.12 releases the idle WebGL render loop when motion is disabled", () => {
+test("3.0.13 releases the idle WebGL render loop when motion is disabled", () => {
   assert.match(app, /const reducedMotion = appPreferences\.animations !== true/);
   assert.match(app, /Static preview: draw once and release the GPU/);
   assert.match(app, /appPreferences\.graphics === "economy" \? 1000 \/ 12 : appPreferences\.graphics === "high" \? 1000 \/ 24 : 1000 \/ 18/);
   assert.match(app, /refresh\(\); \}, 4000\)/);
   assert.ok(app.includes("else if (clockDisplay)"));
   assert.ok(app.includes("window.setTimeout(() => queueRenderFrame(), 1000)"));
-  assert.ok(html.includes("ALICE CONTROL 3.0.12"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.12"'));
+  assert.ok(html.includes("ALICE CONTROL 3.0.13"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.13"'));
 });
 
 
@@ -693,7 +693,7 @@ test("artist profile renders saved discography and filters tracks by release", (
 });
 
 
-test("3.0.12 uses one delegated click path and a standalone artist profile dialog", () => {
+test("3.0.13 uses one delegated click path and a standalone artist profile dialog", () => {
   assert.ok(app.includes('document.addEventListener("click", event =>'));
   assert.ok(app.includes('target.closest(".artist-card")'));
   assert.ok(app.includes('target.closest(".artist-name-link,.artist-picker-choice")'));
@@ -713,4 +713,15 @@ test("3.0.12 uses one delegated click path and a standalone artist profile dialo
   assert.ok(html.includes('id="artistProfilePhoto"'));
   assert.ok(html.includes('id="artistProfileTracks"'));
   assert.ok(html.includes('id="artistProfileAlbums"'));
+});
+
+
+test("3.0.13 artist cards are not swallowed by the delegated click handler", () => {
+  const listenerStart = app.indexOf('document.addEventListener("click", event =>');
+  const listenerEnd = app.indexOf('document.addEventListener("keydown"', listenerStart);
+  const delegated = app.slice(listenerStart, listenerEnd);
+  assert.doesNotMatch(delegated, /target\.closest\("\.artist-card"\)/);
+  assert.match(app, /card\.addEventListener\("click",event=>\{event\.preventDefault\(\);event\.stopPropagation\(\);openArtistProfile\(artist\);\}\)/);
+  assert.match(app, /card\.disabled=false/);
+  assert.match(app, /function openArtistProfile\(name, track = null\)/);
 });
