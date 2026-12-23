@@ -693,31 +693,6 @@ test("artist profile renders saved discography and filters tracks by release", (
 });
 
 
-test("3.0.15 routes artist card clicks at document capture with exact artist object", () => {
-  assert.ok(app.includes("const artistCardProfiles = new WeakMap()"));
-  assert.ok(app.includes('card.setAttribute("data-artist-profile-trigger","")'));
-  assert.ok(app.includes("artistCardProfiles.set(card,artist)"));
-  const listenerStart = app.indexOf('document.addEventListener("click", event =>');
-  const listenerEnd = app.indexOf('document.addEventListener("keydown"', listenerStart);
-  const delegated = app.slice(listenerStart, listenerEnd);
-  assert.match(delegated, /target\.closest\("\[data-artist-profile-trigger\]"\)/);
-  assert.match(delegated, /artistCardProfiles\.get\(card\)/);
-  assert.match(delegated, /if \(artist\) openArtistProfile\(artist\)/);
-  assert.match(delegated, /event\.stopImmediatePropagation\(\)/);
-  assert.doesNotMatch(delegated, /target\.closest\("\.artist-card"\)/);
-  assert.ok(app.includes("function openArtistProfile(name, track = null)"));
-  assert.ok(app.includes("window.openArtistProfile = openArtistProfile"));
-  assert.ok(app.includes("document.body.appendChild(modal)"));
-  assert.ok(app.includes('modal.style.zIndex = "99999"'));
-  assert.ok(app.includes('modal.style.display = "none"'));
-  assert.ok(html.includes('id="artistProfileModal"'));
-  assert.ok(html.includes('id="artistProfilePhoto"'));
-  assert.ok(html.includes('id="artistProfileTracks"'));
-  assert.ok(html.includes('id="artistProfileAlbums"'));
-  assert.ok(html.includes("ALICE CONTROL 3.0.15"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.15"'));
-});
-
 test("3.0.15 uses the in-page artist detail view as the single profile implementation", () => {
   assert.match(app, /function openLikedArtist\(artist\)/);
   assert.match(app, /go\("liked"\);selectedLikedArtist=artist/);
