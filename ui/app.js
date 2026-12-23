@@ -1545,7 +1545,22 @@ function renderTrackFeedbackResult(raw) {
 }
 el("likedLibraryRefresh")?.addEventListener("click",()=>{if(!backend||!authConnected){toast("Сначала подключи аккаунт Яндекса.");return;}el("likedSyncStatus").textContent="Синхронизируем любимые треки…";el("likedLibraryRefresh").classList.add("is-loading");backend.loadMusicLibrary(true);});
 el("likedSearch")?.addEventListener("input",renderLikedPage);
-el("likedSort")?.addEventListener("change",event=>{likedSortMode=event.currentTarget.value;renderLikedPage();});
+const likedSortTrigger=el("likedSortTrigger"),likedSortMenu=el("likedSortMenu");
+function closeLikedSortMenu(){if(!likedSortMenu||!likedSortTrigger)return;likedSortMenu.hidden=true;likedSortTrigger.setAttribute("aria-expanded","false");}
+function setLikedSort(value){
+  if(!["recent","title","artist"].includes(value))return;
+  likedSortMode=value;
+  const labels={recent:"Недавно добавленные",title:"По названию",artist:"По исполнителю"};
+  if(el("likedSort"))el("likedSort").value=value;
+  if(el("likedSortValue"))el("likedSortValue").textContent=labels[value];
+  document.querySelectorAll("[data-sort-value]").forEach(option=>{const active=option.dataset.sortValue===value;option.classList.toggle("is-selected",active);option.setAttribute("aria-selected",String(active));});
+  closeLikedSortMenu();
+  renderLikedPage();
+}
+likedSortTrigger?.addEventListener("click",()=>{const open=likedSortMenu.hidden;likedSortMenu.hidden=!open;likedSortTrigger.setAttribute("aria-expanded",String(open));});
+document.querySelectorAll("[data-sort-value]").forEach(option=>option.addEventListener("click",()=>setLikedSort(option.dataset.sortValue)));
+document.addEventListener("pointerdown",event=>{if(!event.target.closest("#likedSortControl"))closeLikedSortMenu();});
+document.addEventListener("keydown",event=>{if(event.key==="Escape")closeLikedSortMenu();});
 document.querySelectorAll("[data-liked-view]").forEach(button=>button.addEventListener("click",()=>{setLikedView(button.dataset.likedView);renderLikedPage();}));
 el("likedPlayAll")?.addEventListener("click",()=>sendStationMusicCommand("Включи мою музыку"));
 el("likedArtistPlay")?.addEventListener("click",()=>{if(selectedLikedArtist)sendStationMusicCommand("Включи исполнителя "+selectedLikedArtist.name);});

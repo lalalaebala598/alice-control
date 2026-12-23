@@ -19,6 +19,8 @@
     <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></symbol>
     <symbol id="i-alice" viewBox="0 0 24 24"><path d="M12 3.8 20 17.9a1.45 1.45 0 0 1-1.36 2.17H5.26A1.45 1.45 0 0 1 4 17.9L12 3.8Z"/><path d="m12 9.3-4.1 7.3h8.2L12 9.3Z"/></symbol>
+    <symbol id="i-artist" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c.5-3.7 3.2-5.8 7-5.8s6.5 2.1 7 5.8"/></symbol>
+    <symbol id="i-thumb-down" viewBox="0 0 24 24"><path d="M7 10V3H4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h3Zm0 0 4 0 1.4-5.2A2.2 2.2 0 0 1 14.5 3H19a2 2 0 0 1 2 2v5l-3.5 5.2a2 2 0 0 1-1.7.9H12l.8 3.1a2.1 2.1 0 0 1-3.6 1.9L7 18v-8Z"/></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="M19.4 13.6a7.7 7.7 0 0 0 0-3.2l1.45-1.13-1.45-2.52-1.76.53a7.9 7.9 0 0 0-2.77-1.6L14.5 3.9h-5l-.37 1.78a7.9 7.9 0 0 0-2.77 1.6l-1.76-.53-1.45 2.52L4.6 10.4a7.7 7.7 0 0 0 0 3.2l-1.45 1.13 1.45 2.52 1.76-.53a7.9 7.9 0 0 0 2.77 1.6l.37 1.78h5l.37-1.78a7.9 7.9 0 0 0 2.77-1.6l1.76.53 1.45-2.52L19.4 13.6Z"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.7" cy="10.7" r="6.1"/><path d="m15.2 15.2 4.1 4.1"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3L3.5 10"/><path d="M3.5 5.8V10h4.2"/><path d="M4 13a8 8 0 0 0 14.9 3l1.6-2"/><path d="M20.5 18.2V14h-4.2"/></symbol>
@@ -192,7 +194,7 @@
 
       <section class="page" id="page-music" data-title="Музыка" data-crumb="ПЛЕЕР">
         <section class="surface music-page-surface">
-          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 3.0.22</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
+          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 3.0.23</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
           <div class="music-karaoke-layout" id="musicKaraokeLayout">
           <div class="music-hero">
             <div class="music-cover cover-art"><img id="musicCover" alt="Обложка текущего трека"><div class="cover-placeholder"><span class="cover-wave"><i></i><i></i><i></i><i></i><i></i></span><strong class="cover-fallback-title"></strong><small class="cover-fallback-artist">ALICE CONTROL</small></div></div>
@@ -227,12 +229,23 @@
           <div class="liked-library-toolbar" id="likedLibraryHome">
             <div class="liked-library-tabs" role="tablist" aria-label="Разделы коллекции">
               <button class="liked-library-tab is-active" type="button" data-liked-view="tracks" role="tab" aria-selected="true"><svg><use href="#i-music"/></svg><span>Треки</span><b id="likedTabTrackCount">0</b></button>
-              <button class="liked-library-tab" type="button" data-liked-view="artists" role="tab" aria-selected="false"><svg><use href="#i-alice"/></svg><span>Исполнители</span><b id="likedTabArtistCount">0</b></button>
-              <button class="liked-library-tab" type="button" data-liked-view="disliked" role="tab" aria-selected="false"><svg><use href="#i-close"/></svg><span>Не рекомендовать</span><b id="likedTabDislikedCount">0</b></button>
+              <button class="liked-library-tab" type="button" data-liked-view="artists" role="tab" aria-selected="false"><svg><use href="#i-artist"/></svg><span>Исполнители</span><b id="likedTabArtistCount">0</b></button>
+              <button class="liked-library-tab" type="button" data-liked-view="disliked" role="tab" aria-selected="false"><svg><use href="#i-thumb-down"/></svg><span>Не рекомендовать</span><b id="likedTabDislikedCount">0</b></button>
             </div>
             <div class="liked-library-controls">
               <label class="library-search liked-search"><svg><use href="#i-search"/></svg><input id="likedSearch" type="search" placeholder="Найти трек или исполнителя…" autocomplete="off"></label>
-              <label class="liked-sort-label"><span>Сортировка</span><select id="likedSort"><option value="recent">Недавно добавленные</option><option value="title">По названию</option><option value="artist">По исполнителю</option></select></label>
+              <div class="liked-sort-label" id="likedSortControl">
+                <span>Сортировка</span>
+                <div class="liked-sort-picker">
+                  <input id="likedSort" type="hidden" value="recent">
+                  <button class="liked-sort-trigger" id="likedSortTrigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="likedSortMenu"><span id="likedSortValue">Недавно добавленные</span><svg aria-hidden="true"><use href="#i-chevron"/></svg></button>
+                  <div class="liked-sort-menu" id="likedSortMenu" role="listbox" aria-label="Сортировка" hidden>
+                    <button class="liked-sort-option is-selected" type="button" role="option" aria-selected="true" data-sort-value="recent">Недавно добавленные</button>
+                    <button class="liked-sort-option" type="button" role="option" aria-selected="false" data-sort-value="title">По названию</button>
+                    <button class="liked-sort-option" type="button" role="option" aria-selected="false" data-sort-value="artist">По исполнителю</button>
+                  </div>
+                </div>
+              </div>
             </div>
             <section class="liked-section liked-view-panel" data-liked-panel="tracks" role="tabpanel">
               <div class="liked-section-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА</div><h3>Любимые треки</h3></div><small id="likedTrackSummary">Все сохранённые треки</small></div>
@@ -320,7 +333,7 @@
           <div class="settings-row"><div><strong>Анимации</strong><p>Можно отключить движение и свечение для спокойного режима.</p></div><button class="switch-button" id="animationsToggle" type="button" role="switch" aria-checked="true" aria-label="Анимации интерфейса и станции"><span></span></button></div>
           <div class="settings-row"><div><strong>Качество визуализации</strong><p>Более высокое качество делает сферу детальнее, но использует больше ресурсов видеокарты.</p></div><div class="quality-options" role="group" aria-label="Качество визуализации"><button class="quality-option" type="button" data-graphics-quality="economy">Эконом</button><button class="quality-option" type="button" data-graphics-quality="balanced">Баланс</button><button class="quality-option" type="button" data-graphics-quality="high">Высокое</button></div></div>
           <p class="settings-feedback" id="preferencesStatus" role="status" aria-live="polite"></p>
-          <div class="settings-row update-settings-row"><div><strong>Обновления <span class="version-tag">3.0.22</span></strong><p id="updateStatus">Версия приложения: проверяем…</p></div><div class="update-settings-actions"><small id="updateCheckStatus">Проверка при запуске включена</small><button class="button quiet" id="updateCheckButton" class="refresh-animated"><svg><use href="#i-refresh"/></svg><span>Проверить обновления</span></button></div></div>
+          <div class="settings-row update-settings-row"><div><strong>Обновления <span class="version-tag">3.0.23</span></strong><p id="updateStatus">Версия приложения: проверяем…</p></div><div class="update-settings-actions"><small id="updateCheckStatus">Проверка при запуске включена</small><button class="button quiet" id="updateCheckButton" class="refresh-animated"><svg><use href="#i-refresh"/></svg><span>Проверить обновления</span></button></div></div>
           <div class="settings-row qr-row" id="qrRow" hidden><div><strong>QR-код авторизации</strong><p>Отсканируй код приложением Яндекса и подтверди вход.</p></div><img id="qr" alt="QR-код авторизации Яндекса"></div>
           
           <div class="settings-row app-storage-row"><div><strong>Данные приложения</strong><p>Установленные файлы, пользовательские данные и временный кэш. Размеры считаются отдельно.</p><div class="storage-metrics"><span>Файлы программы <b id="appSizeValue">Считаем…</b></span><span>Настройки и данные <b id="dataSizeValue">Считаем…</b></span><span>Кэш <b id="cacheSizeValue">Считаем…</b></span><span>Всего <b id="totalSizeValue">Считаем…</b></span></div></div><button class="button quiet" id="clearCacheButton" type="button">Очистить кэш</button></div>
