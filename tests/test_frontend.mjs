@@ -741,3 +741,14 @@ test("3.0.19 performs a one-click verified update and automatically restarts", (
   assert.match(installer, /update-backup-/);
   assert.match(installer, /Directory\.Move\(backupDirectory, installDirectory\)/);
 });
+
+
+test("installer redirects drive-root installs and migrates Windows autostart", () => {
+  const setup = fs.readFileSync(path.join(root, "installer", "Setup.cs"), "utf8");
+  assert.match(setup, /bool redirectedFromDriveRoot = IsDriveRoot\(installDirectory\)/);
+  assert.match(setup, /SpecialFolder\.LocalApplicationData\), "Programs", "Alice Control"/);
+  assert.match(setup, /private static bool IsDriveRoot\(string path\)/);
+  assert.match(setup, /OpenSubKey\([\s\S]*?CurrentVersion\\\\Run", true\)/);
+  assert.match(setup, /runKey\.SetValue\("AliceControl"/);
+  assert.match(setup, /Для безопасности выбрана папка пользователя/);
+});
