@@ -118,16 +118,15 @@
               </section>
             </div>
 
-            <div class="appearance-row audio-sphere-appearance" hidden>
-              <div class="appearance-label"><span class="eyebrow">ВИЗУАЛИЗАЦИЯ</span><strong>Визуализация</strong><small>Сфера автоматически подстраивается под обложку трека.</small></div>
+            <div class="legacy-appearance-controls" id="legacyAppearanceControls" hidden aria-hidden="true">
               <div class="model-picker" id="modelPicker">
-                <button class="model-picker-trigger" id="modelPickerButton" type="button" aria-haspopup="listbox" aria-expanded="false"><svg><use href="#i-speaker"/></svg><span id="modelPickerLabel">Выбрать модель</span><svg class="picker-chevron"><use href="#i-chevron"/></svg></button>
-                <div class="model-picker-menu" id="modelPickerMenu" role="listbox" aria-label="Модель станции" hidden></div>
+                <button id="modelPickerButton" type="button" aria-expanded="false"><span id="modelPickerLabel">Автоматически</span></button>
+                <div id="modelPickerMenu" hidden></div>
               </div>
+              <div id="colorSwatches"></div><span id="colorName">Автоматический цвет</span>
+              <button id="saveAppearance" type="button">Сохранить</button>
+              <div id="modelNote">Цветовая палитра определяется обложкой текущего трека.</div>
             </div>
-            <div class="swatches" id="colorSwatches" aria-label="Цвет визуализации"></div>
-            <div class="appearance-save-row"><span class="inline-note" id="colorName">Визуальный цвет</span><button class="button quiet" id="saveAppearance">Сохранить оформление</button></div>
-            <div class="model-note" id="modelNote">Световая сфера реагирует на воспроизведение и состояние Алисы.</div>
           </section>
 
           <section class="surface player-surface">
