@@ -14,6 +14,28 @@ import aiohttp
 
 logger = logging.getLogger(__name__)
 
+def _response_text_field_paths(value: Any, *, _path: str = "", _depth: int = 0) -> list[str]:
+    """Return names/paths of possible text fields without exposing their contents."""
+    if _depth > 8:
+        return []
+    found: list[str] = []
+    text_keys = {
+        "text", "tts", "tts_text", "ttstext", "output_speech", "outputspeech",
+        "speech", "voice_response", "voiceresponse", "response_text", "responsetext",
+        "transcript", "recognized_text", "recognizedtext",
+    }
+    if isinstance(value, dict):
+        for key, child in value.items():
+            path = f"{_path}.{key}" if _path else str(key)
+            if str(key).replace("-", "_").casefold() in text_keys and isinstance(child, (str, list, dict)):
+                found.append(path)
+            found.extend(_response_text_field_paths(child, _path=path, _depth=_depth + 1))
+    elif isinstance(value, list):
+        for index, child in enumerate(value[:30]):
+            found.extend(_response_text_field_paths(child, _path=f"{_path}[{index}]", _depth=_depth + 1))
+    return list(dict.fromkeys(found))
+
+
 def _extract_response_text(value: Any, *, _depth: int = 0) -> str | None:
     """Extract spoken text from Glagol envelopes used by different station firmware.
 
@@ -153,6 +175,8 @@ class GlagolClient:
                     return "Команда отправлена Алисе."
                 deadline = time.monotonic() + 12
                 received_success = False
+                received_events = 0
+                received_frames = 0
                 while time.monotonic() < deadline:
                     try:
                         message = await asyncio.wait_for(
@@ -160,31 +184,72 @@ class GlagolClient:
                         )
                     except asyncio.TimeoutError:
                         break
-                    if message.type == aiohttp.WSMsgType.TEXT:
-                        try:
-                            payload = json.loads(message.data)
-                        except (TypeError, ValueError):
-                            continue
-                        if not isinstance(payload, dict):
-                            continue
-                        response_id = payload.get("requestId")
-                        if response_id and response_id != request_id:
-                            continue
-                        status = str(payload.get("status") or "").upper()
-                        received_success = received_success or status in {"SUCCESS", "OK"}
-                        # Depending on station firmware, speech can arrive in
-                        # vinsResponse, response, payload, result or nested speech
-                        # envelopes. Inspect the complete event after correlation.
-                        response_text = None
-                        for key in ("vinsResponse", "vins_response", "response", "result", "payload"):
-                            if key in payload:
-                                response_text = _extract_response_text(payload[key])
-                                if response_text:
-                                    break
-                        if response_text:
-                            return response_text
-                    elif message.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR):
+
+                    if message.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR):
+                        logger.info(
+                            "GLAGOL_CHAT_DIAG websocket_end type=%s received_frames=%d received_events=%d",
+                            message.type.name, received_frames, received_events,
+                        )
                         break
+
+                    if message.type not in (aiohttp.WSMsgType.TEXT, aiohttp.WSMsgType.BINARY):
+                        continue
+
+                    received_frames += 1
+                    raw = message.data
+                    if isinstance(raw, bytes):
+                        try:
+                            raw = raw.decode("utf-8")
+                        except UnicodeDecodeError:
+                            logger.info(
+                                "GLAGOL_CHAT_DIAG frame type=binary bytes=%d decode=utf8_failed",
+                                len(message.data),
+                            )
+                            continue
+                    try:
+                        payload = json.loads(raw)
+                    except (TypeError, ValueError):
+                        logger.info(
+                            "GLAGOL_CHAT_DIAG frame type=%s bytes=%d format=non_json",
+                            message.type.name.lower(), len(raw) if isinstance(raw, (str, bytes)) else 0,
+                        )
+                        continue
+                    if not isinstance(payload, dict):
+                        logger.info(
+                            "GLAGOL_CHAT_DIAG event type=%s json_root=%s",
+                            message.type.name.lower(), type(payload).__name__,
+                        )
+                        continue
+
+                    received_events += 1
+                    status = str(payload.get("status") or "").upper()
+                    received_success = received_success or status in {"SUCCESS", "OK"}
+                    correlation = next(
+                        (payload.get(key) for key in ("requestId", "request_id", "requestID") if payload.get(key)),
+                        None,
+                    )
+                    if correlation and str(correlation) != request_id:
+                        logger.info(
+                            "GLAGOL_CHAT_DIAG event=uncorrelated status=%s keys=%s",
+                            status or "none", ",".join(sorted(map(str, payload.keys())))[:400],
+                        )
+                        continue
+
+                    response_text = _extract_response_text(payload)
+                    logger.info(
+                        "GLAGOL_CHAT_DIAG event status=%s keys=%s text_found=%s text_fields=%s",
+                        status or "none",
+                        ",".join(sorted(map(str, payload.keys())))[:400],
+                        bool(response_text),
+                        ",".join(_response_text_field_paths(payload)) or "none",
+                    )
+                    if response_text:
+                        return response_text
+
+                logger.info(
+                    "GLAGOL_CHAT_DIAG finished received_frames=%d received_events=%d success=%s",
+                    received_frames, received_events, received_success,
+                )
                 if received_success:
                     return (
                         "Алиса ответила голосом, но станция не передала текст ответа. "
