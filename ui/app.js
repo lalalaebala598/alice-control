@@ -1148,6 +1148,7 @@ function renderMusicLibrary(raw) {
   musicLibrary=result; feedbackQueue.forEach(operation => applyFeedbackToLibrary(musicLibrary, operation)); renderLikedPage(); renderTrackFeedback();
 }
 const artistProfilePending = new Map();
+const artistCardProfiles = new WeakMap();
 function artistByName(name, track = null) {
   const clean = String(name || "").trim();
   if (!clean) return null;
@@ -1314,9 +1315,19 @@ document.addEventListener("click", event => {
   if (!target) return;
   const close = target.closest("[data-close-artist-profile]");
   if (close) { event.preventDefault(); event.stopImmediatePropagation(); closeArtistProfile(); return; }
-  // Artist cards own their click handler and pass the exact artist object.
-  // Do not intercept them here: a name-only lookup can fail for duplicate/normalized
-  // artist names and stopImmediatePropagation would then swallow the real card click.
+
+  // Route artist-card activation at document capture phase. The WeakMap preserves
+  // the exact artist object and does not depend on bubbling or name re-resolution.
+  const card = target.closest("[data-artist-profile-trigger]");
+  if (card) {
+    const artist = artistCardProfiles.get(card);
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (artist) openArtistProfile(artist);
+    else toast("Не удалось определить исполнителя для этой карточки.");
+    return;
+  }
+
   const link = target.closest(".artist-name-link,.artist-picker-choice");
   if (link) {
     event.preventDefault(); event.stopImmediatePropagation();
@@ -1407,7 +1418,7 @@ function renderLikedPage(){
   if(!artists.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="Исполнители появятся здесь, когда в любимых треках будет доступна информация об артистах.";grid.append(empty);}
   else for(const artist of artists){const card=document.createElement("button");card.type="button";card.className="artist-card";card.dataset.artistName=artist.name;card.dataset.artistId=String(artist.id||"");const cover=createLibraryCover({...artist,kind:"artist"},"artist-card-cover");
     const copy=document.createElement("span");copy.className="artist-card-copy";const name=document.createElement("strong");name.textContent=artist.name;const count=document.createElement("small");count.textContent=`${artist.trackCount||0} треков`;
-    copy.append(name,count);card.append(cover,copy);card.setAttribute("aria-label",`Открыть профиль исполнителя ${artist.name}`);card.style.pointerEvents="auto";card.disabled=false;card.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();openArtistProfile(artist);});grid.append(card);}
+    copy.append(name,count);card.append(cover,copy);card.setAttribute("aria-label",`Открыть профиль исполнителя ${artist.name}`);card.style.pointerEvents="auto";card.disabled=false;card.setAttribute("data-artist-profile-trigger","");artistCardProfiles.set(card,artist);grid.append(card);}
   const query=String(el("likedSearch")?.value||"").trim().toLocaleLowerCase();renderLikedTrackList(el("likedTracksGrid"),query?tracks.filter(item=>`${item.title||""} ${item.artist||""}`.toLocaleLowerCase().includes(query)):tracks);renderLikedTrackList(el("likedDislikedTracksGrid"),disliked,"Пока нет треков с дизлайком.");
   if(selectedLikedArtist){const updated=artists.find(a=>a.id===selectedLikedArtist.id||a.name===selectedLikedArtist.name);if(updated)renderLikedArtistDetail(updated);}
 }
