@@ -14,31 +14,50 @@ import aiohttp
 
 logger = logging.getLogger(__name__)
 
-def _extract_response_text(value: Any) -> str | None:
-    """Extract readable speech text from Glagol's different response envelopes."""
+def _extract_response_text(value: Any, *, _depth: int = 0) -> str | None:
+    """Extract spoken text from Glagol envelopes used by different station firmware.
+
+    The response shape is undocumented and differs between firmware versions.
+    Traverse known speech containers recursively instead of assuming one envelope.
+    """
+    if _depth > 12:
+        return None
     if isinstance(value, str):
         clean = value.strip()
         return clean or None
     if isinstance(value, list):
-        for item in value:
-            found = _extract_response_text(item)
-            if found:
-                return found
-        return None
+        parts = [
+            text for item in value
+            if (text := _extract_response_text(item, _depth=_depth + 1))
+        ]
+        return " ".join(dict.fromkeys(parts)) or None
     if not isinstance(value, dict):
         return None
-    for key in ("text", "output_speech", "tts", "transcript", "recognized_text"):
+
+    # Prefer fields that explicitly represent generated speech over generic content.
+    preferred = (
+        "output_speech", "outputSpeech", "tts", "tts_text", "ttsText",
+        "speech", "voice_response", "voiceResponse", "response_text",
+        "responseText", "transcript", "recognized_text", "recognizedText",
+        "text",
+    )
+    for key in preferred:
         if key in value:
-            found = _extract_response_text(value[key])
+            found = _extract_response_text(value[key], _depth=_depth + 1)
             if found:
                 return found
-    for key in ("response", "payload", "vinsResponse", "voice_response"):
+
+    # Firmware wraps the speech payload under different envelope names.
+    containers = (
+        "vinsResponse", "vins_response", "response", "payload",
+        "result", "speechResponse", "speech_response", "message", "content",
+    )
+    for key in containers:
         if key in value:
-            found = _extract_response_text(value[key])
+            found = _extract_response_text(value[key], _depth=_depth + 1)
             if found:
                 return found
     return None
-
 
 # Keep the station token warm between playback clicks to avoid two remote HTTPS requests.
 _GLAGOL_TOKEN_CACHE_TTL = 300.0
@@ -153,12 +172,15 @@ class GlagolClient:
                             continue
                         status = str(payload.get("status") or "").upper()
                         received_success = received_success or status in {"SUCCESS", "OK"}
-                        vins = payload.get("vinsResponse")
-                        if isinstance(vins, dict):
-                            response_text = _extract_response_text(vins)
-                            if response_text:
-                                return response_text
-                        response_text = _extract_response_text(payload.get("response"))
+                        # Depending on station firmware, speech can arrive in
+                        # vinsResponse, response, payload, result or nested speech
+                        # envelopes. Inspect the complete event after correlation.
+                        response_text = None
+                        for key in ("vinsResponse", "vins_response", "response", "result", "payload"):
+                            if key in payload:
+                                response_text = _extract_response_text(payload[key])
+                                if response_text:
+                                    break
                         if response_text:
                             return response_text
                     elif message.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR):
