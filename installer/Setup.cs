@@ -356,7 +356,7 @@ namespace AliceControlSetup
                     actionButton.Text = updateMode ? "Запустить" : "Открыть приложение";
                     actionButton.Enabled = true;
                     cancelButton.Enabled = true;
-                    if (updateMode) { LaunchInstalledApp(); Close(); }
+                    if (updateMode && LaunchInstalledApp()) Close();
                 });
             }
             catch (Exception error)
@@ -453,11 +453,25 @@ namespace AliceControlSetup
             }
         }
 
-        private void LaunchInstalledApp()
+        private bool LaunchInstalledApp()
         {
-            try { Process.Start(new ProcessStartInfo(Path.Combine(installDirectory, "AliceControl.exe")) { WorkingDirectory = installDirectory, UseShellExecute = true }); }
-            catch { status.Text = "Ярлык создан. Приложение можно открыть через меню «Пуск»."; }
-            if (!updateMode) Close();
+            try
+            {
+                Process.Start(new ProcessStartInfo(Path.Combine(installDirectory, "AliceControl.exe"))
+                {
+                    WorkingDirectory = installDirectory,
+                    UseShellExecute = true
+                });
+                if (!updateMode) Close();
+                return true;
+            }
+            catch
+            {
+                status.Text = "Не удалось автоматически запустить Alice Control. Нажми «Запустить», чтобы повторить.";
+                actionButton.Text = "Запустить";
+                actionButton.Enabled = true;
+                return false;
+            }
         }
 
         protected override void OnPaintBackground(PaintEventArgs e)
