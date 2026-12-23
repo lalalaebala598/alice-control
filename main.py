@@ -320,6 +320,7 @@ class Backend(QObject):
                 "--wait-pid", str(os.getpid()),
                 "--install-dir", str(Path(sys.executable).resolve().parent),
                 "--update",
+                "--silent-update",
             ], str(selected_path.parent)
         )
         launched = result[0] if isinstance(result, tuple) else bool(result)
