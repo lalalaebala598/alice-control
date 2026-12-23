@@ -40,6 +40,7 @@ from alice_control.desktop_audio import advance_playback_position, clamp_seek_po
 from alice_control.storage import CACHE_DIR, COVER_DIR, app_data_dir, clear_cache, directory_size, load_preferences, load_profiles, save_preferences, save_profiles
 from alice_control.listening_history import ListeningHistoryStore
 from alice_control.state import is_allowed_cover_host
+from alice_control import smart_home
 from alice_control.updater import APP_VERSION, UpdateError, check_for_update, download_verified_update
 
 ROOT = Path(__file__).resolve().parent
@@ -118,6 +119,9 @@ class Backend(QObject):
     storageInfoReady = Signal(str)
     cacheClearFinished = Signal(str)
     modelReady = Signal(str)
+    smartHomeStatus = Signal(str)
+    smartHomeData = Signal(str)
+    smartHomeActionFinished = Signal(str)
 
     def __init__(self):
         super().__init__()
@@ -125,6 +129,10 @@ class Backend(QObject):
         self.profiles = load_profiles()
         self.preferences = load_preferences()
         self.x_token = self._load_token()
+        self.smart_home_token = self._load_smart_home_token()
+        self.smart_home_data: dict = {"rooms": [], "groups": [], "devices": [], "scenarios": [], "households": []}
+        self._smart_home_busy = False
+        self._smart_home_action_busy = False
         self.glagol = GlagolClient(lambda: self.x_token)
         self._scan_busy = False
         self._auth_busy = False
@@ -364,6 +372,162 @@ class Backend(QObject):
             self.requestClose.emit()
         else:
             self.controlError.emit("Не удалось открыть мастер удаления.")
+
+    @staticmethod
+    def _load_smart_home_token():
+        try:
+            return keyring.get_password(KEYRING_SERVICE, "yandex_smart_home_oauth")
+        except Exception:
+            logger.warning("Хранилище токена умного дома Windows недоступно")
+            return None
+
+    @Slot(result=str)
+    def getSmartHomeState(self):
+        return json.dumps({
+            "configured": bool(smart_home.CLIENT_ID),
+            "connected": bool(self.smart_home_token),
+            "counts": {
+                "devices": len(self.smart_home_data.get("devices", [])),
+                "rooms": len(self.smart_home_data.get("rooms", [])),
+                "scenarios": len(self.smart_home_data.get("scenarios", [])),
+            },
+        }, ensure_ascii=False)
+
+    @Slot()
+    def startSmartHomeLogin(self):
+        if not smart_home.CLIENT_ID:
+            self.smartHomeStatus.emit(json.dumps({
+                "kind": "setup",
+                "message": "Подключение умного дома пока настраивается. Скоро здесь появится вход через Яндекс.",
+            }, ensure_ascii=False))
+            return
+        with self._lock:
+            if self._smart_home_busy:
+                self.smartHomeStatus.emit(json.dumps({"kind": "busy", "message": "Подключение уже выполняется…"}, ensure_ascii=False))
+                return
+            self._smart_home_busy = True
+        self.smartHomeStatus.emit(json.dumps({"kind": "loading", "message": "Открываем безопасное подключение Яндекса…"}, ensure_ascii=False))
+        threading.Thread(target=self._smart_home_login_worker, daemon=True).start()
+
+    def _smart_home_login_worker(self):
+        try:
+            token = smart_home.authorize()
+            home = smart_home.get_home(token)
+            keyring.set_password(KEYRING_SERVICE, "yandex_smart_home_oauth", token)
+            self.smart_home_token = token
+            self.smart_home_data = home
+            self.smartHomeData.emit(json.dumps(home, ensure_ascii=False))
+            self.smartHomeStatus.emit(json.dumps({
+                "kind": "connected",
+                "message": "Умный дом подключён. Устройства и комнаты загружены.",
+            }, ensure_ascii=False))
+        except smart_home.SmartHomeError as error:
+            self.smartHomeStatus.emit(json.dumps({"kind": "error", "message": str(error)}, ensure_ascii=False))
+        except Exception as error:
+            logger.info("Smart Home authorization failed: %s", type(error).__name__)
+            self.smartHomeStatus.emit(json.dumps({
+                "kind": "error",
+                "message": "Не удалось подключить умный дом. Попробуй ещё раз.",
+            }, ensure_ascii=False))
+        finally:
+            with self._lock:
+                self._smart_home_busy = False
+
+    @Slot()
+    def refreshSmartHome(self):
+        if not self.smart_home_token:
+            self.smartHomeStatus.emit(json.dumps({"kind": "disconnected", "message": "Подключи умный дом, чтобы загрузить устройства."}, ensure_ascii=False))
+            return
+        with self._lock:
+            if self._smart_home_busy:
+                return
+            self._smart_home_busy = True
+        threading.Thread(target=self._smart_home_refresh_worker, daemon=True).start()
+
+    def _smart_home_refresh_worker(self):
+        try:
+            home = smart_home.get_home(self.smart_home_token)
+            self.smart_home_data = home
+            self.smartHomeData.emit(json.dumps(home, ensure_ascii=False))
+            self.smartHomeStatus.emit(json.dumps({"kind": "connected", "message": "Умный дом обновлён."}, ensure_ascii=False))
+        except smart_home.SmartHomeError as error:
+            self.smartHomeStatus.emit(json.dumps({"kind": "error", "message": str(error)}, ensure_ascii=False))
+        finally:
+            with self._lock:
+                self._smart_home_busy = False
+
+    @Slot(str, str, str)
+    def controlSmartHomeDevice(self, device_id, capability_type, raw_state):
+        if not self.smart_home_token:
+            self.smartHomeActionFinished.emit(json.dumps({"ok": False, "error": "Сначала подключи умный дом."}, ensure_ascii=False))
+            return
+        try:
+            state = json.loads(raw_state)
+            if not isinstance(state, dict):
+                raise ValueError("state")
+        except (ValueError, TypeError):
+            self.smartHomeActionFinished.emit(json.dumps({"ok": False, "error": "Некорректная команда устройства."}, ensure_ascii=False))
+            return
+        with self._lock:
+            if self._smart_home_action_busy:
+                self.smartHomeActionFinished.emit(json.dumps({"ok": False, "error": "Подожди завершения предыдущей команды."}, ensure_ascii=False))
+                return
+            self._smart_home_action_busy = True
+        threading.Thread(
+            target=self._smart_home_control_worker,
+            args=(str(device_id), str(capability_type), state),
+            daemon=True,
+        ).start()
+
+    def _smart_home_control_worker(self, device_id, capability_type, state):
+        try:
+            result = smart_home.control_device(
+                self.smart_home_token, device_id, capability_type, state, self.smart_home_data
+            )
+            self.smartHomeActionFinished.emit(json.dumps({"ok": True, "result": result}, ensure_ascii=False))
+            self.refreshSmartHome()
+        except smart_home.SmartHomeError as error:
+            self.smartHomeActionFinished.emit(json.dumps({"ok": False, "error": str(error)}, ensure_ascii=False))
+        finally:
+            with self._lock:
+                self._smart_home_action_busy = False
+
+    @Slot(str)
+    def runSmartHomeScenario(self, scenario_id):
+        if not self.smart_home_token:
+            self.smartHomeActionFinished.emit(json.dumps({"ok": False, "error": "Сначала подключи умный дом."}, ensure_ascii=False))
+            return
+        with self._lock:
+            if self._smart_home_action_busy:
+                self.smartHomeActionFinished.emit(json.dumps({"ok": False, "error": "Подожди завершения предыдущей команды."}, ensure_ascii=False))
+                return
+            self._smart_home_action_busy = True
+        threading.Thread(target=self._smart_home_scenario_worker, args=(str(scenario_id),), daemon=True).start()
+
+    def _smart_home_scenario_worker(self, scenario_id):
+        try:
+            result = smart_home.run_scenario(self.smart_home_token, scenario_id, self.smart_home_data)
+            self.smartHomeActionFinished.emit(json.dumps({"ok": True, "result": result}, ensure_ascii=False))
+        except smart_home.SmartHomeError as error:
+            self.smartHomeActionFinished.emit(json.dumps({"ok": False, "error": str(error)}, ensure_ascii=False))
+        finally:
+            with self._lock:
+                self._smart_home_action_busy = False
+
+    @Slot()
+    def disconnectSmartHome(self):
+        try:
+            keyring.delete_password(KEYRING_SERVICE, "yandex_smart_home_oauth")
+        except PasswordDeleteError:
+            pass
+        except Exception as error:
+            logger.warning("Не удалось удалить токен умного дома: %s", type(error).__name__)
+            self.smartHomeStatus.emit(json.dumps({"kind": "error", "message": "Не удалось отключить умный дом. Токен остался в хранилище Windows."}, ensure_ascii=False))
+            return
+        self.smart_home_token = None
+        self.smart_home_data = {"rooms": [], "groups": [], "devices": [], "scenarios": [], "households": []}
+        self.smartHomeData.emit(json.dumps(self.smart_home_data, ensure_ascii=False))
+        self.smartHomeStatus.emit(json.dumps({"kind": "disconnected", "message": "Умный дом отключён."}, ensure_ascii=False))
 
     @staticmethod
     def _load_token():
