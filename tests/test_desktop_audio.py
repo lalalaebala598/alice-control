@@ -32,6 +32,17 @@ class FakeClient:
 
 
 class DesktopAudioTests(unittest.TestCase):
+    def test_position_advances_while_stream_is_resolved(self):
+        self.assertEqual(desktop_audio.advance_playback_position(35, 10.0, True, now=13.8), 38)
+
+    def test_paused_position_does_not_advance(self):
+        self.assertEqual(desktop_audio.advance_playback_position(35, 10.0, False, now=13.8), 35)
+
+    def test_seek_target_is_clamped_inside_media_duration(self):
+        self.assertEqual(desktop_audio.clamp_seek_position(35000, 36000), 35000)
+        self.assertEqual(desktop_audio.clamp_seek_position(40000, 36000), 35750)
+        self.assertEqual(desktop_audio.clamp_seek_position(-100, 36000), 0)
+
     def test_resolves_exact_track_and_returns_https_stream(self):
         client = FakeClient()
         with patch.object(desktop_audio, "_client", return_value=client), \

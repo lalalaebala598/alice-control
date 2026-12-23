@@ -36,7 +36,7 @@ from alice_control.devices import guess_station_model
 from alice_control.glagol import GlagolClient
 from alice_control.music_library import MusicAuthError, MusicLibraryError, get_artist_profile, load_library, prepare_library_playback, set_track_feedback
 from alice_control.lyrics import LyricsError, fetch_lyrics, fetch_yandex_lyrics
-from alice_control.desktop_audio import resolve_track_stream
+from alice_control.desktop_audio import advance_playback_position, clamp_seek_position, resolve_track_stream
 from alice_control.storage import CACHE_DIR, COVER_DIR, app_data_dir, clear_cache, directory_size, load_preferences, load_profiles, save_preferences, save_profiles
 from alice_control.history import add_listening_history, clear_listening_history, get_listening_history
 from alice_control.state import is_allowed_cover_host
@@ -139,11 +139,17 @@ class Backend(QObject):
         self._pc_player.errorOccurred.connect(self._on_pc_error)
         self._pc_player.positionChanged.connect(self._on_pc_position)
         self._pc_player.durationChanged.connect(self._on_pc_duration)
+        self._pc_player.mediaStatusChanged.connect(self._on_pc_media_status)
+        self._pc_player.seekableChanged.connect(self._on_pc_seekable_changed)
         self._pc_duration_ms = 0
         self._pc_station_key: str | None = None
         self._pc_mode = False
         self._pc_pending_position_ms: int | None = None
         self._pc_pending_playing = True
+        self._pc_start_generation = 0
+        self._pc_error_recovery_busy = False
+        self._pc_retry_track_id = ""
+        self._pc_retry_attempts = 0
         self._pc_replacing_stream = False
         self._pc_transport_busy = False
         self._pc_return_busy = False
@@ -1060,12 +1066,13 @@ class Backend(QObject):
         device = self._device(device_key)
         was_playing, paused_for_transfer = True, False
         position = max(0, int(requested_position))
+        position_captured_at = time.monotonic()
         try:
             if not device:
                 raise MusicLibraryError("Станция, с которой началось воспроизведение, не найдена.")
             state = asyncio.run(self.glagol.read_state(device, timeout_seconds=1.0))
-            state_received_at = time.monotonic()
             if state:
+                position_captured_at = time.monotonic()
                 was_playing = state.get("playing") is True
                 track_id = str(state.get("track_id") or state.get("trackId") or track_id)
                 title = str(state.get("title") or title or "")
@@ -1074,11 +1081,11 @@ class Backend(QObject):
                 if was_playing:
                     asyncio.run(self.glagol.control(device, "pause"))
                     paused_for_transfer = True
-                    position += max(0, int(time.monotonic() - state_received_at))
             else:
                 asyncio.run(self.glagol.control(device, "pause"))
                 paused_for_transfer = True
             result = resolve_track_stream(self.x_token, track_id, title, artist)
+            position = advance_playback_position(position, position_captured_at, was_playing)
             result.update({"device_key": device_key, "ok": True, "start_position": position, "resume_playing": was_playing})
         except Exception as error:
             logger.info("Desktop stream handoff failed (%s): %s", type(error).__name__, str(error)[:200])
@@ -1096,7 +1103,13 @@ class Backend(QObject):
         if not result.get("ok"):
             self.pcPlaybackChanged.emit(json.dumps({"error": result.get("error", "Не удалось запустить воспроизведение.")}, ensure_ascii=False))
             return
+        self._pc_start_generation += 1
         self._pc_replacing_stream = bool(result.get("preserve_mode") or self._pc_mode)
+        next_track_id = str(result.get("trackId") or "")
+        if next_track_id != self._pc_retry_track_id:
+            self._pc_retry_track_id = next_track_id
+            self._pc_retry_attempts = 0
+        self._pc_error_recovery_busy = False
         self._pc_station_key = str(result.get("device_key") or self._pc_station_key or "")
         self._pc_track = {key: result.get(key, "") for key in ("title", "artist", "album", "trackId")}
         self._pc_duration_ms = 0
@@ -1105,23 +1118,99 @@ class Backend(QObject):
         self._pc_mode = True
         self._pc_player.setSource(QUrl(result["url"]))
         self.pcPlaybackChanged.emit(json.dumps({"mode": "starting", **self._pc_track}, ensure_ascii=False))
+        self._try_start_pc_stream()
 
     def _on_pc_error(self, error, error_string):
         logger.info("Desktop audio playback error (%s): %s", error, str(error_string)[:240])
-        self.pcPlaybackChanged.emit(json.dumps({"error": "Не удалось воспроизвести аудио на выбранном устройстве. Проверь устройство вывода и попробуй ещё раз."}, ensure_ascii=False))
+        if self._pc_mode and not self._pc_error_recovery_busy:
+            track_id = str(getattr(self, "_pc_track", {}).get("trackId") or "")
+            position = max(0, self._pc_player.position()) // 1000
+            playing = bool(self._pc_pending_playing)
+            self._pc_error_recovery_busy = True
+            if track_id and self._pc_retry_attempts < 1:
+                self._pc_retry_attempts += 1
+                track = dict(getattr(self, "_pc_track", {}))
+                threading.Thread(
+                    target=self._pc_retry_stream_worker,
+                    args=(self._pc_station_key, track, position, playing),
+                    daemon=True,
+                ).start()
+                return
+            self._pc_return_busy = True
+            threading.Thread(
+                target=self._pc_return_worker,
+                args=(self._pc_station_key, position, playing),
+                daemon=True,
+            ).start()
+            return
+        self.pcPlaybackChanged.emit(json.dumps({"error": "Не удалось восстановить аудиопоток. Возвращаем воспроизведение на станцию."}, ensure_ascii=False))
+
+    def _pc_retry_stream_worker(self, device_key, track, position, playing):
+        try:
+            result = resolve_track_stream(
+                self.x_token,
+                str(track.get("trackId") or ""),
+                str(track.get("title") or ""),
+                str(track.get("artist") or ""),
+            )
+            result.update({
+                "ok": True,
+                "device_key": device_key,
+                "preserve_mode": True,
+                "start_position": position,
+                "resume_playing": bool(playing),
+            })
+            self.pcStreamReady.emit(json.dumps(result, ensure_ascii=False))
+        except Exception as error:
+            logger.warning("Desktop audio retry failed (%s): %s", type(error).__name__, str(error)[:200])
+            self._pc_error_recovery_busy = False
+            self._pc_return_busy = True
+            self._pc_return_worker(device_key, position, playing)
 
     def _on_pc_position(self, position):
         if self._pc_mode: self._emit_pc_state()
 
     def _on_pc_duration(self, duration):
         self._pc_duration_ms = max(0, int(duration))
-        if self._pc_mode and self._pc_pending_position_ms is not None and self._pc_duration_ms > 0:
-            target = min(self._pc_pending_position_ms, max(0, self._pc_duration_ms - 1000))
-            self._pc_pending_position_ms = None
-            self._pc_player.setPosition(target)
-            if self._pc_pending_playing: self._pc_player.play()
-            else: self._emit_pc_state()
-        elif self._pc_mode: self._emit_pc_state()
+        self._try_start_pc_stream()
+        if self._pc_mode and self._pc_pending_position_ms is None:
+            self._emit_pc_state()
+
+    @Slot(QMediaPlayer.MediaStatus)
+    def _on_pc_media_status(self, status):
+        if status in {QMediaPlayer.MediaStatus.LoadedMedia, QMediaPlayer.MediaStatus.BufferedMedia}:
+            self._try_start_pc_stream()
+
+    @Slot(bool)
+    def _on_pc_seekable_changed(self, seekable):
+        if seekable:
+            self._try_start_pc_stream()
+
+    def _try_start_pc_stream(self):
+        if not self._pc_mode or self._pc_pending_position_ms is None:
+            return
+        if self._pc_player.mediaStatus() not in {
+            QMediaPlayer.MediaStatus.LoadedMedia,
+            QMediaPlayer.MediaStatus.BufferedMedia,
+        }:
+            return
+        if not self._pc_player.isSeekable() or self._pc_duration_ms <= 0:
+            return
+        generation = self._pc_start_generation
+        target = clamp_seek_position(self._pc_pending_position_ms, self._pc_duration_ms)
+        self._pc_pending_position_ms = None
+        self._pc_player.setPosition(target)
+        # Let the backend apply the seek before playback begins. The generation
+        # guard prevents an old timer from starting a stream replaced meanwhile.
+        QTimer.singleShot(120, lambda: self._complete_pc_stream_start(generation))
+
+    def _complete_pc_stream_start(self, generation):
+        if generation != self._pc_start_generation or not self._pc_mode:
+            return
+        if self._pc_pending_playing:
+            self._pc_player.play()
+        else:
+            self._emit_pc_state()
 
     def _emit_pc_state(self):
         track = getattr(self, "_pc_track", {})
@@ -1151,10 +1240,10 @@ class Backend(QObject):
             title, artist = str(state.get("title") or ""), str(state.get("artist") or "")
             if not track_id or not title: raise MusicLibraryError("Станция не передала данные нового трека.")
             position = max(0, int(float(state.get("position") or 0)))
-            if state.get("playing") is True:
-                position += max(0, int(time.monotonic() - state_received_at))
+            position_captured_at = state_received_at
             asyncio.run(self.glagol.control(device, "pause"))
             result = resolve_track_stream(self.x_token, track_id, title, artist)
+            position = advance_playback_position(position, position_captured_at, state.get("playing") is True)
             result.update({"ok": True, "device_key": self._pc_station_key, "preserve_mode": True, "start_position": position, "resume_playing": was_playing})
             self.pcStreamReady.emit(json.dumps(result, ensure_ascii=False))
         except Exception as error:
@@ -1164,10 +1253,12 @@ class Backend(QObject):
 
     def _on_pc_playback_state(self, state):
         if state == QMediaPlayer.PlaybackState.PlayingState:
+            self._pc_pending_playing = True
             self._pc_replacing_stream = False
             self._pc_mode = True
             self._emit_pc_state()
         elif state == QMediaPlayer.PlaybackState.PausedState and self._pc_mode:
+            self._pc_pending_playing = False
             self._pc_replacing_stream = False
             self._emit_pc_state()
         elif state == QMediaPlayer.PlaybackState.StoppedState and self._pc_mode and not self._pc_replacing_stream:
@@ -1206,7 +1297,11 @@ class Backend(QObject):
         try:
             device = self._device(device_key)
             if not device: raise MusicLibraryError("Станция, на которую нужно вернуть звук, не найдена.")
-            asyncio.run(self.glagol.control(device, "seek", position))
+            # Restore the exact local-player position before resuming the Station.
+            awaitable = self.glagol.control(device, "seek", position)
+            asyncio.run(asyncio.wait_for(awaitable, timeout=5.0))
+            if playing:
+                asyncio.run(asyncio.wait_for(self.glagol.control(device, "play"), timeout=8.0))
             self.pcReturnReady.emit(json.dumps({"ok": True, "device_key": device_key, "playing": bool(playing)}, ensure_ascii=False))
         except Exception as error:
             logger.info("Station return failed (%s)", type(error).__name__)
@@ -1220,16 +1315,15 @@ class Backend(QObject):
             return
         self._pc_return_busy = False
         if not result.get("ok"):
+            self._pc_error_recovery_busy = False
             self.pcPlaybackChanged.emit(json.dumps({"error": result.get("error", "Не удалось вернуть звук на станцию.")}, ensure_ascii=False))
             return
         self._pc_mode = False
         self._pc_replacing_stream = False
         self._pc_pending_position_ms = None
+        self._pc_start_generation += 1
         self._pc_player.stop()
         self.pcPlaybackChanged.emit(json.dumps({"mode": "station"}, ensure_ascii=False))
-        if result.get("playing"):
-            device = self._device(str(result.get("device_key") or ""))
-            if device: threading.Thread(target=lambda: asyncio.run(self.glagol.control(device, "play")), daemon=True).start()
 
     @Slot(str, str)
     def playback(self, device_key, action):
