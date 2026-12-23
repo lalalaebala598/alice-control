@@ -62,7 +62,7 @@
       state.alice==="thinking" ? "АЛИСА ДУМАЕТ" : state.alice==="speaking" ? "АЛИСА ОТВЕЧАЕТ" :
       state.playing ? "AUDIO SPHERE · LIVE" : "AUDIO SPHERE · IDLE";
     sampleCover();
-    requestAnimationFrame(draw);
+    scheduleDraw();
   }
   const visibilityButton=document.getElementById("stageVisibilityToggle");
   if(visibilityButton)new MutationObserver(sync).observe(visibilityButton,{attributes:true,attributeFilter:["aria-pressed"]});
@@ -72,7 +72,13 @@
   document.addEventListener("visibilitychange",()=>{sync();});
   sync();
 
-  function scheduleDraw() {\n    if(state.framePending || !state.visible) return;\n    state.framePending=true;\n    requestAnimationFrame((now)=>{state.framePending=false;draw(now);});\n  }\n\n  function draw(now) {
+  function scheduleDraw() {
+    if(state.framePending || !state.visible) return;
+    state.framePending=true;
+    requestAnimationFrame((now)=>{state.framePending=false;draw(now);});
+  }
+
+  function draw(now) {
     if(!state.visible || !canvas.isConnected) return;
     const dt=Math.min(.05,(now-(state.last||now))/1000); state.last=now;
     const motion=!reducedMotion.matches;
@@ -123,6 +129,6 @@
     if(motion || state.playing) scheduleDraw();
     else state.last=now;
   }
-  requestAnimationFrame(draw);
-  if(reducedMotion.addEventListener) reducedMotion.addEventListener("change",()=>requestAnimationFrame(draw));
+  scheduleDraw();
+  if(reducedMotion.addEventListener) reducedMotion.addEventListener("change",scheduleDraw);
 })();
