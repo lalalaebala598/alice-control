@@ -173,6 +173,17 @@ test('cover artwork is marked visible only after the image loads and retries aft
   assert.doesNotMatch(ready, /displayedCoverTrackKey = requestTrackKey/);
 });
 
+test('active station snapshots are persisted to listening history from the visible player state', () => {
+  const capture = app.match(/if \(state.playing === true && String\(state.title \|\| ""\).trim\(\)\) \{[\s\S]*?backend\?\.recordListeningHistory\(JSON\.stringify\([\s\S]*?\}\)\);/)?.[0] || '';
+  assert.ok(capture, 'the UI must forward each active track snapshot to the history store');
+  assert.match(capture, /title, artist, album, trackKey: historyTrackKey/);
+  assert.match(capture, /station: device\?\.model/);
+  const backend = fs.readFileSync(path.join(root, 'main.py'), 'utf8');
+  assert.match(backend, /def recordListeningHistory\(self, raw\)/);
+  const history = fs.readFileSync(path.join(root, 'alice_control', 'history.py'), 'utf8');
+  assert.match(history, /entries\[0\]\["trackKey"\] == track_key/);
+});
+
 test('station polling does not start a second artwork lookup beside the frontend request', () => {
   const backend = fs.readFileSync(path.join(root, 'main.py'), 'utf8');
   const worker = backend.match(/def _state_worker\(self, key, device\):[\s\S]*?\n    @Slot/)?.[0] || '';
@@ -666,7 +677,7 @@ test("2.0.12 renders listening statistics from local history and reflects playba
   assert.match(app, /function renderListeningStats\(items\)/);
   assert.match(app, /renderListeningStats\(items\)/);
   assert.match(app, /page-history\.active/);
-  assert.doesNotMatch(app, /backend\?\.recordListeningHistory\(/);
+  assert.match(app, /backend\?\.recordListeningHistory\(JSON\.stringify\(/);
   assert.match(app, /function updateAmbientVisualizer\(playing\)/);
   assert.match(app, /updateAmbientVisualizer\(playing\)/);
   assert.match(styles, /\.ambient-visualizer\[data-state="playing"\]/);

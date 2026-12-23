@@ -797,6 +797,27 @@ function renderState(raw) {
   } else if (performance.now() >= optimisticPlaybackUntil) {
     optimisticPlaybackValue = null;
   }
+  // Persist from the same normalized state that drives the visible player.
+  // The backend poller remains a second capture path; history.py deduplicates
+  // identical consecutive track/station pairs, so this is safe to retry on polls.
+  if (state.playing === true && String(state.title || "").trim()) {
+    const device = selectedDevice();
+    const title = String(state.title || "").trim();
+    const artist = String(state.artist || "").trim() || "Неизвестный исполнитель";
+    const album = String(state.album || "").trim();
+    const historyTrackKey = [title, artist, album, state.version || "", state.duration || ""]
+      .map((part) => String(part).trim().toLocaleLowerCase())
+      .join("\u001f");
+    try {
+      backend?.recordListeningHistory(JSON.stringify({
+        title, artist, album, trackKey: historyTrackKey,
+        station: device?.model || device?.name || "Яндекс Станция",
+        duration: state.duration || 0
+      }));
+    } catch (error) {
+      console.warn("Не удалось передать трек в историю прослушиваний.", error);
+    }
+  }
   currentState = state;
   stateReceivedAt = performance.now();
   renderStateObject(state);
