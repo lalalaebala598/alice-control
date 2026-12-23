@@ -748,7 +748,7 @@ test("installer redirects drive-root installs and migrates Windows autostart", (
   assert.match(setup, /bool redirectedFromDriveRoot = IsDriveRoot\(installDirectory\)/);
   assert.match(setup, /SpecialFolder\.LocalApplicationData\), "Programs", "Alice Control"/);
   assert.match(setup, /private static bool IsDriveRoot\(string path\)/);
-  assert.match(setup, /OpenSubKey\([\s\S]*?CurrentVersion\\\\Run", true\)/);
+  assert.match(setup, /OpenSubKey\([\s\S]*?CurrentVersion\\Run", true\)/);
   assert.match(setup, /runKey\.SetValue\("AliceControl"/);
   assert.match(setup, /Для безопасности выбрана папка пользователя/);
 });
