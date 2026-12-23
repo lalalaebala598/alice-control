@@ -1107,14 +1107,78 @@ function formatHistoryDate(value){const date=new Date(value);if(Number.isNaN(dat
 let listeningHistoryItems=[];
 let listeningHistoryQuery="";
 let listeningHistorySort="newest";
-let lastHistoryRefreshTrack="";
+let listeningHistoryView="tracks";
+let selectedHistoryArtist="";
+let historyCoverSequence=0;
 function formatHistoryDuration(value){const seconds=Math.max(0,Math.floor(Number(value)||0));if(!seconds)return "Длительность неизвестна";return seconds>=3600?Math.floor(seconds/3600)+" ч "+Math.floor(seconds%3600/60)+" мин":Math.floor(seconds/60)+" мин";}
-function renderListeningHistory(raw){let result;try{result=typeof raw==="string"?JSON.parse(raw):raw;}catch{result=null;}const list=el("historyList");if(!list)return;const items=result?.ok&&Array.isArray(result.items)?result.items:[];listeningHistoryItems=items;renderListeningStats(items);el("historyCount").textContent=String(items.length);el("historyStatus").textContent=result?.error||(items.length?"История сохраняется локально на этом компьютере · последние "+items.length+" записей.":"Как только начнётся воспроизведение, треки появятся здесь автоматически.");renderFilteredListeningHistory();}
-function renderFilteredListeningHistory(){const list=el("historyList");if(!list)return;list.replaceChildren();const query=listeningHistoryQuery.trim().toLocaleLowerCase("ru-RU");let items=listeningHistoryItems.filter(item=>[item.title,item.artist,item.album,item.station].some(value=>String(value||"").toLocaleLowerCase("ru-RU").includes(query)));items=[...items];if(listeningHistorySort==="oldest")items.reverse();else if(listeningHistorySort==="title")items.sort((a,b)=>String(a.title||"").localeCompare(String(b.title||""),"ru"));const count=el("historyVisibleCount");if(count)count.textContent=items.length===listeningHistoryItems.length?String(items.length):items.length+" из "+listeningHistoryItems.length;if(!items.length){const empty=document.createElement("div");empty.className="history-empty";empty.innerHTML=query?'<span class="history-empty-icon">⌕</span><strong>Ничего не найдено</strong><small>Попробуй изменить запрос: ищем по треку, исполнителю, альбому и устройству.</small>':'<span class="history-empty-icon">◷</span><strong>История пока пуста</strong><small>Включи музыку на станции или переключи вывод на наушники. Новые треки будут записываться автоматически.</small>';list.append(empty);return;}const fragment=document.createDocumentFragment();items.forEach((item,index)=>{const card=document.createElement("article");card.className="history-card";const art=document.createElement("div");art.className="history-art no-cover";const fallback=document.createElement("span");fallback.textContent="♪";art.append(fallback);const copy=document.createElement("div");copy.className="history-copy";const title=document.createElement("strong");title.textContent=item.title||"Без названия";const artist=document.createElement("span");artist.className="history-artist";makeArtistLinks(artist,item.artist||"Исполнитель не указан");const album=document.createElement("small");album.className="history-album";album.textContent=item.album||"Альбом не указан";const meta=document.createElement("small");meta.className="history-meta";meta.textContent=[formatHistoryDate(item.playedAt),formatHistoryDuration(item.duration),item.station||"Устройство не указано"].filter(Boolean).join("  ·  ");copy.append(title,artist,album,meta);const number=document.createElement("span");number.className="history-index";number.textContent=String(index+1).padStart(2,"0");card.append(art,copy,number);fragment.append(card);if(backend&&(item.title||item.artist)){const requestId="history-cover-"+(++libraryCoverSequence);libraryCoverRequests.set(requestId,{image:art.querySelector("img")||(()=>{const image=document.createElement("img");image.alt="";image.loading="lazy";art.replaceChildren(image);return image;})(),item:{kind:"track",title:item.title||"",artist:item.artist||"",album:item.album||""},source:"fallback"});backend.resolveCover(requestId,String(item.title||""),String(item.artist||""),String(item.album||""),"","","");}});list.append(fragment);}
+function historyArtistName(value){return String(value||"").split(/[,;·]/).map(name=>name.trim()).filter(Boolean)[0]||"Неизвестный исполнитель";}
+function historyCover(image,item,kind="track"){
+  if(!backend||!image||!item)return;
+  const requestId="history-cover-"+(++historyCoverSequence);
+  image.dataset.historyCoverRequest=requestId;
+  libraryCoverRequests.set(requestId,{image,item:{kind,title:item.title||"",artist:item.artist||"",album:item.album||""},source:"history"});
+  backend.resolveCover(requestId,String(item.title||""),String(item.artist||""),String(item.album||""),"","","");
+}
+function renderHistoryCoverResult(request,result){
+  const image=request.image;
+  if(!image?.isConnected||image.dataset.historyCoverRequest!==result.id)return;
+  const frame=image.parentElement;
+  if(result.data){
+    image.onload=()=>{if(image.naturalWidth>0){frame?.classList.remove("no-cover");frame?.classList.add("has-cover");}};
+    image.onerror=()=>{image.removeAttribute("src");frame?.classList.add("no-cover");frame?.classList.remove("has-cover");};
+    image.src=result.data;
+  }else{
+    image.removeAttribute("src");frame?.classList.add("no-cover");frame?.classList.remove("has-cover");
+  }
+}
+function renderListeningHistory(raw){let result;try{result=typeof raw==="string"?JSON.parse(raw):raw;}catch{result=null;}const list=el("historyList");if(!list)return;const items=result?.ok&&Array.isArray(result.items)?result.items:[];listeningHistoryItems=items;renderListeningStats(items);el("historyCount").textContent=String(items.length);el("historyStatus").textContent=result?.error||(items.length?"История сохраняется локально на этом компьютере · последние "+items.length+" записей.":"Как только начнётся воспроизведение, треки появятся здесь автоматически.");renderFilteredListeningHistory();renderHistoryArtistGrid();if(selectedHistoryArtist){const match=historyArtists().find(item=>item.name.toLocaleLowerCase("ru-RU")===selectedHistoryArtist.toLocaleLowerCase("ru-RU"));if(match)openHistoryArtist(match.name);else closeHistoryArtist();}}
+function historyTrackCard(item,index,container){
+  const card=document.createElement("article");card.className="history-card";
+  const art=document.createElement("div");art.className="history-art no-cover";
+  const image=document.createElement("img");image.alt="";image.loading="lazy";image.decoding="async";art.append(image);
+  const fallback=document.createElement("span");fallback.className="history-art-fallback";fallback.textContent="♪";art.append(fallback);
+  const copy=document.createElement("div");copy.className="history-copy";
+  const title=document.createElement("strong");title.textContent=item.title||"Без названия";
+  const artist=document.createElement("span");artist.className="history-artist";const artistButton=document.createElement("button");artistButton.type="button";artistButton.className="artist-name-link";artistButton.textContent=historyArtistName(item.artist);artistButton.addEventListener("click",event=>{event.stopPropagation();openHistoryArtist(historyArtistName(item.artist));});artist.append(artistButton);
+  const album=document.createElement("small");album.className="history-album";album.textContent=item.album||"Альбом не указан";
+  const meta=document.createElement("small");meta.className="history-meta";meta.textContent=[formatHistoryDate(item.playedAt),formatHistoryDuration(item.duration),item.station||"Устройство не указано"].filter(Boolean).join("  ·  ");
+  copy.append(title,artist,album,meta);const number=document.createElement("span");number.className="history-index";number.textContent=String(index+1).padStart(2,"0");
+  card.append(art,copy,number);container.append(card);if(item.title||item.artist)historyCover(image,item);
+}
+function sortedHistoryItems(items){const copy=[...items];if(listeningHistorySort==="oldest")copy.reverse();else if(listeningHistorySort==="title")copy.sort((a,b)=>String(a.title||"").localeCompare(String(b.title||""),"ru"));return copy;}
+function historyArtists(){const artists=new Map();listeningHistoryItems.forEach(item=>{const name=historyArtistName(item.artist),key=name.toLocaleLowerCase("ru-RU");const entry=artists.get(key)||{name,count:0,tracks:[],coverTrack:null,lastPlayed:item.playedAt||""};entry.count++;entry.tracks.push(item);if(!entry.coverTrack&&item.title)entry.coverTrack=item;if(String(item.playedAt||"")>String(entry.lastPlayed||""))entry.lastPlayed=item.playedAt||"";artists.set(key,entry);});return [...artists.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,"ru"));}
+function renderHistoryArtistGrid(){
+  const grid=el("historyArtistGrid");if(!grid)return;grid.replaceChildren();
+  const artists=historyArtists();if(!artists.length){const empty=document.createElement("div");empty.className="history-empty";empty.innerHTML='<span class="history-empty-icon">♫</span><strong>Исполнители появятся здесь</strong><small>Когда в истории накопятся прослушивания, здесь появятся отдельные карточки артистов.</small>';grid.append(empty);return;}
+  artists.forEach(artist=>{const card=document.createElement("button");card.type="button";card.className="history-artist-card";
+    const cover=document.createElement("span");cover.className="history-artist-cover no-cover";const img=document.createElement("img");img.alt="";img.loading="lazy";img.decoding="async";cover.append(img);const initial=document.createElement("span");initial.className="history-artist-initial";initial.textContent=artist.name.slice(0,1).toUpperCase();cover.append(initial);
+    const copy=document.createElement("span");copy.className="history-artist-copy";const name=document.createElement("strong");name.textContent=artist.name;const count=document.createElement("small");count.textContent=artist.count+" "+(artist.count===1?"прослушивание":artist.count<5?"прослушивания":"прослушиваний");copy.append(name,count);const arrow=document.createElement("span");arrow.className="history-artist-arrow";arrow.textContent="›";card.append(cover,copy,arrow);card.addEventListener("click",()=>openHistoryArtist(artist.name));grid.append(card);if(artist.coverTrack)historyCover(img,artist.coverTrack);});
+}
+function openHistoryArtist(name){
+  selectedHistoryArtist=name;const artist=historyArtists().find(item=>item.name.toLocaleLowerCase("ru-RU")===name.toLocaleLowerCase("ru-RU"));if(!artist)return;
+  el("historyArtistDetail").hidden=false;el("historyArtistGrid").hidden=true;el("historyViewTabs").hidden=true;el("historyToolbar").hidden=true;el("historyList").hidden=true;
+  el("historyArtistName").textContent=artist.name;el("historyArtistMeta").textContent=artist.count+" прослушиваний · "+artist.tracks.length+" записей в истории";
+  const hero=el("historyArtistHero");hero.replaceChildren();hero.classList.add("no-cover");const image=document.createElement("img");image.alt=artist.name;image.loading="eager";hero.append(image);const initial=document.createElement("span");initial.textContent=artist.name.slice(0,1).toUpperCase();hero.append(initial);if(artist.coverTrack)historyCover(image,artist.coverTrack);
+  const tracks=el("historyArtistTracks");tracks.replaceChildren();sortedHistoryItems(artist.tracks).forEach((item,index)=>historyTrackCard(item,index,tracks));
+}
+function closeHistoryArtist(){selectedHistoryArtist="";el("historyArtistDetail").hidden=true;el("historyArtistGrid").hidden=listeningHistoryView!=="artists";el("historyViewTabs").hidden=false;el("historyToolbar").hidden=listeningHistoryView!=="tracks";el("historyList").hidden=listeningHistoryView!=="tracks";}
+function renderFilteredListeningHistory(){
+  const list=el("historyList");if(!list)return;list.replaceChildren();const query=listeningHistoryQuery.trim().toLocaleLowerCase("ru-RU");
+  const items=sortedHistoryItems(listeningHistoryItems.filter(item=>[item.title,item.artist,item.album,item.station].some(value=>String(value||"").toLocaleLowerCase("ru-RU").includes(query))));
+  const count=el("historyVisibleCount");if(count)count.textContent=items.length===listeningHistoryItems.length?String(items.length):items.length+" из "+listeningHistoryItems.length;
+  if(!items.length){const empty=document.createElement("div");empty.className="history-empty";empty.innerHTML=query?'<span class="history-empty-icon">⌕</span><strong>Ничего не найдено</strong><small>Попробуй изменить запрос: ищем по треку, исполнителю, альбому и устройству.</small>':'<span class="history-empty-icon">◷</span><strong>История пока пуста</strong><small>Включи музыку на станции или переключи вывод на наушники. Новые треки будут записываться автоматически.</small>';list.append(empty);return;}
+  items.forEach((item,index)=>historyTrackCard(item,index,list));
+}
+function setHistoryView(view){listeningHistoryView=view==="artists"?"artists":"tracks";closeHistoryArtist();document.querySelectorAll("[data-history-view]").forEach(button=>{const active=button.dataset.historyView===listeningHistoryView;button.classList.toggle("is-active",active);button.setAttribute("aria-pressed",String(active));});el("historyArtistGrid").hidden=listeningHistoryView!=="artists";el("historyToolbar").hidden=listeningHistoryView!=="tracks";el("historyList").hidden=listeningHistoryView!=="tracks";}
 el("historySearch")?.addEventListener("input",event=>{listeningHistoryQuery=event.target.value||"";renderFilteredListeningHistory();});
-el("historySort")?.addEventListener("change",event=>{listeningHistorySort=event.target.value||"newest";renderFilteredListeningHistory();});
-el("historyExport")?.addEventListener("click",()=>{if(!listeningHistoryItems.length){toast("История пока пуста.");return;}const columns=["Название","Исполнитель","Альбом","Устройство","Дата","Длительность"];const rows=listeningHistoryItems.map(x=>[x.title,x.artist,x.album,x.station,x.playedAt,x.duration]);const csv=[columns,...rows].map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const link=document.createElement("a");link.href=url;link.download="alice-control-listening-history.csv";link.click();URL.revokeObjectURL(url);toast("История экспортирована в CSV.");});
-
+document.querySelectorAll("[data-history-view]").forEach(button=>button.addEventListener("click",()=>setHistoryView(button.dataset.historyView)));
+el("historyArtistBack")?.addEventListener("click",closeHistoryArtist);
+const historySortOptions=[["newest","Сначала новые"],["oldest","Сначала старые"],["title","По названию"]];
+function renderHistorySort(){const menu=el("historySortMenu"),trigger=el("historySortTrigger"),label=el("historySortLabel");if(!menu||!trigger||!label)return;const selected=historySortOptions.find(([value])=>value===listeningHistorySort)||historySortOptions[0];label.textContent=selected[1];menu.replaceChildren();historySortOptions.forEach(([value,text])=>{const option=document.createElement("button");option.type="button";option.className="history-sort-option"+(value===listeningHistorySort?" is-selected":"");option.setAttribute("role","option");option.setAttribute("aria-selected",String(value===listeningHistorySort));option.textContent=text;option.addEventListener("click",()=>{listeningHistorySort=value;renderHistorySort();menu.hidden=true;trigger.setAttribute("aria-expanded","false");renderFilteredListeningHistory();});menu.append(option);});}
+el("historySortTrigger")?.addEventListener("click",()=>{const menu=el("historySortMenu"),trigger=el("historySortTrigger");menu.hidden=!menu.hidden;trigger.setAttribute("aria-expanded",String(!menu.hidden));});
+document.addEventListener("click",event=>{const wrap=el("historySortControl");if(wrap&&!wrap.contains(event.target)){el("historySortMenu").hidden=true;el("historySortTrigger").setAttribute("aria-expanded","false");}});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&el("historySortMenu")&&!el("historySortMenu").hidden){el("historySortMenu").hidden=true;el("historySortTrigger").setAttribute("aria-expanded","false");el("historySortTrigger").focus();}});
+renderHistorySort();
 function renderListeningStats(items){
   const valid=Array.isArray(items)?items:[];
   const unique=new Set(valid.map(x=>(String(x.title||"").trim()+"|"+String(x.artist||"").trim()).toLocaleLowerCase("ru-RU")));
@@ -1979,10 +2043,16 @@ function renderCoverReady(raw) {
   const libraryRequest = libraryCoverRequests.get(result.id);
   if (libraryRequest) {
     libraryCoverRequests.delete(result.id);
+    if (libraryRequest.source === "history") {
+      renderHistoryCoverResult(libraryRequest, result);
+      return;
+    }
+    if (!libraryRequest.image?.isConnected) return;
     if (result.data) {
       libraryRequest.image.onload = () => {
         if (libraryRequest.image.naturalWidth > 0) libraryRequest.image.parentElement?.classList.remove("no-cover");
       };
+      libraryRequest.image.onerror = () => libraryRequest.image.parentElement?.classList.add("no-cover");
       libraryRequest.image.src = result.data;
     } else if (libraryRequest.source === "direct" && libraryRequest.item.kind !== "playlist") {
       const item = libraryRequest.item;
