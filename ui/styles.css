@@ -1834,3 +1834,56 @@ html[data-theme="light"] .history-sort-wrap select{background:#fff;color:#263248
   .smart-device-card { animation: none; }
   .smart-device-card:hover, .smart-home-scene:hover { transform: none; }
 }
+
+/* Smart Home UX refinement 3.0.34 */
+.smart-home-hero{min-height:270px;padding:32px 38px;border:1px solid rgba(198,151,240,.16);box-shadow:0 24px 70px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.045)}
+.smart-home-hero:after{position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(195,153,242,.045) 72%,transparent);content:"";pointer-events:none}
+.smart-home-live-dot{animation:smart-pulse 2.4s ease-in-out infinite}
+@keyframes smart-pulse{50%{box-shadow:0 0 0 6px rgba(155,228,191,.08),0 0 20px #9be4bf;opacity:.7}}
+.smart-home-metric{position:relative;overflow:hidden;min-height:94px;transition:transform .22s,border-color .22s,box-shadow .22s}
+.smart-home-metric:after{position:absolute;right:-28px;bottom:-48px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(174,123,225,.12),transparent 68%);content:"";pointer-events:none}
+.smart-home-metric:hover{transform:translateY(-2px);border-color:rgba(195,150,238,.32);box-shadow:0 12px 30px #0003}
+.smart-home-guide{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(220px,.8fr);align-items:center;gap:13px;padding:14px 17px;border:1px solid rgba(255,255,255,.075);border-radius:16px;background:linear-gradient(110deg,rgba(38,29,49,.92),rgba(22,18,29,.88))}
+.smart-home-guide-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:rgba(132,207,166,.1);color:#9be4bf}
+.smart-home-guide-mark svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2}
+.smart-home-guide>div:nth-child(2){display:grid;gap:6px;min-width:0}
+.smart-home-guide b{font-size:11px;color:#e9e0f0}
+.smart-home-guide span{display:flex;align-items:center;flex-wrap:wrap;gap:7px;color:#a89bb2;font-size:10px}
+.guide-dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-left:4px}
+.guide-dot.reported{background:#83d6aa;box-shadow:0 0 9px #83d6aa66}.guide-dot.unknown{background:#d6b36f}.guide-dot.control{background:#b88be6}
+.smart-home-guide>small{color:#91869a;font-size:10px;line-height:1.55;text-align:right}
+.smart-home-section-subtitle{margin:7px 0 0;color:#92879c;font-size:10px;line-height:1.55}
+.smart-home-room-filters{padding-top:2px;scrollbar-color:#65477d transparent}
+.smart-room-filter{padding:8px 13px;background:rgba(255,255,255,.025);font-weight:600}
+.smart-room-filter.active{box-shadow:inset 0 1px rgba(255,255,255,.08),0 4px 14px rgba(137,88,184,.12)}
+.smart-device-card{position:relative;overflow:hidden;padding:17px;background:linear-gradient(145deg,rgba(40,32,51,.9),rgba(22,18,30,.98));border-color:rgba(255,255,255,.075);box-shadow:inset 0 1px rgba(255,255,255,.025)}
+.smart-device-card:before{position:absolute;inset:0 auto 0 0;width:2px;background:linear-gradient(180deg,transparent,rgba(185,139,230,.38),transparent);content:"";opacity:0;transition:opacity .2s}
+.smart-device-card:hover:before{opacity:1}
+.smart-device-card h4{font-size:13px;letter-spacing:-.15px}
+.smart-device-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;min-height:20px}
+.smart-device-state{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid transparent;border-radius:99px;font-size:9px;font-weight:650}
+.smart-device-state i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.smart-device-state.is-reported{color:#9bdcb7;background:rgba(112,201,153,.08);border-color:rgba(112,201,153,.14)}
+.smart-device-state.is-unknown{color:#d8b979;background:rgba(216,185,121,.07);border-color:rgba(216,185,121,.13)}
+.smart-device-capability-count{color:#887d92;font-size:9px}
+.smart-device-toggle{min-height:38px;transition:background .18s,border-color .18s,transform .15s}
+.smart-device-toggle:hover{border-color:rgba(189,146,231,.3);background:rgba(172,121,220,.09)}
+.smart-device-toggle:active{transform:scale(.985)}
+.smart-device-toggle:disabled{opacity:.55;cursor:wait}
+.smart-device-toggle.is-on{color:#bcebd0;border-color:rgba(133,214,170,.25);background:rgba(102,189,139,.09)}
+.smart-device-toggle.is-on i{background:#8ee0b0;box-shadow:0 0 12px #8ee0b066}
+.smart-device-range{padding:10px 11px;border:1px solid rgba(255,255,255,.06);border-radius:11px;background:rgba(255,255,255,.018)}
+.smart-device-range input{height:5px;accent-color:#c49ae9}
+.smart-device-no-controls{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid rgba(255,255,255,.06);border-radius:11px;background:rgba(255,255,255,.018);color:#a397ae}
+.smart-device-no-controls .no-control-icon{display:grid;place-items:center;width:25px;height:25px;flex:0 0 auto;border-radius:8px;background:rgba(216,185,121,.1);color:#d8b979;font-size:14px}
+.smart-device-no-controls span:last-child{display:grid;gap:3px}
+.smart-device-no-controls b{color:#c9bdcf;font-size:10px;font-weight:650}
+.smart-device-no-controls small{color:#8e8298;font-size:9px;line-height:1.4}
+.smart-home-scene{min-height:65px;background:linear-gradient(125deg,rgba(44,32,58,.92),rgba(25,20,34,.96));border-color:rgba(255,255,255,.07)}
+.smart-home-scene:active{transform:scale(.985)}
+.smart-home-refresh.is-loading svg{animation:smart-refresh-spin .8s linear infinite}
+@keyframes smart-refresh-spin{to{transform:rotate(360deg)}}
+.smart-home-status[data-kind="loading"],.smart-home-status[data-kind="busy"]{color:#c9a9eb}
+@media(max-width:900px){.smart-home-guide{grid-template-columns:auto minmax(0,1fr)}.smart-home-guide>small{grid-column:2;text-align:left}}
+@media(max-width:760px){.smart-home-guide{grid-template-columns:auto minmax(0,1fr)}.smart-home-guide>small{grid-column:1/-1}.smart-home-hero{padding:25px}.smart-home-section-subtitle{max-width:100%}}
+@media(prefers-reduced-motion:reduce){.smart-home-live-dot{animation:none}.smart-home-metric:hover{transform:none}}

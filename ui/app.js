@@ -2858,6 +2858,8 @@ function smartHomeStatus(raw) {
     el("smartHomeConnect").classList.remove("is-loading");
   }
   if (result.kind === "connected" || result.kind === "error" || result.kind === "setup" || result.kind === "disconnected") {
+    el("smartHomeRefresh").disabled = false;
+    el("smartHomeRefresh").classList.remove("is-loading");
     el("smartHomeConnect").disabled = false;
     el("smartHomeConnect").classList.remove("is-loading");
   }
@@ -2882,7 +2884,7 @@ function smartHomeCapabilityControls(device) {
       controls.push(`<label class="smart-device-range"><span><small>${label}</small><b data-range-value>${smartHomeEscape(value)}${instance === "brightness" ? "%" : "°"}</b></span><input type="range" min="${min}" max="${max}" step="${Number(range.precision) > 0 ? Number(range.precision) : 1}" value="${value}" data-smart-range data-device-id="${smartHomeEscape(device.id)}" data-capability="${smartHomeEscape(type)}" data-instance="${instance}" aria-label="${label}"></label>`);
     }
   }
-  return controls.length ? controls.join("") : '<div class="smart-device-no-controls">Состояние доступно · управление зависит от возможностей устройства</div>';
+  return controls.length ? controls.join("") : '<div class="smart-device-no-controls"><span class="no-control-icon">ⓘ</span><span><b>Только просмотр</b><small>Для этого устройства Яндекс не передал доступных команд.</small></span></div>';
 }
 function renderSmartHomeDevices() {
   const root = el("smartHomeDeviceGrid");
@@ -2899,8 +2901,12 @@ function renderSmartHomeDevices() {
   root.innerHTML = devices.map((device, index) => {
     const room = (smartHomeSnapshot.rooms || []).find((item) => item.id === device.room)?.name || "Без комнаты";
     const type = String(device.type || "").split(".").pop().replaceAll("_", " ");
+    const capabilities = Array.isArray(device.capabilities) ? device.capabilities : [];
+    const hasState = capabilities.some((capability) => capability.state && Object.keys(capability.state).length > 0);
+    const stateLabel = hasState ? "Состояние получено" : "Нет данных о состоянии";
+    const stateClass = hasState ? "is-reported" : "is-unknown";
     const glyph = /light|lamp/.test(device.type || "") ? "✧" : /socket|switch/.test(device.type || "") ? "⌁" : /climate|thermostat/.test(device.type || "") ? "♨" : /sensor/.test(device.type || "") ? "◉" : "⌂";
-    return `<article class="smart-device-card" style="--device-index:${Math.min(index, 12)}"><div class="smart-device-card-top"><span class="smart-device-glyph">${glyph}</span><span class="smart-device-room">${smartHomeEscape(room)}</span></div><h4>${smartHomeEscape(device.name || "Устройство")}</h4><p>${smartHomeEscape(type || "Устройство умного дома")}</p><div class="smart-device-controls">${smartHomeCapabilityControls(device)}</div></article>`;
+    return `<article class="smart-device-card" style="--device-index:${Math.min(index, 12)}"><div class="smart-device-card-top"><span class="smart-device-glyph">${glyph}</span><span class="smart-device-room">${smartHomeEscape(room)}</span></div><div class="smart-device-meta"><span class="smart-device-state ${stateClass}"><i></i>${stateLabel}</span><span class="smart-device-capability-count">${capabilities.length ? `${capabilities.length} функций` : "Без команд"}</span></div><h4>${smartHomeEscape(device.name || "Устройство")}</h4><p>${smartHomeEscape(type || "Устройство умного дома")}</p><div class="smart-device-controls">${smartHomeCapabilityControls(device)}</div></article>`;
   }).join("");
 }
 function renderSmartHomeScenes() {
@@ -2921,15 +2927,18 @@ function renderSmartHomeData(raw) {
   smartHomeSnapshot.groups ||= [];
   smartHomeSnapshot.households ||= [];
   smartHomeConnected = true;
+  el("smartHomeRefresh").disabled = false;
+  el("smartHomeRefresh").classList.remove("is-loading");
   el("smartHomeOnboarding").hidden = true;
   el("smartHomeDashboard").hidden = false;
   el("smartHomeConnect").hidden = true;
   el("smartHomeRefresh").hidden = false;
   el("smartHomeDisconnect").hidden = false;
   el("smartHomeDeviceCount").textContent = smartHomeSnapshot.devices.length;
-  el("smartHomeRoomCount").textContent = smartHomeSnapshot.rooms.length;
+  const uniqueRooms = [...new Map(smartHomeSnapshot.rooms.filter((room) => room && room.id != null).map((room) => [String(room.id), room])).values()];
+  el("smartHomeRoomCount").textContent = uniqueRooms.length;
   el("smartHomeScenarioCount").textContent = smartHomeSnapshot.scenarios.length;
-  const filters = [{ id: "all", name: "Все устройства" }, ...smartHomeSnapshot.rooms.map((room) => ({ id: room.id, name: room.name }))];
+  const filters = [{ id: "all", name: "Все устройства" }, ...uniqueRooms.map((room) => ({ id: String(room.id), name: room.name || "Без названия" }))];
   el("smartHomeRoomFilters").innerHTML = filters.map((room) => `<button class="smart-room-filter ${smartHomeRoom === room.id ? "active" : ""}" type="button" data-room-filter="${smartHomeEscape(room.id)}">${smartHomeEscape(room.name)}</button>`).join("");
   renderSmartHomeDevices();
   renderSmartHomeScenes();
@@ -2937,7 +2946,7 @@ function renderSmartHomeData(raw) {
 function smartHomeActionResult(raw) {
   let result;
   try { result = typeof raw === "string" ? JSON.parse(raw) : raw; } catch { result = null; }
-  if (result?.ok) toast("Команда отправлена.");
+  if (result?.ok) { toast("Яндекс принял команду. Обновляем состояние…"); window.setTimeout(() => backend && backend.refreshSmartHome(), 900); }
   else if (result?.error) toast(result.error);
 }
 function initSmartHome() {
@@ -2947,7 +2956,7 @@ function initSmartHome() {
     el("smartHomeConnect").classList.add("is-loading");
     backend.startSmartHomeLogin();
   });
-  el("smartHomeRefresh").addEventListener("click", () => backend && backend.refreshSmartHome());
+  el("smartHomeRefresh").addEventListener("click", () => { if (!backend) return; el("smartHomeRefresh").disabled = true; el("smartHomeRefresh").classList.add("is-loading"); backend.refreshSmartHome(); });
   el("smartHomeDisconnect").addEventListener("click", () => {
     if (backend && window.confirm("Отключить умный дом от Alice Control?")) backend.disconnectSmartHome();
   });
