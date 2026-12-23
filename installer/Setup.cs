@@ -64,6 +64,9 @@ namespace AliceControlSetup
             installDirectory = String.IsNullOrWhiteSpace(requestedPath)
                 ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Alice Control")
                 : Path.GetFullPath(requestedPath);
+            bool redirectedFromDriveRoot = IsDriveRoot(installDirectory);
+            if (redirectedFromDriveRoot)
+                installDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Alice Control");
 
             Text = updateMode ? "Alice Control — обновление" : "Alice Control — установка";
             StartPosition = FormStartPosition.CenterScreen;
@@ -118,7 +121,7 @@ namespace AliceControlSetup
             header.Controls.Add(brand);
 
             Label versionBadge = new Label();
-            versionBadge.Text = "3.0.19";
+            versionBadge.Text = "3.0.20";
             versionBadge.AutoSize = true;
             versionBadge.Font = new Font("Segoe UI Semibold", 7.5F, FontStyle.Bold);
             versionBadge.ForeColor = Lavender;
@@ -149,7 +152,7 @@ namespace AliceControlSetup
             releaseCard.SetBounds(30, 244, 660, 72);
             releaseCard.BackColor = Surface;
             Controls.Add(releaseCard);
-            Label releaseTitle = MakeLabel((updateMode ? "НОВАЯ ВЕРСИЯ  ·  3.0.19" : "ALICE CONTROL  ·  3.0.19"), 20, 14, 340, 20, 9F, TextColor, true);
+            Label releaseTitle = MakeLabel((updateMode ? "НОВАЯ ВЕРСИЯ  ·  3.0.20" : "ALICE CONTROL  ·  3.0.20"), 20, 14, 340, 20, 9F, TextColor, true);
             releaseCard.Controls.Add(releaseTitle);
             Label releaseDescription = MakeLabel((updateMode ? "Обновление компонентов приложения" : "Быстрая установка · Без лишних окон · Тёмная тема"), 18, 40, 610, 18, 8.5F, Muted, false);
             releaseCard.Controls.Add(releaseDescription);
@@ -174,7 +177,9 @@ namespace AliceControlSetup
             desktopShortcut.Checked = updateMode && File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Alice Control.lnk"));
             Controls.Add(desktopShortcut);
 
-            status = MakeLabel((updateMode ? "Всё готово к обновлению" : "Всё готово к установке"), 32, 444, 350, 18, 8.5F, Muted, false);
+            status = MakeLabel((redirectedFromDriveRoot
+                ? "Для безопасности выбрана папка пользователя."
+                : (updateMode ? "Всё готово к обновлению" : "Всё готово к установке")), 32, 444, 420, 18, 8.5F, Muted, false);
             Controls.Add(status);
             progressLabel = MakeLabel("", 450, 444, 240, 18, 8F, Muted, false);
             progressLabel.TextAlign = ContentAlignment.MiddleRight;
@@ -192,6 +197,17 @@ namespace AliceControlSetup
             actionButton.SetBounds(580, 394, 110, 38);
             actionButton.Click += StartInstall;
             Controls.Add(actionButton);
+        }
+
+        private static bool IsDriveRoot(string path)
+        {
+            string fullPath = Path.GetFullPath(path);
+            string root = Path.GetPathRoot(fullPath);
+            return !String.IsNullOrEmpty(root)
+                && String.Equals(
+                    fullPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                    root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                    StringComparison.OrdinalIgnoreCase);
         }
 
         private Label MakeLabel(string value, int x, int y, int width, int height, float size, Color color, bool semibold)
@@ -437,19 +453,28 @@ namespace AliceControlSetup
         private void RegisterUninstallEntry()
         {
             string uninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\AliceControl";
+            string executable = Path.Combine(installDirectory, "AliceControl.exe");
             using (RegistryKey key = Registry.CurrentUser.CreateSubKey(uninstallKey))
             {
                 if (key == null) return;
-                string executable = Path.Combine(installDirectory, "AliceControl.exe");
                 string uninstaller = Path.Combine(installDirectory, "Uninstall Alice Control.exe");
                 key.SetValue("DisplayName", "Alice Control", RegistryValueKind.String);
-                key.SetValue("DisplayVersion", "3.0.19", RegistryValueKind.String);
+                key.SetValue("DisplayVersion", "3.0.20", RegistryValueKind.String);
                 key.SetValue("Publisher", "Alice Control", RegistryValueKind.String);
                 key.SetValue("InstallLocation", installDirectory, RegistryValueKind.String);
                 key.SetValue("DisplayIcon", executable, RegistryValueKind.String);
                 key.SetValue("UninstallString", "\"" + uninstaller + "\"", RegistryValueKind.String);
                 key.SetValue("NoModify", 1, RegistryValueKind.DWord);
                 key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+            }
+
+            // If the app was installed in a drive root, keep Windows autostart pointed
+            // at the migrated executable instead of reopening the stale root copy.
+            using (RegistryKey runKey = Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\CurrentVersion\Run", true))
+            {
+                if (runKey != null && runKey.GetValue("AliceControl") != null)
+                    runKey.SetValue("AliceControl", "\"" + executable + "\"", RegistryValueKind.String);
             }
         }
 
