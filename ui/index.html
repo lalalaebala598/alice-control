@@ -49,6 +49,10 @@
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
     <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5m4-1v5l3 2"/></symbol>
     <symbol id="i-lyrics" viewBox="0 0 24 24"><path d="M5 4h14M5 9h14M5 14h9M5 19h6"/><path d="M18 14v6m0 0-2-2m2 2 2-2"/></symbol>
+    <symbol id="i-smart-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z"/><path d="M12 7v2m-2-1h4"/></symbol>
+    <symbol id="i-lamp" viewBox="0 0 24 24"><path d="M9 18h6m-5 3h4m-2-19a7 7 0 0 0-4 12.75c.6.4 1 1 1 1.75h6c0-.75.4-1.35 1-1.75A7 7 0 0 0 12 2Z"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M8 3v6m8-6v6M6 9h12v2a6 6 0 0 1-6 6v4m-3-10h6"/></symbol>
+    <symbol id="i-thermometer" viewBox="0 0 24 24"><path d="M14 14.76V5a3 3 0 0 0-6 0v9.76a5 5 0 1 0 6 0Z"/><path d="M11 11v7"/></symbol>
   </svg>
 
   <div class="app-shell">
@@ -62,7 +66,7 @@
         <button class="nav-item active" data-page="overview"><svg><use href="#i-overview"/></svg><span>Обзор</span></button>
         <button class="nav-item" data-page="music"><svg><use href="#i-music"/></svg><span>Музыка</span></button>
         <button class="nav-item" data-page="stations"><svg><use href="#i-speaker"/></svg><span>Мои станции</span></button>
-        <button class="nav-item" data-page="smart-home"><svg><use href="#i-house"/></svg><span>Умный дом</span></button>
+        <button class="nav-item nav-item-smart-home" data-page="smart-home" aria-label="Умный дом"><svg><use href="#i-smart-home"/></svg><span>Умный дом</span></button>
         <button class="nav-item" data-page="alice"><img class="nav-alice-icon" src="../assets/alice-control-icon.png" alt=""><span>Алиса</span></button>
       </nav>
       <div class="sidebar-bottom">
@@ -199,7 +203,7 @@
 
       <section class="page" id="page-music" data-title="Музыка" data-crumb="ПЛЕЕР">
         <section class="surface music-page-surface">
-          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 3.0.34</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
+          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 3.0.35</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
           <div class="music-karaoke-layout" id="musicKaraokeLayout">
           <div class="music-hero">
             <div class="music-cover cover-art"><img id="musicCover" alt="Обложка текущего трека"><div class="cover-placeholder"><span class="cover-wave"><i></i><i></i><i></i><i></i><i></i></span><strong class="cover-fallback-title"></strong><small class="cover-fallback-artist">ALICE CONTROL</small></div></div>
@@ -383,7 +387,7 @@
           <div class="settings-row"><div><strong>Анимации</strong><p>Можно отключить движение и свечение для спокойного режима.</p></div><button class="switch-button" id="animationsToggle" type="button" role="switch" aria-checked="true" aria-label="Анимации интерфейса и станции"><span></span></button></div>
           <div class="settings-row"><div><strong>Качество визуализации</strong><p>Более высокое качество делает сферу детальнее, но использует больше ресурсов видеокарты.</p></div><div class="quality-options" role="group" aria-label="Качество визуализации"><button class="quality-option" type="button" data-graphics-quality="economy">Эконом</button><button class="quality-option" type="button" data-graphics-quality="balanced">Баланс</button><button class="quality-option" type="button" data-graphics-quality="high">Высокое</button></div></div>
           <p class="settings-feedback" id="preferencesStatus" role="status" aria-live="polite"></p>
-          <div class="settings-row update-settings-row"><div><strong>Обновления <span class="version-tag">3.0.34</span></strong><p id="updateStatus">Версия приложения: проверяем…</p></div><div class="update-settings-actions"><small id="updateCheckStatus">Проверка при запуске включена</small><button class="button quiet refresh-animated" id="updateCheckButton"><svg><use href="#i-refresh"/></svg><span>Проверить обновления</span></button></div></div>
+          <div class="settings-row update-settings-row"><div><strong>Обновления <span class="version-tag">3.0.35</span></strong><p id="updateStatus">Версия приложения: проверяем…</p></div><div class="update-settings-actions"><small id="updateCheckStatus">Проверка при запуске включена</small><button class="button quiet refresh-animated" id="updateCheckButton"><svg><use href="#i-refresh"/></svg><span>Проверить обновления</span></button></div></div>
           <div class="settings-row qr-row" id="qrRow" hidden><div><strong>QR-код авторизации</strong><p>Отсканируй код приложением Яндекса и подтверди вход.</p></div><img id="qr" alt="QR-код авторизации Яндекса"></div>
           
           <div class="settings-row app-storage-row"><div><strong>Данные приложения</strong><p>Установленные файлы, пользовательские данные и временный кэш. Размеры считаются отдельно.</p><div class="storage-metrics"><span>Файлы программы <b id="appSizeValue">Считаем…</b></span><span>Настройки и данные <b id="dataSizeValue">Считаем…</b></span><span>Кэш <b id="cacheSizeValue">Считаем…</b></span><span>Всего <b id="totalSizeValue">Считаем…</b></span></div></div><button class="button quiet" id="clearCacheButton" type="button">Очистить кэш</button></div>

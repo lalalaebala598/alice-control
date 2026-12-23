@@ -2905,8 +2905,8 @@ function renderSmartHomeDevices() {
     const hasState = capabilities.some((capability) => capability.state && Object.keys(capability.state).length > 0);
     const stateLabel = hasState ? "Состояние получено" : "Нет данных о состоянии";
     const stateClass = hasState ? "is-reported" : "is-unknown";
-    const glyph = /light|lamp/.test(device.type || "") ? "✧" : /socket|switch/.test(device.type || "") ? "⌁" : /climate|thermostat/.test(device.type || "") ? "♨" : /sensor/.test(device.type || "") ? "◉" : "⌂";
-    return `<article class="smart-device-card" style="--device-index:${Math.min(index, 12)}"><div class="smart-device-card-top"><span class="smart-device-glyph">${glyph}</span><span class="smart-device-room">${smartHomeEscape(room)}</span></div><div class="smart-device-meta"><span class="smart-device-state ${stateClass}"><i></i>${stateLabel}</span><span class="smart-device-capability-count">${capabilities.length ? `${capabilities.length} функций` : "Без команд"}</span></div><h4>${smartHomeEscape(device.name || "Устройство")}</h4><p>${smartHomeEscape(type || "Устройство умного дома")}</p><div class="smart-device-controls">${smartHomeCapabilityControls(device)}</div></article>`;
+    const glyph = /light|lamp/.test(device.type || "") ? "i-lamp" : /socket|switch/.test(device.type || "") ? "i-plug" : /climate|thermostat/.test(device.type || "") ? "i-thermometer" : /sensor/.test(device.type || "") ? "i-sparkles" : "i-smart-home";
+    return `<article class="smart-device-card" style="--device-index:${Math.min(index, 12)}"><div class="smart-device-card-top"><span class="smart-device-glyph"><svg aria-hidden="true"><use href="#${glyph}"/></svg></span><span class="smart-device-room">${smartHomeEscape(room)}</span></div><div class="smart-device-meta"><span class="smart-device-state ${stateClass}"><i></i>${stateLabel}</span><span class="smart-device-capability-count">${capabilities.length ? `${capabilities.length} функций` : "Без команд"}</span></div><h4>${smartHomeEscape(device.name || "Устройство")}</h4><p>${smartHomeEscape(type || "Устройство умного дома")}</p><div class="smart-device-controls">${smartHomeCapabilityControls(device)}</div></article>`;
   }).join("");
 }
 function renderSmartHomeScenes() {
@@ -2916,7 +2916,7 @@ function renderSmartHomeScenes() {
     root.innerHTML = '<div class="smart-home-empty">Пока нет сценариев. Создай их в приложении «Дом с Алисой».</div>';
     return;
   }
-  root.innerHTML = scenarios.map((scenario) => `<button class="smart-home-scene" type="button" data-smart-scenario="${smartHomeEscape(scenario.id)}"><span class="scene-glyph">✦</span><span><b>${smartHomeEscape(scenario.name || "Сценарий")}</b><small>Запустить сценарий</small></span><span class="scene-arrow">↗</span></button>`).join("");
+  root.innerHTML = scenarios.map((scenario) => `<button class="smart-home-scene" type="button" data-smart-scenario="${smartHomeEscape(scenario.id)}"><span class="scene-glyph"><svg aria-hidden="true"><use href="#i-sparkles"/></svg></span><span><b>${smartHomeEscape(scenario.name || "Сценарий")}</b><small>Запустить сценарий</small></span><span class="scene-arrow">↗</span></button>`).join("");
 }
 function renderSmartHomeData(raw) {
   try { smartHomeSnapshot = typeof raw === "string" ? JSON.parse(raw) : raw; } catch { return; }
