@@ -414,7 +414,9 @@ el("musicRefresh").addEventListener("click", refresh);
 el("loginButton").addEventListener("click", () => backend && backend.startQrLogin());
 el("logoutButton").addEventListener("click", () => backend && backend.logout());
 el("updateCheckButton").addEventListener("click", () => {
-  if (!backend) return;
+  if (!backend) { toast("Сервис обновлений ещё не готов."); return; }
+  animateRefresh(el("updateCheckButton"));
+  el("updateCheckStatus").textContent = "Запрашиваем список релизов GitHub…";
   backend.checkForUpdates(true);
 });
 
@@ -778,11 +780,17 @@ function clearPlayerState() {
 }
 
 function refresh() {
-  if (!backend || !selected || document.hidden) return;
+  const button = el("refreshButton");
+  if (!backend || !selected || document.hidden) {
+    if (!selected) el("lastUpdate").textContent = "Сначала выбери Яндекс Станцию.";
+    return;
+  }
   if (!authConnected) {
     el("lastUpdate").textContent = "Подключи аккаунт Яндекса в настройках, чтобы читать состояние станции.";
     return;
   }
+  animateRefresh(button);
+  el("lastUpdate").textContent = "Обновляем состояние станции…";
   backend.refreshState(selected);
 }
 
@@ -797,10 +805,10 @@ function renderState(raw) {
   } else if (performance.now() >= optimisticPlaybackUntil) {
     optimisticPlaybackValue = null;
   }
-  // Persist from the same normalized state that drives the visible player.
-  // The backend poller remains a second capture path; history.py deduplicates
-  // identical consecutive track/station pairs, so this is safe to retry on polls.
-  if (state.playing === true && String(state.title || "").trim()) {
+  // Persist every concrete track observed from the station. Some firmware
+  // reports a stale/false playing flag during track transitions; the backend
+  // deduplicates consecutive track/station snapshots before writing history.
+  if (String(state.title || "").trim()) {
     const device = selectedDevice();
     const title = String(state.title || "").trim();
     const artist = String(state.artist || "").trim() || "Неизвестный исполнитель";

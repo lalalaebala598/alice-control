@@ -654,11 +654,9 @@ class Backend(QObject):
         """Persist every newly observed track; tolerate firmware with unknown play state."""
         if not isinstance(state, dict):
             return
-        # Explicit pause/stop is not a listening event. Unknown state is accepted
-        # when the station reports a concrete track, since some firmware omits
-        # the boolean while still returning the active player metadata.
-        if state.get("playing") is False:
-            return
+        # History tracks the station's concrete current selection. Firmware can
+        # briefly report a stale paused flag while the player advances, so do not
+        # discard a real track solely because the transport flag is false.
         title = str(state.get("title") or "").strip()
         if not title:
             return
