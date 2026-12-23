@@ -3,11 +3,29 @@ from __future__ import annotations
 
 import logging
 import re
+import time
 from typing import Any
 
 from .music_library import MusicLibraryError, _client, _hydrate_track, _resolve_track_id, _value, _artists
 
 logger = logging.getLogger(__name__)
+
+
+def advance_playback_position(position: int | float, captured_at: float, playing: bool, now: float | None = None) -> int:
+    """Advance a captured track position by the time spent preparing its stream."""
+    base = max(0.0, float(position or 0))
+    if not playing:
+        return int(base)
+    current = time.monotonic() if now is None else float(now)
+    elapsed = max(0.0, current - float(captured_at))
+    return int(base + elapsed)
+
+
+def clamp_seek_position(position_ms: int, duration_ms: int) -> int:
+    """Keep a seek target inside the playable media range."""
+    target = max(0, int(position_ms))
+    duration = max(0, int(duration_ms))
+    return min(target, max(0, duration - 250)) if duration else target
 
 
 def resolve_track_stream(x_token: str, track_id: str, title: str, artist: str = "") -> dict[str, Any]:
