@@ -844,7 +844,7 @@ test("Smart Home is a single primary destination and uses consistent vector devi
   assert.match(html, /id="i-lamp"/);
   assert.match(html, /id="i-plug"/);
   assert.match(html, /id="i-thermometer"/);
-  assert.match(app, /smart-device-glyph"><svg aria-hidden="true"><use href="#\$\{glyph\}"/><\/svg>/);
+  assert.ok(app.includes('smart-device-glyph"><svg aria-hidden="true"><use href="#${glyph}"/></svg>'));
   assert.match(styles, /Alice Control 3\.0\.35/);
   assert.match(styles, /\.nav-item\.active:before/);
   assert.match(styles, /prefers-reduced-motion:\s*reduce/);
