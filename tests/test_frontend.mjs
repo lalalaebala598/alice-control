@@ -781,7 +781,7 @@ test('liked library uses custom branded sort menu instead of native Windows sele
 test('liked navigation and category tabs use dedicated heart, artist, and dislike icon treatments', () => {
   assert.match(html, /id="i-artist"/);
   assert.match(html, /id="i-thumb-down"/);
-  assert.ok(html.includes('data-liked-view="artists"><svg><use href="#i-artist"/></svg>'));
-  assert.ok(html.includes('data-liked-view="disliked"><svg><use href="#i-thumb-down"/></svg>'));
+  assert.match(html, /data-liked-view="artists"[^>]*><svg><use href="#i-artist"\/>/);
+  assert.match(html, /data-liked-view="disliked"[^>]*><svg><use href="#i-thumb-down"\/>/);
   assert.match(styles, /\.nav-item\[data-page="liked"\] svg\{color:#ff5578/);
 });
