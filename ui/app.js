@@ -1131,7 +1131,7 @@ function renderHistoryCoverResult(request,result){
     image.removeAttribute("src");frame?.classList.add("no-cover");frame?.classList.remove("has-cover");
   }
 }
-function renderListeningHistory(raw){let result;try{result=typeof raw==="string"?JSON.parse(raw):raw;}catch{result=null;}const list=el("historyList");if(!list)return;const items=result?.ok&&Array.isArray(result.items)?result.items:[];listeningHistoryItems=items;renderListeningStats(items);el("historyCount").textContent=String(items.length);el("historyStatus").textContent=result?.error||(items.length?"История сохраняется локально на этом компьютере · последние "+items.length+" записей.":"Как только начнётся воспроизведение, треки появятся здесь автоматически.");renderFilteredListeningHistory();}
+function renderListeningHistory(raw){let result;try{result=typeof raw==="string"?JSON.parse(raw):raw;}catch{result=null;}const list=el("historyList");if(!list)return;const items=result?.ok&&Array.isArray(result.items)?result.items:[];listeningHistoryItems=items;renderListeningStats(items);el("historyCount").textContent=String(items.length);el("historyStatus").textContent=result?.error||(items.length?"История сохраняется локально на этом компьютере · последние "+items.length+" записей.":"Как только начнётся воспроизведение, треки появятся здесь автоматически.");renderFilteredListeningHistory();renderHistoryArtistGrid();if(selectedHistoryArtist){const match=historyArtists().find(item=>item.name.toLocaleLowerCase("ru-RU")===selectedHistoryArtist.toLocaleLowerCase("ru-RU"));if(match)openHistoryArtist(match.name);else closeHistoryArtist();}}
 function historyTrackCard(item,index,container){
   const card=document.createElement("article");card.className="history-card";
   const art=document.createElement("div");art.className="history-art no-cover";
@@ -1139,7 +1139,7 @@ function historyTrackCard(item,index,container){
   const fallback=document.createElement("span");fallback.className="history-art-fallback";fallback.textContent="♪";art.append(fallback);
   const copy=document.createElement("div");copy.className="history-copy";
   const title=document.createElement("strong");title.textContent=item.title||"Без названия";
-  const artist=document.createElement("span");artist.className="history-artist";makeArtistLinks(artist,item.artist||"Исполнитель не указан");
+  const artist=document.createElement("span");artist.className="history-artist";const artistButton=document.createElement("button");artistButton.type="button";artistButton.className="artist-name-link";artistButton.textContent=historyArtistName(item.artist);artistButton.addEventListener("click",event=>{event.stopPropagation();openHistoryArtist(historyArtistName(item.artist));});artist.append(artistButton);
   const album=document.createElement("small");album.className="history-album";album.textContent=item.album||"Альбом не указан";
   const meta=document.createElement("small");meta.className="history-meta";meta.textContent=[formatHistoryDate(item.playedAt),formatHistoryDuration(item.duration),item.station||"Устройство не указано"].filter(Boolean).join("  ·  ");
   copy.append(title,artist,album,meta);const number=document.createElement("span");number.className="history-index";number.textContent=String(index+1).padStart(2,"0");
@@ -2043,10 +2043,16 @@ function renderCoverReady(raw) {
   const libraryRequest = libraryCoverRequests.get(result.id);
   if (libraryRequest) {
     libraryCoverRequests.delete(result.id);
+    if (libraryRequest.source === "history") {
+      renderHistoryCoverResult(libraryRequest, result);
+      return;
+    }
+    if (!libraryRequest.image?.isConnected) return;
     if (result.data) {
       libraryRequest.image.onload = () => {
         if (libraryRequest.image.naturalWidth > 0) libraryRequest.image.parentElement?.classList.remove("no-cover");
       };
+      libraryRequest.image.onerror = () => libraryRequest.image.parentElement?.classList.add("no-cover");
       libraryRequest.image.src = result.data;
     } else if (libraryRequest.source === "direct" && libraryRequest.item.kind !== "playlist") {
       const item = libraryRequest.item;
