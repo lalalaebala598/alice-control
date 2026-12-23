@@ -442,7 +442,10 @@ el("updateAction").addEventListener("click", () => {
   }
   if (!availableUpdate) return;
   el("updateAction").disabled = true;
-  el("updateAction").querySelector("span").textContent = "Скачиваем…";
+  el("updateAction").querySelector("span").textContent = "Подготовка…";
+  el("updateBanner").classList.add("is-updating");
+  el("updateProgress").hidden = false;
+  el("updateProgressFill").style.width = "0%";
   el("updateSummary").textContent = `Загружаем версию ${availableUpdate.version} и проверяем файл.`;
   el("updateCheckStatus").textContent = `Загрузка ${availableUpdate.version}…`;
   backend.downloadUpdate(availableUpdate.downloadUrl, availableUpdate.digest, availableUpdate.assetName);
@@ -476,7 +479,9 @@ function renderUpdateCheck(raw) {
   const notes = String(result.notes || "").replace(/[`*_>#]/g, " ").replace(/\s+/g, " ").trim();
   el("updateSummary").textContent = notes ? notes.slice(0, 210) : "Новая версия Alice Control уже вышла. Её можно скачать прямо здесь.";
   el("updateAction").disabled = false;
-  el("updateAction").querySelector("span").textContent = "Скачать обновление";
+  el("updateAction").querySelector("span").textContent = "Обновить сейчас";
+  el("updateBanner").classList.remove("is-updating");
+  el("updateProgress").hidden = true;
   el("updateBanner").hidden = false;
   el("updateStatus").textContent = `Найдена версия ${result.version} · установлена ${currentVersion}`;
   el("updateCheckStatus").textContent = "Доступна новая версия.";
@@ -490,7 +495,10 @@ function renderUpdateCheck(raw) {
 }
 
 function renderUpdateProgress(percent) {
-  const message = percent >= 100 ? "Проверяем файл обновления…" : `Загружаем обновление… ${percent}%`;
+  const safePercent = Math.max(0, Math.min(100, Number(percent) || 0));
+  const message = safePercent >= 100 ? "Проверяем безопасность файла…" : `Загружаем обновление… ${safePercent}%`;
+  el("updateProgress").hidden = false;
+  el("updateProgressFill").style.width = `${safePercent}%`;
   el("updateSummary").textContent = message;
   el("updateCheckStatus").textContent = message;
 }
@@ -500,18 +508,21 @@ function renderUpdateDownload(raw) {
   try { result = JSON.parse(raw); } catch { result = { error: "Не удалось подготовить установщик." }; }
   if (result.error) {
     el("updateAction").disabled = false;
-    el("updateAction").querySelector("span").textContent = "Повторить загрузку";
+    el("updateAction").querySelector("span").textContent = "Повторить";
+    el("updateBanner").classList.remove("is-updating");
+    el("updateProgress").hidden = true;
     el("updateSummary").textContent = result.error;
     el("updateCheckStatus").textContent = result.error;
     toast(result.error);
     return;
   }
   downloadedInstaller = result.path;
-  el("updateTitle").textContent = `Обновление ${result.version} готово`;
-  el("updateSummary").textContent = "Файл проверен. Запускаем установку…";
+  el("updateTitle").textContent = `Устанавливаем Alice Control ${result.version}`;
+  el("updateSummary").textContent = "Файл проверен. Закрываем приложение и устанавливаем обновление…";
+  el("updateProgressFill").style.width = "100%";
   el("updateAction").disabled = true;
-  el("updateAction").querySelector("span").textContent = "Устанавливаем…";
-  el("updateCheckStatus").textContent = "Файл проверен. Приложение перезапустится после установки.";
+  el("updateAction").querySelector("span").textContent = "Перезапуск…";
+  el("updateCheckStatus").textContent = "Проверка пройдена. Alice Control перезапустится автоматически.";
   toast(`Устанавливаем Alice Control ${result.version}.`);
   backend.installUpdate(downloadedInstaller);
 }
