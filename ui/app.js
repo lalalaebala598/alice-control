@@ -1314,13 +1314,9 @@ document.addEventListener("click", event => {
   if (!target) return;
   const close = target.closest("[data-close-artist-profile]");
   if (close) { event.preventDefault(); event.stopImmediatePropagation(); closeArtistProfile(); return; }
-  const card = target.closest(".artist-card");
-  if (card) {
-    event.preventDefault(); event.stopImmediatePropagation();
-    const artist = artistByName(card.dataset.artistName || card.querySelector(".artist-card-copy strong")?.textContent || "");
-    if (artist) openArtistProfile(artist);
-    return;
-  }
+  // Artist cards own their click handler and pass the exact artist object.
+  // Do not intercept them here: a name-only lookup can fail for duplicate/normalized
+  // artist names and stopImmediatePropagation would then swallow the real card click.
   const link = target.closest(".artist-name-link,.artist-picker-choice");
   if (link) {
     event.preventDefault(); event.stopImmediatePropagation();
@@ -1411,7 +1407,7 @@ function renderLikedPage(){
   if(!artists.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="Исполнители появятся здесь, когда в любимых треках будет доступна информация об артистах.";grid.append(empty);}
   else for(const artist of artists){const card=document.createElement("button");card.type="button";card.className="artist-card";card.dataset.artistName=artist.name;card.dataset.artistId=String(artist.id||"");const cover=createLibraryCover({...artist,kind:"artist"},"artist-card-cover");
     const copy=document.createElement("span");copy.className="artist-card-copy";const name=document.createElement("strong");name.textContent=artist.name;const count=document.createElement("small");count.textContent=`${artist.trackCount||0} треков`;
-    copy.append(name,count);card.append(cover,copy);card.setAttribute("aria-label",`Открыть профиль исполнителя ${artist.name}`);card.style.pointerEvents="auto";card.onclick=event=>{event.preventDefault();event.stopPropagation();openArtistProfile(artist);};grid.append(card);}
+    copy.append(name,count);card.append(cover,copy);card.setAttribute("aria-label",`Открыть профиль исполнителя ${artist.name}`);card.style.pointerEvents="auto";card.disabled=false;card.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();openArtistProfile(artist);});grid.append(card);}
   const query=String(el("likedSearch")?.value||"").trim().toLocaleLowerCase();renderLikedTrackList(el("likedTracksGrid"),query?tracks.filter(item=>`${item.title||""} ${item.artist||""}`.toLocaleLowerCase().includes(query)):tracks);renderLikedTrackList(el("likedDislikedTracksGrid"),disliked,"Пока нет треков с дизлайком.");
   if(selectedLikedArtist){const updated=artists.find(a=>a.id===selectedLikedArtist.id||a.name===selectedLikedArtist.name);if(updated)renderLikedArtistDetail(updated);}
 }
