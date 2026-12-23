@@ -651,26 +651,33 @@ class Backend(QObject):
             self.loadMusicLibrary(True)
 
     def _record_playing_state(self, device_key, device, state):
-        """Persist each newly observed playing track independently of the WebView."""
-        if not isinstance(state, dict) or state.get("playing") is not True:
+        """Persist every newly observed track; tolerate firmware with unknown play state."""
+        if not isinstance(state, dict):
+            return
+        # Explicit pause/stop is not a listening event. Unknown state is accepted
+        # when the station reports a concrete track, since some firmware omits
+        # the boolean while still returning the active player metadata.
+        if state.get("playing") is False:
             return
         title = str(state.get("title") or "").strip()
         if not title:
             return
         artist = str(state.get("artist") or "").strip() or "Неизвестный исполнитель"
         album = str(state.get("album") or "").strip()
-        track_key = "|".join(part.casefold() for part in (title, artist, album))
+        source_track_id = str(state.get("track_id") or state.get("trackId") or "").strip()
+        identity = source_track_id or "|".join(part.casefold() for part in (title, artist, album))
+        track_key = "|".join(part.casefold() for part in (identity, title, artist, album))
+        station = str(device.get("name") or device.get("model") or device.get("service_name") or "Яндекс Станция")
         with self._lock:
             if self._history_last_track_by_device.get(device_key) == track_key:
                 return
         try:
             add_listening_history({
                 "title": title, "artist": artist, "album": album, "trackKey": track_key,
-                "station": str(device.get("name") or device.get("model") or "Яндекс Станция"),
-                "duration": state.get("duration") or 0,
+                "station": station, "duration": state.get("duration") or 0,
             })
-        except (ValueError, TypeError, OSError):
-            logger.warning("Не удалось сохранить историю воспроизведения для станции %s", device_key, exc_info=True)
+        except Exception:
+            logger.exception("Не удалось сохранить историю воспроизведения для станции %s", device_key)
             return
         with self._lock:
             self._history_last_track_by_device[device_key] = track_key
@@ -1116,6 +1123,13 @@ class Backend(QObject):
         self._pc_pending_position_ms = max(0, int(float(result.get("start_position") or 0) * 1000))
         self._pc_pending_playing = bool(result.get("resume_playing", True))
         self._pc_mode = True
+        # Local headphone playback is still a listening event. The Station is
+        # paused during handoff, so relying only on Station polling loses tracks.
+        station_device = self._device(self._pc_station_key)
+        if station_device and self._pc_pending_playing:
+            self._record_playing_state(self._pc_station_key, station_device, {
+                **self._pc_track, "playing": True, "duration": result.get("duration") or 0,
+            })
         self._pc_player.setSource(QUrl(result["url"]))
         self.pcPlaybackChanged.emit(json.dumps({"mode": "starting", **self._pc_track}, ensure_ascii=False))
         self._try_start_pc_stream()
