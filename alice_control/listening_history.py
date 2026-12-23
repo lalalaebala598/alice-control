@@ -11,7 +11,9 @@ from typing import Any
 
 from .storage import app_data_dir
 
-HISTORY_FILE = app_data_dir() / "listening_history.json"
+DATA_DIRECTORY = app_data_dir()
+HISTORY_FILE = DATA_DIRECTORY / "listening_history_v2.json"
+LEGACY_HISTORY_FILE = DATA_DIRECTORY / "listening_history.json"
 MAX_HISTORY_ITEMS = 500
 
 
@@ -35,9 +37,17 @@ def _duration(value: Any) -> int:
 class ListeningHistoryStore:
     """Single-writer store. The backend records station state; the UI is read-only."""
 
-    def __init__(self, path: Path = HISTORY_FILE):
-        self.path = Path(path)
+    def __init__(self, path: Path | None = None):
+        self.path = Path(path) if path is not None else HISTORY_FILE
         self._lock = threading.RLock()
+        # The previous history pipeline could persist records that the UI could
+        # never read correctly. Start with a genuinely clean v2 store and remove
+        # that obsolete file once when the application starts.
+        if path is None:
+            try:
+                LEGACY_HISTORY_FILE.unlink(missing_ok=True)
+            except OSError:
+                pass
 
     def list(self) -> list[dict[str, Any]]:
         with self._lock:
