@@ -15,7 +15,7 @@ from urllib.parse import urlparse
 
 from alice_control.storage import app_data_dir
 
-APP_VERSION = "3.0.33"
+APP_VERSION = "3.0.34"
 CONFIG_PATH = Path(__file__).resolve().parent.parent / "update_config.json"
 MAX_INSTALLER_SIZE = 512 * 1024 * 1024
 VERSION_RE = re.compile(
