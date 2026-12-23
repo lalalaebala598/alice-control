@@ -1,18 +1,50 @@
-/* Audio Sphere: replaces the decorative 3D product render with a music-led visual. */
-#speakerStage{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(340px,42vw,520px);background:radial-gradient(ellipse at 50% 52%,rgba(108,76,151,.15),transparent 58%),linear-gradient(145deg,rgba(18,15,27,.96),rgba(9,9,15,.98))}
+/* Premium album-reactive Audio Sphere stage. */
+#speakerStage{
+  position:relative;isolation:isolate;overflow:hidden;
+  min-height:clamp(360px,43vw,540px);
+  background:
+    radial-gradient(ellipse at 50% 48%,rgba(83,67,118,.2),transparent 42%),
+    radial-gradient(ellipse at 50% 100%,rgba(42,35,65,.2),transparent 58%),
+    linear-gradient(145deg,#111019 0%,#090910 54%,#0d0b14 100%);
+}
+#speakerStage::before{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.018),transparent 22%,transparent 78%,rgba(0,0,0,.2));
+}
 #speakerStage #speakerCanvas,#speakerStage .stage-fx-canvas{display:none!important}
-#speakerStage #audioSphereCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2;touch-action:pan-y;opacity:1;transition:opacity .45s ease}
-#speakerStage .stage-orbit{opacity:.12;pointer-events:none}
-#speakerStage .stage-glow{opacity:.18;filter:blur(70px)}
+#speakerStage #audioSphereCanvas{
+  position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2;
+  touch-action:pan-y;opacity:1;transition:opacity .5s ease,filter .5s ease;
+}
+#speakerStage .stage-orbit{opacity:.035;pointer-events:none}
+#speakerStage .stage-glow{opacity:.1;filter:blur(100px)}
 #speakerStage .model-loading,#speakerStage .drag-hint{display:none!important}
-#speakerStage .stage-caption{position:absolute;z-index:3;left:22px;bottom:20px;max-width:calc(100% - 44px);padding:9px 13px;border:1px solid rgba(255,255,255,.09);border-radius:999px;background:rgba(10,9,16,.55);backdrop-filter:blur(18px);font-size:11px;letter-spacing:.04em}
-#speakerStage .audio-sphere-caption{position:absolute;z-index:3;right:22px;bottom:22px;display:flex;align-items:center;gap:8px;color:rgba(229,219,244,.58);font-size:9px;font-weight:750;letter-spacing:.16em;pointer-events:none}
-.audio-sphere-live-dot{width:6px;height:6px;border-radius:50%;background:var(--cover-accent,#b78cdb);box-shadow:0 0 12px var(--cover-accent,#b78cdb)}
-#speakerStage.is-playing .audio-sphere-live-dot{animation:sphere-live 1.15s ease-in-out infinite}
+#speakerStage .stage-caption{
+  position:absolute;z-index:4;left:22px;bottom:20px;max-width:calc(100% - 44px);
+  padding:9px 14px;border:1px solid rgba(255,255,255,.075);border-radius:999px;
+  background:rgba(9,8,14,.48);backdrop-filter:blur(22px);
+  color:rgba(245,241,250,.72);font-size:11px;letter-spacing:.035em;
+}
+#speakerStage .audio-sphere-caption{
+  position:absolute;z-index:4;right:22px;bottom:22px;display:flex;align-items:center;gap:8px;
+  color:rgba(229,219,244,.44);font-size:9px;font-weight:700;letter-spacing:.19em;
+  pointer-events:none;text-transform:uppercase;
+}
+.audio-sphere-live-dot{
+  width:5px;height:5px;border-radius:50%;background:var(--cover-accent,#b78cdb);
+  box-shadow:0 0 14px var(--cover-accent,#b78cdb);
+}
+#speakerStage.is-playing .audio-sphere-live-dot{animation:sphere-live 1.7s ease-in-out infinite}
 #speakerStage .stage-lyrics-panel{z-index:5}
-#speakerStage.is-lyrics-open #audioSphereCanvas{opacity:.12;filter:blur(8px)}
+#speakerStage.is-lyrics-open #audioSphereCanvas{opacity:.12;filter:blur(12px)}
 #speakerStage.is-hidden #audioSphereCanvas{opacity:0}
-.audio-sphere-appearance,.model-note{display:none!important}\n#speakerStage .stage-glow{z-index:0}\n#speakerStage .stage-orbit{z-index:0}\n#speakerStage .stage-caption{z-index:4}
-@keyframes sphere-live{50%{opacity:.35;transform:scale(.72)}}
-@media(max-width:700px){#speakerStage{min-height:320px}#speakerStage .stage-caption{left:13px;bottom:14px}#speakerStage .audio-sphere-caption{right:13px;bottom:17px;font-size:8px}}
-@media(prefers-reduced-motion:reduce){#speakerStage.is-playing .audio-sphere-live-dot{animation:none}}
+.audio-sphere-appearance,.model-note{display:none!important}
+@keyframes sphere-live{50%{opacity:.38;transform:scale(.78)}}
+@media(max-width:700px){
+  #speakerStage{min-height:320px}
+  #speakerStage .stage-caption{left:13px;bottom:14px}
+  #speakerStage .audio-sphere-caption{right:13px;bottom:17px;font-size:8px}
+}
+@media(prefers-reduced-motion:reduce){
+  #speakerStage.is-playing .audio-sphere-live-dot{animation:none}
+}
