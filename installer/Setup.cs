@@ -114,7 +114,7 @@ namespace AliceControlSetup
             header.Controls.Add(brand);
 
             Label versionBadge = new Label();
-            versionBadge.Text = "3.0.16";
+            versionBadge.Text = "3.0.17";
             versionBadge.AutoSize = true;
             versionBadge.Font = new Font("Segoe UI Semibold", 7.5F, FontStyle.Bold);
             versionBadge.ForeColor = Lavender;
@@ -376,7 +376,7 @@ namespace AliceControlSetup
                 string executable = Path.Combine(installDirectory, "AliceControl.exe");
                 string uninstaller = Path.Combine(installDirectory, "Uninstall Alice Control.exe");
                 key.SetValue("DisplayName", "Alice Control", RegistryValueKind.String);
-                key.SetValue("DisplayVersion", "3.0.16", RegistryValueKind.String);
+                key.SetValue("DisplayVersion", "3.0.17", RegistryValueKind.String);
                 key.SetValue("Publisher", "Alice Control", RegistryValueKind.String);
                 key.SetValue("InstallLocation", installDirectory, RegistryValueKind.String);
                 key.SetValue("DisplayIcon", executable, RegistryValueKind.String);
