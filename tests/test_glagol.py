@@ -54,3 +54,18 @@ def test_ignores_unrelated_message_metadata():
 def test_response_parser_stops_at_reasonable_depth():
     event = {"payload": {"payload": {"payload": {"payload": {"text": "Глубокий ответ."}}}}}
     assert _extract_response_text(event) == "Глубокий ответ."
+
+
+
+def test_response_diagnostic_reports_paths_without_text_contents():
+    from alice_control.glagol import _response_text_field_paths
+
+    event = {
+        "status": "SUCCESS",
+        "payload": {"speech": {"outputSpeech": {"text": "Секретный текст ответа"}}},
+    }
+    paths = _response_text_field_paths(event)
+    assert "payload.speech" in paths
+    assert "payload.speech.outputSpeech" in paths
+    assert "payload.speech.outputSpeech.text" in paths
+    assert "Секретный текст ответа" not in " ".join(paths)

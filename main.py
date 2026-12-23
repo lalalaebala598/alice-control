@@ -52,6 +52,22 @@ COVER_CACHE_MAX_BYTES = 128 * 1024 * 1024
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger("alice_control")
+try:
+    from logging.handlers import RotatingFileHandler
+
+    _log_dir = app_data_dir() / "logs"
+    _log_dir.mkdir(parents=True, exist_ok=True)
+    _file_handler = RotatingFileHandler(
+        _log_dir / "alice-control.log",
+        maxBytes=2 * 1024 * 1024,
+        backupCount=2,
+        encoding="utf-8",
+    )
+    _file_handler.setLevel(logging.INFO)
+    _file_handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
+    logging.getLogger().addHandler(_file_handler)
+except OSError:
+    logger.warning("Не удалось включить локальный файл журнала диагностики.")
 
 
 def _prune_cover_cache() -> None:
