@@ -471,10 +471,10 @@ namespace AliceControlSetup
             // If the app was installed in a drive root, keep Windows autostart pointed
             // at the migrated executable instead of reopening the stale root copy.
             using (RegistryKey runKey = Registry.CurrentUser.OpenSubKey(
-                @"Software\\Microsoft\\Windows\\CurrentVersion\\Run", true))
+                @"Software\Microsoft\Windows\CurrentVersion\Run", true))
             {
                 if (runKey != null && runKey.GetValue("AliceControl") != null)
-                    runKey.SetValue("AliceControl", "\\"" + executable + "\\"", RegistryValueKind.String);
+                    runKey.SetValue("AliceControl", "\"" + executable + "\"", RegistryValueKind.String);
             }
         }
 
