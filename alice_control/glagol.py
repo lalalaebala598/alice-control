@@ -120,7 +120,8 @@ class GlagolClient:
         return {"conversationToken": token, "id": str(uuid.uuid4()), "payload": command, "sentTime": int(time.time() * 1000)}
 
     async def send_text(self, device: dict[str, Any], text: str, wait_for_response: bool = True) -> str:
-        timeout = aiohttp.ClientTimeout(total=22)
+        # Fire-and-forget transport commands must not inherit the long voice-response timeout.
+        timeout = aiohttp.ClientTimeout(total=6 if not wait_for_response else 22, connect=3, sock_connect=3)
         async with aiohttp.ClientSession(timeout=timeout) as session:
             token = await self._token(session, device)
             async with session.ws_connect(f"wss://{device['ip']}:{device['port']}", ssl=False, heartbeat=25) as ws:
