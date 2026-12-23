@@ -224,10 +224,28 @@
         <section class="surface liked-page-surface">
           <div class="liked-page-heading"><div><div class="eyebrow">ТВОЯ КОЛЛЕКЦИЯ ЯНДЕКС МУЗЫКИ</div><h2><svg class="liked-title-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>Мне нравится <span class="liked-count" id="likedCount">0</span></h2><p id="likedSyncStatus">Подключаем музыкальную библиотеку…</p></div>
             <div class="liked-heading-actions"><button class="button quiet" id="likedLibraryRefresh" type="button"><svg><use href="#i-refresh"/></svg><span>Синхронизировать</span></button><button class="button primary liked-play-all" id="likedPlayAll" type="button"><svg><use href="#i-play"/></svg><span>Включить всё</span></button></div></div>
-          <div id="likedLibraryHome">
-            <section class="liked-section"><div class="liked-section-heading"><div><div class="eyebrow">ТВОИ ИСПОЛНИТЕЛИ</div><h3>Исполнители</h3></div><small id="likedArtistCount">0 исполнителей</small></div><div class="artist-grid" id="likedArtistsGrid"><div class="empty-state">Исполнители появятся после синхронизации.</div></div></section>
-            <section class="liked-section"><div class="liked-section-heading"><div><div class="eyebrow">СОХРАНЁННАЯ МУЗЫКА</div><h3>Любимые треки</h3></div><label class="library-search liked-search"><svg><use href="#i-search"/></svg><input id="likedSearch" type="search" placeholder="Найти трек или исполнителя…" autocomplete="off"></label></div><div class="library-grid liked-track-grid" id="likedTracksGrid"><div class="empty-state">Загружаем любимые треки…</div></div></section>
-            <section class="liked-section"><div class="liked-section-heading"><div><div class="eyebrow">ТВОИ ОТМЕТКИ</div><h3>Не рекомендовать</h3></div><small id="likedDislikedCount">0 треков</small></div><div class="library-grid liked-track-grid" id="likedDislikedTracksGrid"><div class="empty-state">Треки с дизлайком появятся здесь.</div></div></section>
+          <div class="liked-library-toolbar" id="likedLibraryHome">
+            <div class="liked-library-tabs" role="tablist" aria-label="Разделы коллекции">
+              <button class="liked-library-tab is-active" type="button" data-liked-view="tracks" role="tab" aria-selected="true"><svg><use href="#i-music"/></svg><span>Треки</span><b id="likedTabTrackCount">0</b></button>
+              <button class="liked-library-tab" type="button" data-liked-view="artists" role="tab" aria-selected="false"><svg><use href="#i-users"/></svg><span>Исполнители</span><b id="likedTabArtistCount">0</b></button>
+              <button class="liked-library-tab" type="button" data-liked-view="disliked" role="tab" aria-selected="false"><svg><use href="#i-thumbs-down"/></svg><span>Не рекомендовать</span><b id="likedTabDislikedCount">0</b></button>
+            </div>
+            <div class="liked-library-controls">
+              <label class="library-search liked-search"><svg><use href="#i-search"/></svg><input id="likedSearch" type="search" placeholder="Найти трек или исполнителя…" autocomplete="off"></label>
+              <label class="liked-sort-label"><span>Сортировка</span><select id="likedSort"><option value="recent">Недавно добавленные</option><option value="title">По названию</option><option value="artist">По исполнителю</option></select></label>
+            </div>
+            <section class="liked-section liked-view-panel" data-liked-panel="tracks" role="tabpanel">
+              <div class="liked-section-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА</div><h3>Любимые треки</h3></div><small id="likedTrackSummary">Все сохранённые треки</small></div>
+              <div class="library-grid liked-track-grid" id="likedTracksGrid"><div class="empty-state">Загружаем любимые треки…</div></div>
+            </section>
+            <section class="liked-section liked-view-panel" data-liked-panel="artists" role="tabpanel" hidden>
+              <div class="liked-section-heading"><div><div class="eyebrow">ТВОЯ КОЛЛЕКЦИЯ</div><h3>Исполнители</h3></div><small id="likedArtistCount">0 исполнителей</small></div>
+              <div class="artist-grid" id="likedArtistsGrid"><div class="empty-state">Исполнители появятся после синхронизации.</div></div>
+            </section>
+            <section class="liked-section liked-view-panel" data-liked-panel="disliked" role="tabpanel" hidden>
+              <div class="liked-section-heading"><div><div class="eyebrow">ТВОИ ОТМЕТКИ</div><h3>Не рекомендовать</h3></div><small id="likedDislikedCount">0 треков</small></div>
+              <div class="library-grid liked-track-grid" id="likedDislikedTracksGrid"><div class="empty-state">Треки с дизлайком появятся здесь.</div></div>
+            </section>
           </div>
           <div class="liked-artist-detail" id="likedArtistDetail" hidden><button class="button quiet liked-back-button" id="likedArtistBack" type="button">← Назад к коллекции</button>
             <div class="artist-hero"><div class="artist-hero-cover" id="likedArtistCover"><span>♪</span></div><div class="artist-hero-copy"><div class="eyebrow">ПРОФИЛЬ ИСПОЛНИТЕЛЯ</div><h2 id="likedArtistName">Исполнитель</h2><p id="likedArtistMeta">Музыка из твоей коллекции Яндекс Музыки.</p><button class="button primary" id="likedArtistPlay" type="button"><svg><use href="#i-play"/></svg><span>Включить все треки</span></button></div></div>
