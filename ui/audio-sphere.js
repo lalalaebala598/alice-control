@@ -10,7 +10,7 @@
   const title = document.getElementById("trackTitle");
   const modeLabel = document.getElementById("audioSphereMode");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const state = { w: 1, h: 1, dpr: 1, colors: [[174,132,220],[92,115,190],[221,147,190]], playing: false, alice: "idle", visible: true, phase: 0, energy: 0, targetEnergy: 0, last: 0, coverKey: "" };
+  const state = { w: 1, h: 1, dpr: 1, colors: [[174,132,220],[92,115,190],[221,147,190]], playing: false, alice: "idle", visible: true, phase: 0, energy: 0, targetEnergy: 0, last: 0, coverKey: "", framePending: false };
   const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
   const mix = (a,b,t) => a+(b-a)*t;
   const rgba = (c,a) => `rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
@@ -69,10 +69,10 @@
   new MutationObserver(sync).observe(stage,{attributes:true,attributeFilter:["class"]});
   if(cover){new MutationObserver(sampleCover).observe(cover,{attributes:true,attributeFilter:["src"]});cover.addEventListener("load",sampleCover);}
   if(title)new MutationObserver(sampleCover).observe(title,{childList:true,subtree:true,characterData:true});
-  document.addEventListener("visibilitychange",()=>{state.visible=!document.hidden; if(state.visible) requestAnimationFrame(draw);});
+  document.addEventListener("visibilitychange",()=>{sync();});
   sync();
 
-  function draw(now) {
+  function scheduleDraw() {\n    if(state.framePending || !state.visible) return;\n    state.framePending=true;\n    requestAnimationFrame((now)=>{state.framePending=false;draw(now);});\n  }\n\n  function draw(now) {
     if(!state.visible || !canvas.isConnected) return;
     const dt=Math.min(.05,(now-(state.last||now))/1000); state.last=now;
     const motion=!reducedMotion.matches;
@@ -120,7 +120,7 @@
     }
     ctx.beginPath();ctx.arc(cx,cy,radius*1.02,0,Math.PI*2);
     ctx.strokeStyle="rgba(255,255,255,.12)";ctx.lineWidth=1;ctx.stroke();
-    if(motion || state.playing) requestAnimationFrame(draw);
+    if(motion || state.playing) scheduleDraw();
     else state.last=now;
   }
   requestAnimationFrame(draw);
