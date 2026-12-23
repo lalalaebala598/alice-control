@@ -8,6 +8,7 @@
   <link rel="icon" href="../assets/alice-control-icon.png" type="image/png">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="ambient.css">
+  <link rel="stylesheet" href="audio-sphere.css">
   <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
 </head>
 <body>
@@ -96,7 +97,7 @@
               <div><div class="eyebrow">АКТИВНОЕ УСТРОЙСТВО</div><h2 id="overviewDeviceTitle">Выбери станцию</h2></div>
               <div class="device-heading-actions">
                 <button class="button quiet lyrics-launch-button overview-lyrics-button" id="stageLyricsButton" type="button" aria-pressed="false" disabled><svg><use href="#i-lyrics"/></svg><span>Текст песни</span></button>
-                <button class="button quiet stage-visibility-toggle" id="stageVisibilityToggle" type="button" aria-pressed="true" aria-label="Скрыть 3D-модель колонки"><svg><use href="#i-eye-off"/></svg><span>Скрыть 3D</span></button>
+                <button class="button quiet stage-visibility-toggle" id="stageVisibilityToggle" type="button" aria-pressed="true" aria-label="Скрыть аудиосферу"><svg><use href="#i-eye-off"/></svg><span>Скрыть визуализацию</span></button>
                 <span class="connection-badge unknown" id="connectionBadge"><span></span><b>Не выбрана</b></span>
               </div>
             </div>
@@ -106,17 +107,18 @@
               <div class="stage-orbit orbit-a"></div><div class="stage-orbit orbit-b"></div>
               <div class="stage-glow" id="stageGlow"></div>
               <canvas id="stageFxCanvas" class="stage-fx-canvas" aria-hidden="true"></canvas>
-              <canvas id="speakerCanvas" aria-label="Интерактивная трёхмерная модель выбранной Яндекс Станции"></canvas>
-              <div class="model-loading" id="modelLoading">Загружаем модель станции…</div>
+              <canvas id="speakerCanvas" aria-hidden="true"></canvas>
+              <canvas id="audioSphereCanvas" aria-label="Аудиосфера, реагирующая на воспроизведение музыки"></canvas>
+              <div class="model-loading" id="modelLoading" hidden></div>
               <div class="stage-caption"><span class="model-dot"></span><span id="speakerName">Выбери станцию</span></div>
-              <div class="drag-hint">Потяни, чтобы повернуть · колесо — масштаб</div>
+              <div class="audio-sphere-caption"><span class="audio-sphere-live-dot"></span><span id="audioSphereMode">МУЗЫКАЛЬНАЯ СФЕРА</span></div>
               <section class="stage-lyrics-panel" id="stageLyricsPanel" aria-label="Текст текущей песни" aria-hidden="true">
                 <header class="inline-lyrics-heading"><div><span class="eyebrow">KARAOKE MODE</span><strong>Текст песни</strong><small id="stageLyricsStatus">Текст появится, когда начнёт играть песня.</small></div><button class="inline-lyrics-expand" id="stageLyricsExpand" type="button" aria-label="Открыть караоке на весь экран"><svg><use href="#i-expand"/></svg></button></header>
                 <div class="inline-lyrics-lines" id="stageLyricsLines"></div>
               </section>
             </div>
 
-            <div class="appearance-row">
+            <div class="appearance-row audio-sphere-appearance" hidden>
               <div class="appearance-label"><span class="eyebrow">ВИЗУАЛИЗАЦИЯ</span><strong>Модель и цвет</strong><small>Цвет меняет только превью в приложении.</small></div>
               <div class="model-picker" id="modelPicker">
                 <button class="model-picker-trigger" id="modelPickerButton" type="button" aria-haspopup="listbox" aria-expanded="false"><svg><use href="#i-speaker"/></svg><span id="modelPickerLabel">Выбрать модель</span><svg class="picker-chevron"><use href="#i-chevron"/></svg></button>
@@ -390,5 +392,6 @@
   </div>
   <script src="app.js"></script>
   <script src="ambient.js"></script>
+  <script src="audio-sphere.js"></script>
 </body>
 </html>
