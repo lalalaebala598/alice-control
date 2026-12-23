@@ -23,3 +23,34 @@ def test_ignores_empty_or_non_text_payloads():
 def test_extracts_text_from_list_of_speech_parts():
     payload = {"output_speech": [{"text": "Первая часть."}, {"text": "Вторая часть."}]}
     assert _extract_response_text(payload) == "Первая часть."
+
+
+def test_extracts_text_from_full_glagol_event_payload():
+    event = {
+        "status": "SUCCESS",
+        "payload": {
+            "response": {
+                "payload": {
+                    "voiceResponse": {
+                        "outputSpeech": {"text": "Я нашла подходящий плейлист."}
+                    }
+                }
+            }
+        },
+    }
+    assert _extract_response_text(event) == "Я нашла подходящий плейлист."
+
+
+def test_extracts_tts_text_and_joins_speech_parts():
+    event = {"vins_response": {"tts_text": ["Первая фраза.", "Вторая фраза."]}}
+    assert _extract_response_text(event) == "Первая фраза. Вторая фраза."
+
+
+def test_ignores_unrelated_message_metadata():
+    event = {"status": "SUCCESS", "requestId": "123", "device": {"name": "Станция"}}
+    assert _extract_response_text(event) is None
+
+
+def test_response_parser_stops_at_reasonable_depth():
+    event = {"payload": {"payload": {"payload": {"payload": {"text": "Глубокий ответ."}}}}}
+    assert _extract_response_text(event) == "Глубокий ответ."
