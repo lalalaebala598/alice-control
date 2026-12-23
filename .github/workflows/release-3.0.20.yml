@@ -1,0 +1,103 @@
+name: Build and publish Alice Control 3.0.20
+# The main-branch path filter lets the merged release workflow publish this version.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/release-3.0.20.yml"
+      - "AliceControl.spec"
+      - "main.py"
+      - "alice_control/**"
+      - "installer/**"
+      - "ui/**"
+      - "tests/**"
+      - "README.md"
+      - "requirements.txt"
+      - "build_windows.ps1"
+      - "tools/**"
+      - "RELEASE_NOTES_3.0.20.md"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/release-3.0.20.yml"
+      - "RELEASE_NOTES_3.0.20.md"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-alice-control-3.0.20
+  cancel-in-progress: false
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install audit tools and dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python -m pip install --upgrade pip pip-audit
+          python -m pip install -r requirements.txt
+      - name: Audit Python dependencies
+        # Pillow's CVE-2026-137940 is TIFF/ImageMath-specific. Alice Control rejects TIFF before decoding and never uses ImageMath; see AUDIT.md.
+        run: python -m pip_audit -r requirements.txt --ignore-vuln CVE-2026-137940
+      - name: Run tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python -m compileall -q main.py alice_control
+          python -m unittest discover -s tests -v
+          python tools/check_artwork_catalog.py
+          node --check ui/app.js
+          node --check ui/audio-sphere.js
+          node tests/test_frontend.mjs
+          node tests/test_models.mjs
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+          .\build_windows.ps1
+      - name: Verify installer and checksum
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exe = "artifacts\AliceControlSetup.exe"
+          $sha = "artifacts\AliceControlSetup.exe.sha256"
+          if (!(Test-Path $exe)) { throw "Installer was not produced." }
+          if (!(Test-Path $sha)) { throw "SHA-256 file was not produced." }
+          $actual = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = (Get-Content $sha -Raw).Trim().ToLowerInvariant()
+          if ($actual -ne $expected) { throw "SHA-256 verification failed." }
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AliceControlSetup-3.0.20
+          path: |
+            artifacts/AliceControlSetup.exe
+            artifacts/AliceControlSetup.exe.sha256
+          if-no-files-found: error
+      - name: Publish stable GitHub Release
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v3.0.20
+          target_commitish: main
+          name: Alice Control 3.0.20
+          body_path: RELEASE_NOTES_3.0.20.md
+          prerelease: false
+          files: |
+            artifacts/AliceControlSetup.exe
+            artifacts/AliceControlSetup.exe.sha256
