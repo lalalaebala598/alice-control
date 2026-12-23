@@ -484,6 +484,11 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(app.includes("appPreferences.theme = button.dataset.themeChoice"));
   assert.ok(app.includes("applyTheme();"));
   assert.ok(html.includes("Тема оформления"));
+  assert.ok(html.includes('id="historySearch"'));
+  assert.ok(html.includes('id="historySort"'));
+  assert.ok(html.includes('id="historyExport"'));
+  assert.ok(app.includes("function renderFilteredListeningHistory()"));
+  assert.ok(app.includes("formatHistoryDuration"));
   assert.ok(updater.includes('APP_VERSION = "3.0.26"'));
 });
 
