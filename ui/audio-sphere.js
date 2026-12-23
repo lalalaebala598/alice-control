@@ -43,7 +43,9 @@
   function resize() {
     const rect=stage.getBoundingClientRect();
     state.w=Math.max(1,rect.width); state.h=Math.max(1,rect.height);
-    state.dpr=Math.min(window.devicePixelRatio||1,2);
+    const quality=document.documentElement.dataset.graphicsQuality || "balanced";
+    const qualityLimit=quality==="economy" ? .65 : quality==="high" ? 1.15 : .85;
+    state.dpr=Math.min(window.devicePixelRatio||1,qualityLimit);
     canvas.width=Math.round(state.w*state.dpr);
     canvas.height=Math.round(state.h*state.dpr);
     ctx.setTransform(state.dpr,0,0,state.dpr,0,0);
