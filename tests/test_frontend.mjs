@@ -409,7 +409,7 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
   assert.ok(updater.includes('APP_VERSION = "3.0.28"'));
-  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.23"));
+  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.28"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -709,13 +709,13 @@ test("3.0.15 keeps all seven Music controls in one horizontal row", () => {
   assert.match(html, /id="musicLyricsButton"/);
 });
 test("3.0.28 keeps refresh controls visibly responsive and records concrete tracks despite stale pause flags", () => {
-  assert.match(app, /if \\(String\\(state\\.title \\|\\| ""\\)\\.trim\\(\\)\\)/);
-  assert.match(app, /animateRefresh\\(el\\("updateCheckButton"\\)\\)/);
-  assert.match(app, /Обновляем состояние станции…/);
-  assert.match(styles, /#updateCheckButton:active:not\\(:disabled\\)/);
-  assert.match(styles, /transform: scale\\(\\.91\\)/);
-  assert.match(html, /id="updateCheckButton"[^>]*class="button quiet refresh-animated"/);
-  assert.match(html, /id="refreshButton"[^>]*class="icon-button refresh-animated"/);
+  assert.ok(app.includes('if (String(state.title || "").trim())'));
+  assert.ok(app.includes('animateRefresh(el("updateCheckButton"))'));
+  assert.ok(app.includes("Обновляем состояние станции…"));
+  assert.ok(styles.includes("#updateCheckButton:active:not(:disabled)"));
+  assert.ok(styles.includes("transform: scale(.91)"));
+  assert.ok(html.includes('class="button quiet refresh-animated" id="updateCheckButton"'));
+  assert.ok(html.includes('class="icon-button refresh-animated" id="refreshButton"'));
 });
 
 test("3.0.15 releases the idle WebGL render loop when motion is disabled", () => {
