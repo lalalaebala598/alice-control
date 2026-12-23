@@ -1125,7 +1125,7 @@ class Backend(QObject):
         if self._pc_mode and not self._pc_error_recovery_busy:
             track_id = str(getattr(self, "_pc_track", {}).get("trackId") or "")
             position = max(0, self._pc_player.position()) // 1000
-            playing = self._pc_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState
+            playing = bool(self._pc_pending_playing)
             self._pc_error_recovery_busy = True
             if track_id and self._pc_retry_attempts < 1:
                 self._pc_retry_attempts += 1
@@ -1139,7 +1139,7 @@ class Backend(QObject):
             self._pc_return_busy = True
             threading.Thread(
                 target=self._pc_return_worker,
-                args=(self._pc_station_key, position, True),
+                args=(self._pc_station_key, position, playing),
                 daemon=True,
             ).start()
             return
@@ -1165,7 +1165,7 @@ class Backend(QObject):
             logger.warning("Desktop audio retry failed (%s): %s", type(error).__name__, str(error)[:200])
             self._pc_error_recovery_busy = False
             self._pc_return_busy = True
-            self._pc_return_worker(device_key, position, True)
+            self._pc_return_worker(device_key, position, playing)
 
     def _on_pc_position(self, position):
         if self._pc_mode: self._emit_pc_state()
@@ -1253,10 +1253,12 @@ class Backend(QObject):
 
     def _on_pc_playback_state(self, state):
         if state == QMediaPlayer.PlaybackState.PlayingState:
+            self._pc_pending_playing = True
             self._pc_replacing_stream = False
             self._pc_mode = True
             self._emit_pc_state()
         elif state == QMediaPlayer.PlaybackState.PausedState and self._pc_mode:
+            self._pc_pending_playing = False
             self._pc_replacing_stream = False
             self._emit_pc_state()
         elif state == QMediaPlayer.PlaybackState.StoppedState and self._pc_mode and not self._pc_replacing_stream:
