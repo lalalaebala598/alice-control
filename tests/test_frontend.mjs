@@ -410,8 +410,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.29"'));
-  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.29"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.30"'));
+  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.30"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -502,7 +502,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(html.includes('id="historyExport"'));
   assert.ok(app.includes("function renderFilteredListeningHistory()"));
   assert.ok(app.includes("formatHistoryDuration"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.29"'));
+  assert.ok(updater.includes('APP_VERSION = "3.0.30"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -710,7 +710,7 @@ test("3.0.15 keeps all seven Music controls in one horizontal row", () => {
   assert.match(html, /id="trackLikeButton"/);
   assert.match(html, /id="musicLyricsButton"/);
 });
-test("3.0.29 uses backend-owned track capture and visibly responsive refresh controls", () => {
+test("3.0.30 uses backend-owned track capture and visibly responsive refresh controls", () => {
   const backend = fs.readFileSync(path.join(root, "main.py"), "utf8");
   assert.match(backend, /self\.listening_history\.record_station_state\(device_key, station, state\)/);
   assert.match(backend, /def _state_worker\(self, key, device\):[\s\S]*?self\._record_playing_state\(key, device, state\)/);
@@ -730,8 +730,8 @@ test("3.0.15 releases the idle WebGL render loop when motion is disabled", () =>
   assert.match(app, /refresh\(\); \}, 4000\)/);
   assert.ok(app.includes("else if (clockDisplay)"));
   assert.ok(app.includes("window.setTimeout(() => queueRenderFrame(), 1000)"));
-  assert.ok(html.includes("ALICE CONTROL 3.0.29"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.29"'));
+  assert.ok(html.includes("ALICE CONTROL 3.0.30"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.30"'));
 });
 
 
@@ -758,8 +758,8 @@ test("3.0.15 uses the in-page artist detail view as the single profile implement
   assert.match(html, /id="likedArtistDetail"/);
   assert.match(html, /id="likedArtistAlbums"/);
   assert.match(html, /id="likedArtistTracks"/);
-  assert.ok(html.includes("ALICE CONTROL 3.0.29"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.29"'));
+  assert.ok(html.includes("ALICE CONTROL 3.0.30"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.30"'));
 });
 
 
@@ -790,7 +790,7 @@ test("installer redirects drive-root installs and migrates Windows autostart", (
 });
 
 test("3.0.23 redesigns the liked library into searchable tabs with sorting", () => {
-  assert.ok(html.includes("ALICE CONTROL 3.0.29"));
+  assert.ok(html.includes("ALICE CONTROL 3.0.30"));
   assert.match(html, /data-liked-view="tracks"/);
   assert.match(html, /data-liked-view="artists"/);
   assert.match(html, /data-liked-view="disliked"/);
