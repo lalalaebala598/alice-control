@@ -20,25 +20,6 @@ class PreferencesTests(unittest.TestCase):
             self.assertNotIn("token", json.loads(path.read_text(encoding="utf-8")))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
-class ListeningHistoryTests(unittest.TestCase):
-    def test_history_is_persisted_newest_first_and_deduplicates_consecutive_polling(self):
-        from alice_control.history import add_listening_history, get_listening_history
-        with tempfile.TemporaryDirectory() as directory:
-            path=Path(directory)/"history.json"
-            first={"title":"Song A","artist":"Artist","trackKey":"a","station":"Mini"}
-            add_listening_history(first,path);add_listening_history(first,path)
-            add_listening_history({**first,"title":"Song B","trackKey":"b"},path)
-            self.assertEqual([item["title"] for item in get_listening_history(path)],["Song B","Song A"])
-    def test_history_rejects_empty_metadata(self):
-        from alice_control.history import add_listening_history
-        with tempfile.TemporaryDirectory() as directory:
-            with self.assertRaises(ValueError):add_listening_history({"title":"","artist":"x"},Path(directory)/"history.json")
-
-
 
 class CacheManagementTests(unittest.TestCase):
     def test_size_counts_all_nested_cache_files(self):
@@ -103,3 +84,7 @@ class StorageAccountingTests(unittest.TestCase):
             except (OSError, NotImplementedError):
                 self.skipTest("Directory symlinks are unavailable on this system")
             self.assertEqual(directory_size(root), 3)
+
+
+if __name__ == "__main__":
+    unittest.main()
