@@ -7,6 +7,8 @@ const root = path.resolve(import.meta.dirname, '..');
 const html = fs.readFileSync(path.join(root, 'ui', 'index.html'), 'utf8');
 const app = fs.readFileSync(path.join(root, 'ui', 'app.js'), 'utf8');
 const styles = fs.readFileSync(path.join(root, 'ui', 'styles.css'), 'utf8');
+const sphere = fs.readFileSync(path.join(root, 'ui', 'audio-sphere.js'), 'utf8');
+const sphereStyles = fs.readFileSync(path.join(root, 'ui', 'audio-sphere.css'), 'utf8');
 const updater = fs.readFileSync(path.join(root, 'alice_control', 'updater.py'), 'utf8');
 
 test('all literal DOM ids referenced by the app exist in the page', () => {
@@ -55,13 +57,18 @@ test('Alice uses a triangular emblem and animates its violet fill for active sta
   assert.match(styles, /prefers-reduced-motion:\s*reduce/);
 });
 
-test('3D preview opens on the front and keeps the clock visible until the user rotates it', () => {
-  assert.match(app, /mode:\s*0,\s*angle:\s*0,\s*tilt:\s*-0\.14/);
-  assert.match(app, /const idleSway = motionReduced \? 0 : Math\.sin\(elapsed \* 0\.32\) \* 0\.018/);
-  assert.match(app, /const idleTurn = motionReduced \? 0 : elapsed \* 0\.12/);
-  assert.match(app, /renderer\.angle = 0;/);
-  assert.doesNotMatch(app, /renderer\.angle \+= frameDelta/);
-  assert.match(app, /base\*=0\.985\+0\.012\*warp\*weft\+0\.004\*grain/);
+test('Audio Sphere replaces the 3D speaker preview and keeps the music stage wired', () => {
+  assert.match(html, /id="audioSphereCanvas"/);
+  assert.match(html, /id="audioSphereMode"/);
+  assert.match(html, /audio-sphere\.css/);
+  assert.match(html, /audio-sphere\.js/);
+  assert.match(sphere, /createRadialGradient/);
+  assert.match(sphere, /stage\.classList\.contains\("is-playing"\)/);
+  assert.match(sphere, /stage\.classList\.contains\("is-listening"\)/);
+  assert.match(sphere, /getImageData/);
+  assert.match(sphere, /scheduleDraw/);
+  assert.match(sphereStyles, /#speakerStage #speakerCanvas/);
+  assert.match(app, /async function loadModel\(name\) \{\s*return;/);
 });
 
 test('QR login instructions disappear after the Yandex account connects', () => {
