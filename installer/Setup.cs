@@ -29,6 +29,7 @@ namespace AliceControlSetup
         private string installDirectory;
         private readonly Label installPathLabel;
         private readonly bool updateMode;
+        private readonly bool silentUpdate;
         private readonly int waitPid;
         private readonly Label status;
         private readonly Label progressLabel;
@@ -57,6 +58,7 @@ namespace AliceControlSetup
         {
             args = arguments ?? new string[0];
             updateMode = HasArgument("--update");
+            silentUpdate = updateMode && HasArgument("--silent-update");
             waitPid = ReadIntArgument("--wait-pid");
             string requestedPath = ReadArgument("--install-dir");
             installDirectory = String.IsNullOrWhiteSpace(requestedPath)
@@ -87,6 +89,8 @@ namespace AliceControlSetup
                     if (Opacity >= 1) entrance.Stop();
                 };
                 entrance.Start();
+                if (silentUpdate)
+                    BeginInvoke((MethodInvoker)delegate { StartInstall(this, EventArgs.Empty); });
             };
 
             Panel header = new Panel();
@@ -114,7 +118,7 @@ namespace AliceControlSetup
             header.Controls.Add(brand);
 
             Label versionBadge = new Label();
-            versionBadge.Text = "3.0.18";
+            versionBadge.Text = "3.0.19";
             versionBadge.AutoSize = true;
             versionBadge.Font = new Font("Segoe UI Semibold", 7.5F, FontStyle.Bold);
             versionBadge.ForeColor = Lavender;
@@ -145,7 +149,7 @@ namespace AliceControlSetup
             releaseCard.SetBounds(30, 244, 660, 72);
             releaseCard.BackColor = Surface;
             Controls.Add(releaseCard);
-            Label releaseTitle = MakeLabel((updateMode ? "НОВАЯ ВЕРСИЯ  ·  3.0.18" : "ALICE CONTROL  ·  3.0.18"), 20, 14, 340, 20, 9F, TextColor, true);
+            Label releaseTitle = MakeLabel((updateMode ? "НОВАЯ ВЕРСИЯ  ·  3.0.19" : "ALICE CONTROL  ·  3.0.19"), 20, 14, 340, 20, 9F, TextColor, true);
             releaseCard.Controls.Add(releaseTitle);
             Label releaseDescription = MakeLabel((updateMode ? "Обновление компонентов приложения" : "Быстрая установка · Без лишних окон · Тёмная тема"), 18, 40, 610, 18, 8.5F, Muted, false);
             releaseCard.Controls.Add(releaseDescription);
@@ -251,7 +255,7 @@ namespace AliceControlSetup
             if (installing) return;
             if (completed)
             {
-                LaunchInstalledApp();
+                if (LaunchInstalledApp() && updateMode) Close();
                 return;
             }
             installing = true;
@@ -265,10 +269,29 @@ namespace AliceControlSetup
 
         private void InstallWorker()
         {
+            string stagingDirectory = updateMode
+                ? installDirectory + ".update-staging-" + Guid.NewGuid().ToString("N")
+                : installDirectory;
+            string backupDirectory = updateMode
+                ? installDirectory + ".update-backup-" + Guid.NewGuid().ToString("N")
+                : "";
+            bool previousMoved = false;
+            bool newMoved = false;
             try
             {
                 if (waitPid > 0) WaitForProcess(waitPid);
-                Directory.CreateDirectory(installDirectory);
+                if (updateMode)
+                {
+                    string parent = Path.GetDirectoryName(installDirectory);
+                    if (!String.IsNullOrEmpty(parent)) Directory.CreateDirectory(parent);
+                    if (Directory.Exists(stagingDirectory)) Directory.Delete(stagingDirectory, true);
+                    Directory.CreateDirectory(stagingDirectory);
+                }
+                else
+                {
+                    Directory.CreateDirectory(installDirectory);
+                }
+
                 Stream payload = Assembly.GetExecutingAssembly().GetManifestResourceStream("AliceControlSetup.Payload.zip");
                 if (payload == null) throw new InvalidOperationException("Не найден пакет приложения внутри установщика.");
                 using (payload)
@@ -277,10 +300,10 @@ namespace AliceControlSetup
                     int count = 0;
                     foreach (ZipArchiveEntry entry in archive.Entries) if (!String.IsNullOrEmpty(entry.Name)) count++;
                     int done = 0;
-                    string root = Path.GetFullPath(installDirectory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                    string root = Path.GetFullPath(stagingDirectory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
                     foreach (ZipArchiveEntry entry in archive.Entries)
                     {
-                        string target = Path.GetFullPath(Path.Combine(installDirectory, entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
+                        string target = Path.GetFullPath(Path.Combine(stagingDirectory, entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
                         if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Пакет содержит недопустимый путь.");
                         if (String.IsNullOrEmpty(entry.Name))
                         {
@@ -295,6 +318,18 @@ namespace AliceControlSetup
                         BeginInvoke((MethodInvoker)delegate { progress.Value = value; progressLabel.Text = done + " / " + count + " файлов"; });
                     }
                 }
+
+                if (updateMode)
+                {
+                    if (Directory.Exists(installDirectory))
+                    {
+                        Directory.Move(installDirectory, backupDirectory);
+                        previousMoved = true;
+                    }
+                    Directory.Move(stagingDirectory, installDirectory);
+                    newMoved = true;
+                }
+
                 CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Alice Control.lnk"));
                 CreateShortcut(
                     Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Удалить Alice Control.lnk"),
@@ -304,6 +339,13 @@ namespace AliceControlSetup
                 if (createDesktopShortcut)
                     CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Alice Control.lnk"));
                 RegisterUninstallEntry();
+
+                if (previousMoved && Directory.Exists(backupDirectory))
+                {
+                    try { Directory.Delete(backupDirectory, true); }
+                    catch (Exception cleanupError) { System.Diagnostics.Debug.WriteLine(cleanupError); }
+                }
+
                 BeginInvoke((MethodInvoker)delegate
                 {
                     completed = true;
@@ -314,18 +356,43 @@ namespace AliceControlSetup
                     actionButton.Text = updateMode ? "Запустить" : "Открыть приложение";
                     actionButton.Enabled = true;
                     cancelButton.Enabled = true;
-                    if (updateMode) { LaunchInstalledApp(); Close(); }
+                    if (updateMode && LaunchInstalledApp()) Close();
                 });
             }
             catch (Exception error)
             {
+                string failure = error.GetType().Name;
+                try
+                {
+                    if (updateMode && previousMoved)
+                    {
+                        if (newMoved && Directory.Exists(installDirectory))
+                            Directory.Delete(installDirectory, true);
+                        if (Directory.Exists(backupDirectory))
+                            Directory.Move(backupDirectory, installDirectory);
+                    }
+                }
+                catch (Exception rollbackError)
+                {
+                    failure = "Ошибка установки и восстановления: " + rollbackError.GetType().Name
+                        + ". Резервная копия: " + backupDirectory;
+                }
+                try
+                {
+                    if (updateMode && Directory.Exists(stagingDirectory))
+                        Directory.Delete(stagingDirectory, true);
+                }
+                catch (Exception cleanupError) { System.Diagnostics.Debug.WriteLine(cleanupError); }
+
                 BeginInvoke((MethodInvoker)delegate
                 {
                     installing = false;
                     status.Text = error is TimeoutException
                         ? "Alice Control ещё работает. Закрой приложение и повтори установку."
-                        : "Не удалось завершить установку. Проверь место на диске и повтори.";
-                    progressLabel.Text = error.GetType().Name;
+                        : (updateMode && previousMoved
+                            ? "Не удалось обновить приложение. Предыдущая версия восстановлена."
+                            : "Не удалось завершить установку. Проверь место на диске и повтори.");
+                    progressLabel.Text = failure;
                     actionButton.Text = "Повторить";
                     actionButton.Enabled = true;
                     cancelButton.Enabled = true;
@@ -376,7 +443,7 @@ namespace AliceControlSetup
                 string executable = Path.Combine(installDirectory, "AliceControl.exe");
                 string uninstaller = Path.Combine(installDirectory, "Uninstall Alice Control.exe");
                 key.SetValue("DisplayName", "Alice Control", RegistryValueKind.String);
-                key.SetValue("DisplayVersion", "3.0.18", RegistryValueKind.String);
+                key.SetValue("DisplayVersion", "3.0.19", RegistryValueKind.String);
                 key.SetValue("Publisher", "Alice Control", RegistryValueKind.String);
                 key.SetValue("InstallLocation", installDirectory, RegistryValueKind.String);
                 key.SetValue("DisplayIcon", executable, RegistryValueKind.String);
@@ -386,11 +453,25 @@ namespace AliceControlSetup
             }
         }
 
-        private void LaunchInstalledApp()
+        private bool LaunchInstalledApp()
         {
-            try { Process.Start(new ProcessStartInfo(Path.Combine(installDirectory, "AliceControl.exe")) { WorkingDirectory = installDirectory, UseShellExecute = true }); }
-            catch { status.Text = "Ярлык создан. Приложение можно открыть через меню «Пуск»."; }
-            if (!updateMode) Close();
+            try
+            {
+                Process.Start(new ProcessStartInfo(Path.Combine(installDirectory, "AliceControl.exe"))
+                {
+                    WorkingDirectory = installDirectory,
+                    UseShellExecute = true
+                });
+                if (!updateMode) Close();
+                return true;
+            }
+            catch
+            {
+                status.Text = "Не удалось автоматически запустить Alice Control. Нажми «Запустить», чтобы повторить.";
+                actionButton.Text = "Запустить";
+                actionButton.Enabled = true;
+                return false;
+            }
         }
 
         protected override void OnPaintBackground(PaintEventArgs e)
