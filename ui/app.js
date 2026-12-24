@@ -1317,7 +1317,12 @@ function renderArtistProfileResult(raw) {
 }
 function makeArtistLinks(element, value, track = null) {
   if (!element) return;
-  const artists = artistEntriesFromTrack(value, track);
+  const raw = String(value || "").trim();
+  if (!raw || /^(исполнитель не указан|исполнитель не передан станцией|яндекс станция|попроси алису|можно попросить алису)/i.test(raw)) {
+    element.textContent = raw;
+    return;
+  }
+  const artists = artistEntriesFromTrack(raw, track);
   element.replaceChildren();
   if (!artists.length) { element.textContent = String(value || ""); return; }
   if (artists.length === 1) {
