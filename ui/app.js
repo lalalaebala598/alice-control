@@ -1252,7 +1252,7 @@ function renderMusicLibrary(raw) {
     el("likedTracksGrid").innerHTML = '<div class="empty-state">Музыкальная библиотека временно недоступна. Попробуй синхронизировать ещё раз.</div>';
     el("likedArtistsGrid").innerHTML = '<div class="empty-state">Не удалось загрузить исполнителей.</div>'; el("likedDislikedTracksGrid").innerHTML = '<div class="empty-state">Не удалось загрузить дизлайки.</div>'; return;
   }
-  musicLibrary=result; feedbackQueue.forEach(operation => applyFeedbackToLibrary(musicLibrary, operation)); renderLikedPage(); renderTrackFeedback();
+  musicLibrary=result; feedbackQueue.forEach(operation => applyFeedbackToLibrary(musicLibrary, operation)); renderLikedPage(); if(activeArtistProfile)renderArtistProfile(activeArtistProfile); renderTrackFeedback();
 }
 function artistNameParts(value) {
   return [...new Set(String(value || "").replace(/\s+(?:feat(?:uring)?\.?|ft\.?|with|x|×|&)\s+/gi, ",").split(",").map(name => name.trim()).filter(Boolean))];
