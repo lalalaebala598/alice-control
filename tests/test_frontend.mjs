@@ -822,7 +822,7 @@ test("listening history has dedicated artist profiles and a branded sort picker"
   assert.match(app, /function renderHistoryArtistGrid\(\)/);
   assert.match(app, /function renderHistoryCoverResult\(request,result\)/);
   assert.match(app, /libraryRequest\.source === "history"/);
-  assert.match(app, /artistButton\.addEventListener\("click"/);
+  assert.match(app, /makeArtistLinks\(artist,item\.artist,item\)/);
   assert.doesNotMatch(html, /id="historyExport"/);
   assert.doesNotMatch(html, /id="historySort"[^>]*<select/);
   assert.doesNotMatch(app, /el\("historyExport"\)/);
