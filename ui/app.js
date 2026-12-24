@@ -1396,39 +1396,112 @@ function renderArtistAlbumCards(container, albums, artist) {
     container.append(card);
   });
 }
+function setArtistProfileTab(tab = "overview") {
+  const valid = ["overview", "tracks", "albums", "featured", "collection"];
+  const active = valid.includes(tab) ? tab : "overview";
+  document.querySelectorAll("[data-artist-tab]").forEach(button => {
+    const selected = button.dataset.artistTab === active;
+    button.classList.toggle("is-active", selected);
+    button.setAttribute("aria-selected", String(selected));
+  });
+  document.querySelectorAll("[data-artist-panel]").forEach(panel => {
+    const panelName = panel.dataset.artistPanel;
+    panel.hidden = active !== "overview" && panelName !== active;
+    if (active === "overview") panel.hidden = panelName === "featured" || panelName === "collection";
+  });
+  const spotlight = el("artistProfileSpotlight");
+  if (spotlight) spotlight.hidden = active !== "overview";
+  const about = document.querySelector(".artist-profile-about");
+  if (about) about.hidden = active !== "overview";
+}
+document.querySelectorAll("[data-artist-tab]").forEach(button => {
+  button.addEventListener("click", () => setArtistProfileTab(button.dataset.artistTab));
+});
+function renderArtistProfileSpotlight(albums, artist) {
+  const body = el("artistProfileSpotlightBody");
+  if (!body) return;
+  body.replaceChildren();
+  const album = albums?.[0];
+  if (!album) {
+    const placeholder = document.createElement("div");
+    placeholder.className = "artist-profile-spotlight-placeholder";
+    placeholder.textContent = "Новый релиз появится здесь после загрузки каталога.";
+    body.append(placeholder);
+    return;
+  }
+  const cover = createLibraryCover({ ...album, kind: "album" }, "artist-profile-spotlight-cover");
+  const copy = document.createElement("div");
+  copy.className = "artist-profile-spotlight-copy";
+  const title = document.createElement("strong");
+  title.textContent = album.title || "Последний релиз";
+  const meta = document.createElement("span");
+  meta.textContent = [album.year, album.type, album.trackCount ? album.trackCount + " треков" : ""].filter(Boolean).join(" · ") || "Релиз в каталоге";
+  const play = document.createElement("button");
+  play.type = "button";
+  play.className = "artist-profile-spotlight-play";
+  play.setAttribute("aria-label", "Воспроизвести альбом " + title.textContent);
+  play.innerHTML = '<svg><use href="#i-play"/></svg>';
+  play.addEventListener("click", () => {
+    if (!backend || !selected || !authConnected || !selectedDevice()?.online) {
+      toast("Выбери доступную станцию и подключи аккаунт Яндекса.");
+      return;
+    }
+    backend.playLibraryItem(selected, "album", String(album.id || ""), String(album.title || ""), String(album.artist || artist.name));
+  });
+  copy.append(title, meta);
+  body.append(cover, copy, play);
+}
 function renderArtistProfile(artist) {
   if (!artist) return;
   el("artistProfileName").textContent = artist.name || "Исполнитель";
   const saved = artistTracksForProfile(artist), counts = artist.counts || {};
+  const albums = artist.profileAlbums || [], alsoAlbums = artist.profileAlsoAlbums || [];
+  const topTracks = artist.profileTopTracks || [];
+  const totalAlbums = Math.max(Number(counts.directAlbums) || 0, albums.length);
   el("artistProfileMeta").textContent = [
-    Number(counts.tracks) > 0 ? Number(counts.tracks).toLocaleString("ru-RU") + " треков в каталоге" : "",
-    Number(counts.directAlbums) > 0 ? Number(counts.directAlbums) + " альбомов" : "",
-    saved.length ? saved.length + " треков в твоей коллекции" : "",
-  ].filter(Boolean).join(" · ") || "Профиль исполнителя в Яндекс Музыке";
+    Number(counts.tracks) > 0 ? Number(counts.tracks).toLocaleString("ru-RU") + " треков" : "",
+    totalAlbums > 0 ? totalAlbums.toLocaleString("ru-RU") + " релизов" : "",
+    saved.length ? saved.length + " в твоей коллекции" : "",
+  ].filter(Boolean).join("  ·  ") || "Профиль исполнителя в Яндекс Музыке";
+  el("artistProfileStatTracks").textContent = Number(counts.tracks) > 0 ? Number(counts.tracks).toLocaleString("ru-RU") : topTracks.length ? String(topTracks.length) : "—";
+  el("artistProfileStatAlbums").textContent = totalAlbums ? totalAlbums.toLocaleString("ru-RU") : albums.length ? String(albums.length) : "—";
+  el("artistProfileStatSaved").textContent = saved.length.toLocaleString("ru-RU");
   const cover = el("artistProfileCover"), existing = cover.querySelector("img");
   if (!existing || existing.dataset.artistIdentity !== artistIdentity(artist) || existing.dataset.coverUri !== String(artist.cover || "")) {
     cover.replaceChildren(); cover.classList.add("no-cover");
-    const image = document.createElement("img"); image.alt = artist.name || "Фото исполнителя"; image.loading = "eager";
+    const image = document.createElement("img"); image.alt = artist.name || "Фото исполнителя"; image.loading = "eager"; image.decoding = "async";
     image.dataset.artistIdentity = artistIdentity(artist); image.dataset.coverUri = String(artist.cover || "");
-    image.onload = () => cover.classList.remove("no-cover"); image.onerror = () => cover.classList.add("no-cover");
+    image.onload = () => {
+      cover.classList.remove("no-cover");
+      const atmosphere = el("artistProfileAtmosphereImage");
+      if (atmosphere && image.currentSrc) atmosphere.src = image.currentSrc;
+    };
+    image.onerror = () => cover.classList.add("no-cover");
     const fallback = document.createElement("span"); fallback.textContent = String(artist.name || "♪").slice(0, 1).toUpperCase();
     cover.append(image, fallback);
     if (backend) requestLibraryCover(image, { ...artist, kind: "artist", artist: artist.name || "" });
+  } else if (existing.complete && existing.naturalWidth) {
+    const atmosphere = el("artistProfileAtmosphereImage");
+    if (atmosphere && existing.currentSrc) atmosphere.src = existing.currentSrc;
   }
-  const bio = el("artistProfileBio"); bio.textContent = String(artist.description || "").trim(); bio.hidden = !bio.textContent;
+  const bio = el("artistProfileBio");
+  bio.textContent = String(artist.description || "").trim() || "Подробная информация об исполнителе пока недоступна.";
   const genres = el("artistProfileGenres"); genres.replaceChildren();
-  (artist.genres || []).forEach(value => { const chip = document.createElement("span"); chip.className = "artist-profile-genre"; chip.textContent = value; genres.append(chip); });
+  (artist.genres || []).forEach(value => {
+    const chip = document.createElement("span"); chip.className = "artist-profile-genre"; chip.textContent = value; genres.append(chip);
+  });
   genres.hidden = !genres.childElementCount;
   el("artistProfilePlay").disabled = !authConnected || !selectedDevice()?.online;
-  renderLikedTrackList(el("artistProfileTopTracks"), artist.profileTopTracks || [], "Популярные треки пока не удалось загрузить.");
-  renderArtistAlbumCards(el("artistProfileAlbums"), artist.profileAlbums || [], artist);
-  renderArtistAlbumCards(el("artistProfileAlsoAlbums"), artist.profileAlsoAlbums || [], artist);
+  renderLikedTrackList(el("artistProfileTopTracks"), topTracks, "Популярные треки пока не удалось загрузить.");
+  renderArtistAlbumCards(el("artistProfileAlbums"), albums, artist);
+  renderArtistAlbumCards(el("artistProfileAlsoAlbums"), alsoAlbums, artist);
   renderLikedTrackList(el("artistProfileSavedTracks"), saved, "В твоей коллекции пока нет треков этого исполнителя.");
+  renderArtistProfileSpotlight(albums, artist);
   if (artist.profileLoaded) {
-    const hasCatalog = (artist.profileTopTracks || []).length || (artist.profileAlbums || []).length || (artist.profileAlsoAlbums || []).length;
+    const hasCatalog = topTracks.length || albums.length || alsoAlbums.length;
     el("artistProfileStatus").textContent = hasCatalog
       ? "Каталог Яндекс Музыки загружен."
-      : "Карточка исполнителя открыта, но каталог пока не вернул релизы. Можно повторить загрузку.";
+      : "Каталог не вернул релизы. Попробуй обновить профиль ещё раз.";
     el("artistProfileRetry").hidden = !!hasCatalog;
   }
 }
@@ -1436,6 +1509,7 @@ function openArtistProfile(artist, returnFocus = null) {
   if (!artist?.name) return;
   if (returnFocus || !activeArtistProfile) artistProfileReturnFocus = returnFocus || document.activeElement;
   activeArtistProfile = artist;
+  setArtistProfileTab("overview");
   const overlay = el("artistProfileOverlay"); overlay.hidden = false; overlay.setAttribute("aria-hidden", "false");
   document.body.classList.add("artist-profile-open");
   el("artistProfileName").textContent = artist.name;
