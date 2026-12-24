@@ -2193,3 +2193,36 @@ html[data-theme="light"] .artist-profile-album,html[data-theme="light"] .artist-
 @media(max-width:1180px){.smart-home-room-device-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.smart-home-hero-visual{right:2%;transform:translateY(-52%) scale(.88)}}
 @media(max-width:760px){.smart-home-hero{min-height:310px;padding:25px 22px 58px}.smart-home-hero-copy{width:100%}.smart-home-hero h2{font-size:34px}.smart-home-hero-visual{right:-95px;opacity:.22;transform:translateY(-50%) scale(.82)}.smart-home-hero-foot{left:23px;gap:7px;font-size:7px}.smart-home-dashboard-top{align-items:flex-start;flex-direction:column}.smart-home-metrics{grid-template-columns:1fr}.smart-home-guide{grid-template-columns:auto minmax(0,1fr)}.smart-home-guide>small{grid-column:1/-1;text-align:left}.smart-home-section{padding:17px}.smart-home-section-heading{align-items:flex-start;flex-direction:column}.smart-home-device-tools{width:100%;justify-content:space-between}.smart-home-search{width:100%}.smart-home-room-device-grid,.smart-home-scene-grid{grid-template-columns:1fr}.smart-home-onboarding{padding:19px}.smart-home-permissions{gap:9px}}
 @media(prefers-reduced-motion:reduce){.smart-home-live-dot{animation:none}.smart-home-metric:hover,.smart-device-card:hover,.smart-home-scene:hover{transform:none}.smart-home-refresh.is-loading svg{animation:none}}
+
+
+/* 3.0.44 Smart Home: correct full-width room groups, balanced cards and calm optimistic controls. */
+.smart-home-device-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:24px!important}
+.smart-home-room-group{display:block;width:100%;min-width:0}
+.smart-home-room-heading{margin:0 0 13px;padding:0 2px}
+.smart-home-room-device-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,238px),1fr));align-items:stretch;gap:14px}
+.smart-device-card{display:flex;flex-direction:column;min-width:0;min-height:232px;height:100%;box-sizing:border-box;padding:17px}
+.smart-device-card-top{display:flex;align-items:center;justify-content:flex-start;min-height:43px;gap:10px}
+.smart-device-glyph{flex:0 0 43px;width:43px;height:43px}
+.smart-device-kind{margin-left:auto;max-width:62%;overflow-wrap:anywhere;white-space:normal;text-align:right;line-height:1.35}
+.smart-device-meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px;min-height:34px;margin-top:13px}
+.smart-device-state{display:inline-flex;align-items:center;gap:6px;max-width:100%;white-space:normal;line-height:1.25}
+.smart-device-capability-count{color:#8f8498;font-size:9px;white-space:nowrap}
+.smart-device-card h4{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;min-height:2.65em;overflow:hidden;margin:12px 0 0;overflow-wrap:anywhere;white-space:normal;line-height:1.32}
+.smart-device-controls{display:grid;gap:10px;margin-top:auto;padding-top:15px}
+.smart-device-toggle{justify-content:center;min-height:42px;text-align:center}
+.smart-device-toggle.is-pending,.smart-device-range.is-pending,.smart-home-scene.is-pending{opacity:.68;cursor:progress}
+.smart-device-toggle:disabled,.smart-device-range input:disabled,.smart-home-scene:disabled{cursor:progress}
+.smart-device-range{min-width:0;padding:11px 12px;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:rgba(255,255,255,.025)}
+.smart-device-range span{align-items:center;gap:12px}
+.smart-device-range input{min-width:0}
+.smart-device-no-controls{display:flex;align-items:center;gap:10px;min-height:66px;padding:11px 12px;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:rgba(255,255,255,.025);line-height:1.45}
+.smart-device-no-controls>span:last-child{display:grid;gap:4px;min-width:0}
+.smart-device-no-controls b{color:#cfc1dc;font-size:10px}
+.smart-device-no-controls small{color:#8e8298;font-size:9px}
+.smart-home-room-filters{align-items:center;gap:8px;padding:2px 0 18px}
+.smart-room-filter{min-height:34px;padding:8px 14px;white-space:nowrap}
+.smart-home-section-heading{align-items:flex-end}
+.smart-home-device-tools{min-width:0}
+.smart-home-result-count{font-variant-numeric:tabular-nums}
+@media(max-width:980px){.smart-home-room-device-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}}
+@media(max-width:640px){.smart-home-room-device-grid{grid-template-columns:1fr}.smart-device-card{min-height:0}.smart-home-device-tools{align-items:stretch;flex-direction:column}.smart-home-search{width:100%}}
