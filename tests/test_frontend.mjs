@@ -411,8 +411,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.43"'));
-  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.43"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.44"'));
+  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.44"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -504,7 +504,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(!html.includes('id="historyExport"'));
   assert.ok(app.includes("function renderFilteredListeningHistory()"));
   assert.ok(app.includes("formatHistoryDuration"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.43"'));
+  assert.ok(updater.includes('APP_VERSION = "3.0.44"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -732,8 +732,8 @@ test("3.0.15 releases the idle WebGL render loop when motion is disabled", () =>
   assert.match(app, /refresh\(\); \}, 4000\)/);
   assert.ok(app.includes("else if (clockDisplay)"));
   assert.ok(app.includes("window.setTimeout(() => queueRenderFrame(), 1000)"));
-  assert.ok(html.includes("ALICE CONTROL 3.0.42"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.43"'));
+  assert.ok(html.includes("ALICE CONTROL 3.0.44"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.44"'));
 });
 
 
@@ -783,7 +783,7 @@ test("installer redirects drive-root installs and migrates Windows autostart", (
 });
 
 test("3.0.23 redesigns the liked library into searchable tabs with sorting", () => {
-  assert.ok(html.includes("ALICE CONTROL 3.0.42"));
+  assert.ok(html.includes("ALICE CONTROL 3.0.44"));
   assert.match(html, /data-liked-view="tracks"/);
   assert.match(html, /data-liked-view="artists"/);
   assert.match(html, /data-liked-view="disliked"/);
@@ -896,4 +896,25 @@ test('Smart Home dashboard groups real devices by room and keeps live controls w
   assert.match(styles, /\.smart-home-room-device-grid/);
   assert.match(styles, /\.smart-home-hero-visual/);
   assert.match(styles, /@media\(max-width:760px\)/);
+});
+
+
+test("3.0.44 lays out Smart Home rooms at full width with balanced responsive device cards", () => {
+  assert.match(app, /function smartHomeGetDeviceGroups\(\)[\s\S]*?toLocaleLowerCase\("ru-RU"\)/);
+  assert.match(app, /roomGroups\.map\(\(\[id, group\]\) => \(\{ id, name: group\.name \}\)\)/);
+  assert.match(app, /grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,238px\),1fr\)\)/);
+  assert.match(styles, /\.smart-home-device-grid\{display:grid!important;grid-template-columns:minmax\(0,1fr\)!important/);
+  assert.match(styles, /\.smart-device-card\{display:flex;flex-direction:column;min-width:0;min-height:232px/);
+  assert.match(styles, /\.smart-device-controls\{display:grid;gap:10px;margin-top:auto/);
+});
+
+test("3.0.44 Smart Home actions update controls in place and never refresh the whole device page", () => {
+  const backend = fs.readFileSync(path.join(root, "main.py"), "utf8");
+  const worker = backend.match(/def _smart_home_control_worker\(self, device_id, capability_type, state\):[\\s\\S]*?\n    @Slot\(str\)/)?.[0] || "";
+  assert.ok(worker);
+  assert.doesNotMatch(worker, /self\.refreshSmartHome\(\)/);
+  assert.match(app, /function smartHomeActionResult\(raw\)[\s\S]*?smartHomePatchSnapshot\(pending\)/);
+  assert.match(app, /button\.classList\.add\("is-pending"\)/);
+  assert.match(app, /input\.dataset\.confirmedValue/);
+  assert.doesNotMatch(app.match(/function smartHomeActionResult\(raw\) \{[\s\S]*?\n\}/)?.[0] || "", /refreshSmartHome/);
 });
