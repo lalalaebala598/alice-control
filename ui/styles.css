@@ -1969,3 +1969,8 @@ input[type=search]:focus,input[type=text]:focus,textarea:focus{border-color:rgba
 .artist-featured-section{margin-top:2px}
 @media(hover:none){.artist-catalog-play{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.artist-catalog-play{transition:none}}
+
+
+/* Artist profile navigation must override any layout display declarations while hidden. */
+#likedArtistDetail[hidden],#likedLibraryHome[hidden]{display:none!important}
+#likedArtistDetail:not([hidden]){display:block}
