@@ -287,6 +287,10 @@ def _artist_album_items(value: Any, artist_name: str) -> list[dict[str, Any]]:
         if not album_id or not title or album_id in seen:
             continue
         seen.add(album_id)
+        try:
+            track_count = max(0, int(_value(album, "track_count", "trackCount", default=0) or 0))
+        except (TypeError, ValueError):
+            track_count = 0
         result.append({
             "id": album_id,
             "title": title,
@@ -294,7 +298,7 @@ def _artist_album_items(value: Any, artist_name: str) -> list[dict[str, Any]]:
             "cover": _cover_uri(album),
             "year": _value(album, "year", default=None),
             "genre": str(_value(album, "genre", default="") or ""),
-            "trackCount": int(_value(album, "track_count", "trackCount", default=0) or 0),
+            "trackCount": track_count,
             "type": str(_value(album, "type", default="") or ""),
             "kind": "album",
         })
