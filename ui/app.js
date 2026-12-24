@@ -1422,7 +1422,7 @@ function renderArtistProfile(artist) {
 }
 function openArtistProfile(artist, returnFocus = null) {
   if (!artist?.name) return;
-  if (!activeArtistProfile) artistProfileReturnFocus = returnFocus || document.activeElement;
+  if (returnFocus || !activeArtistProfile) artistProfileReturnFocus = returnFocus || document.activeElement;
   activeArtistProfile = artist;
   const overlay = el("artistProfileOverlay"); overlay.hidden = false; overlay.setAttribute("aria-hidden", "false");
   document.body.classList.add("artist-profile-open");
@@ -1449,7 +1449,7 @@ el("artistPickerOverlay")?.addEventListener("click", event => {
 });
 el("artistProfileRetry")?.addEventListener("click", () => { if (activeArtistProfile) requestArtistProfile(activeArtistProfile, true); });
 el("artistProfilePlay")?.addEventListener("click", () => { if (activeArtistProfile) sendStationMusicCommand("Включи исполнителя " + activeArtistProfile.name); });
-document.addEventListener("keydown", event => { if (event.key === "Escape") { closeArtistPicker(); closeArtistProfile(); } });
+document.addEventListener("keydown", event => { if (event.key !== "Escape") return; if (!el("artistPickerOverlay").hidden) closeArtistPicker(); else closeArtistProfile(); });
 function createLibraryCover(item,className="library-cover") {
   const box=document.createElement("div");box.className=className+(item.cover?"":" no-cover");
   if(item.cover||item.kind==="track"||item.kind==="artist"){
