@@ -1,20 +1,5 @@
 name: Build and publish Alice Control 3.0.31
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - ".github/workflows/release-3.0.31.yml"
-      - "AliceControl.spec"
-      - "main.py"
-      - "alice_control/**"
-      - "installer/**"
-      - "ui/**"
-      - "tests/**"
-      - "README.md"
-      - "requirements.txt"
-      - "build_windows.ps1"
-      - "tools/**"
-      - "RELEASE_NOTES_3.0.31.md"
   push:
     branches: [release/3.0.31]
 
