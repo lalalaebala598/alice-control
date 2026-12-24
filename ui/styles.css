@@ -2071,7 +2071,7 @@ html[data-theme="light"] .artist-profile-album,html[data-theme="light"] .artist-
 .artist-profile-hero-watermark{position:absolute;right:5%;top:12%;font-size:clamp(24px,3vw,44px);font-weight:900;letter-spacing:-.06em;color:rgba(255,255,255,.1);writing-mode:vertical-rl;pointer-events:none}
 .artist-profile-hero-bottom{position:absolute;left:clamp(18px,4.2vw,68px);right:clamp(18px,4.2vw,68px);bottom:17px;display:flex;justify-content:space-between;color:rgba(226,205,240,.38);font-size:8px;letter-spacing:.2em;font-weight:800}
 .artist-profile-tabs{position:sticky;top:0;z-index:4;display:flex;gap:clamp(20px,3vw,44px);align-items:center;min-height:68px;margin:0 -4px 18px;padding:0 4px;background:rgba(9,8,15,.88);border-bottom:1px solid rgba(255,255,255,.09);backdrop-filter:blur(24px)}
-.artist-profile-tabs button{position:relative;align-self:stretch;border:0;background:none;color:rgba(227,214,238,.53);font:700 12px inherit;letter-spacing:.015em;padding:0 5px;cursor:pointer;transition:color .2s}
+.artist-profile-tabs button{position:relative;align-self:stretch;border:0;background:none;color:rgba(227,214,238,.53);font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.015em;padding:0 5px;cursor:pointer;transition:color .2s}
 .artist-profile-tabs button:hover,.artist-profile-tabs button.is-active{color:#fff}
 .artist-profile-tabs button.is-active:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:3px;background:linear-gradient(90deg,#d9a6ff,#9d54d5);box-shadow:0 0 18px rgba(196,128,245,.8)}
 .artist-profile-status{max-width:1500px;margin:0 auto 15px!important;min-height:18px;color:rgba(218,198,231,.42)!important;font-size:10px!important;letter-spacing:.035em}
