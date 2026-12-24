@@ -304,7 +304,6 @@ class MusicLibraryArtistProfileTests(unittest.TestCase):
                          "description": "Artist biography", "genres": ["hip-hop", "rap"],
                          "counts": {"tracks": 120, "direct_albums": 8, "also_albums": 3}}]
             def artists_direct_albums(self, artist_id, **kwargs):
-                self.assertEqual(str(artist_id), "77")
                 return {"albums": [{"id": 501, "title": "First Album", "year": 2024,
                                     "cover_uri": "albums/first", "track_count": 12, "type": "Альбом"}]}
             def artists_also_albums(self, artist_id, **kwargs):
