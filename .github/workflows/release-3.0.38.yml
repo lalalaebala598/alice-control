@@ -1,7 +1,7 @@
 name: Build and publish Alice Control 3.0.38
 on:
   push:
-    branches: [release/3.0.38]
+    branches: [main, release/3.0.38]
 
 permissions:
   contents: write
