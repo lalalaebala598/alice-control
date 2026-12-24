@@ -1755,7 +1755,6 @@ document.addEventListener("pointerdown",event=>{if(!event.target.closest("#liked
 document.addEventListener("keydown",event=>{if(event.key==="Escape")closeLikedSortMenu();});
 document.querySelectorAll("[data-liked-view]").forEach(button=>button.addEventListener("click",()=>{setLikedView(button.dataset.likedView);renderLikedPage();}));
 el("likedPlayAll")?.addEventListener("click",()=>sendStationMusicCommand("Включи мою музыку"));
-});
 document.querySelectorAll("[data-my-wave]").forEach(button=>button.addEventListener("click",()=>sendStationMusicCommand("Включи мою волну")));
 el("trackLikeButton").addEventListener("click", (event) => sendTrackFeedback("like", event.currentTarget));
 el("trackDislikeButton").addEventListener("click", (event) => sendTrackFeedback("dislike", event.currentTarget));
