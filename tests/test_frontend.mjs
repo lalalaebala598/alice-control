@@ -889,7 +889,7 @@ test('Smart Home dashboard groups real devices by room and keeps live controls w
   assert.match(html, /id="smartHomeDashboard"/);
   assert.match(html, /id="smartHomeResultCount"/);
   assert.match(html, /id="smartHomeRoomFilters"/);
-  assert.match(app, /function renderSmartHomeDevices\(\)[\s\S]*?const groups = new Map\(\)/);
+  assert.match(app, /function smartHomeGetDeviceGroups\(\)[\s\S]*?const groups = new Map\(\)/);
   assert.match(app, /data-room-group=/);
   assert.match(app, /backend\.controlSmartHomeDevice\(/);
   assert.match(app, /backend\.runSmartHomeScenario\(/);
@@ -910,7 +910,7 @@ test("3.0.44 lays out Smart Home rooms at full width with balanced responsive de
 
 test("3.0.44 Smart Home actions update controls in place and never refresh the whole device page", () => {
   const backend = fs.readFileSync(path.join(root, "main.py"), "utf8");
-  const worker = backend.match(/def _smart_home_control_worker\(self, device_id, capability_type, state\):[\\s\\S]*?\n    @Slot\(str\)/)?.[0] || "";
+  const worker = backend.match(/def _smart_home_control_worker\(self, device_id, capability_type, state\):[\s\S]*?\n    @Slot\(str\)/)?.[0] || "";
   assert.ok(worker);
   assert.doesNotMatch(worker, /self\.refreshSmartHome\(\)/);
   assert.match(app, /function smartHomeActionResult\(raw\)[\s\S]*?smartHomePatchSnapshot\(pending\)/);
