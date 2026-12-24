@@ -11,6 +11,7 @@ const sphere = fs.readFileSync(path.join(root, 'ui', 'audio-sphere.js'), 'utf8')
 const sphereStyles = fs.readFileSync(path.join(root, 'ui', 'audio-sphere.css'), 'utf8');
 const updater = fs.readFileSync(path.join(root, 'alice_control', 'updater.py'), 'utf8');
 const installer = fs.readFileSync(path.join(root, 'installer', 'Setup.cs'), 'utf8');
+const musicLibrary = fs.readFileSync(path.join(root, 'alice_control', 'music_library.py'), 'utf8');
 
 test('all literal DOM ids referenced by the app exist in the page', () => {
   const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]));
