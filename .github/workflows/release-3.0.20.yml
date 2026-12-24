@@ -2,11 +2,7 @@ name: Build and publish Alice Control 3.0.20
 # The main-branch path filter lets the merged release workflow publish this version.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/release-3.0.20.yml"
-      - "RELEASE_NOTES_3.0.20.md"
+  workflow_dispatch:
 
 permissions:
   contents: write
