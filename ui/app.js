@@ -1487,7 +1487,11 @@ function renderLikedArtistDetail(artist){
   });
   const albums=[...albumsMap.values()].sort((a,b)=>a.title.localeCompare(b.title,"ru"));
   el("likedArtistName").textContent=artist.name;
-  el("likedArtistMeta").textContent=`${tracks.length} треков в коллекции · ${albums.length} релизов с сохранёнными треками`;
+  const catalogCounts=artist.counts||{};
+  const totalAlbums=Number(catalogCounts.directAlbums||0);
+  const metaParts=[tracks.length+" треков в твоей коллекции",totalAlbums?totalAlbums+" альбомов в каталоге":(albums.length+" релизов в коллекции")];
+  if(Number(catalogCounts.tracks)>0)metaParts.push(Number(catalogCounts.tracks).toLocaleString("ru-RU")+" треков в каталоге");
+  el("likedArtistMeta").textContent=metaParts.join(" · ");
   const hero=el("likedArtistCover");hero.replaceChildren();
   const img=document.createElement("img");img.alt=artist.name;img.loading="eager";
   img.onerror=()=>{img.remove();hero.classList.add("no-cover");const f=document.createElement("span");f.textContent=artist.name.slice(0,1).toUpperCase();hero.append(f);};
