@@ -338,13 +338,18 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
 
     item = _artist_item(artist)
     raw_counts = _value(artist, "counts", default=None)
+    def _safe_count(*names: str) -> int:
+        try:
+            return max(0, int(_value(raw_counts, *names, default=0) or 0))
+        except (TypeError, ValueError):
+            return 0
     item.update({
         "description": str(_value(artist, "description", "bio", default="") or "").strip(),
         "genres": [str(value).strip() for value in (_value(artist, "genres", default=[]) or []) if str(value).strip()],
         "counts": {
-            "tracks": int(_value(raw_counts, "tracks", default=0) or 0),
-            "directAlbums": int(_value(raw_counts, "direct_albums", "directAlbums", default=0) or 0),
-            "alsoAlbums": int(_value(raw_counts, "also_albums", "alsoAlbums", default=0) or 0),
+            "tracks": _safe_count("tracks"),
+            "directAlbums": _safe_count("direct_albums", "directAlbums"),
+            "alsoAlbums": _safe_count("also_albums", "alsoAlbums"),
         },
     })
     artist_key = item["id"]
