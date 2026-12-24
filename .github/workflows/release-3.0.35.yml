@@ -16,7 +16,7 @@ on:
       - "tools/**"
       - "RELEASE_NOTES_3.0.35.md"
   push:
-    branches: [main, release/3.0.35]
+    branches: [release/3.0.35]
 
 permissions:
   contents: write
