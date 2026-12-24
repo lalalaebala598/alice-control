@@ -75,7 +75,7 @@
         <button class="nav-item" data-page="liked"><svg><use href="#i-heart"/></svg><span>Мне нравится</span></button>
         <button class="nav-item" data-page="history"><svg><use href="#i-history"/></svg><span>История</span></button>
         <button class="nav-item" data-page="settings"><svg><use href="#i-settings"/></svg><span>Настройки</span></button>
-        <p>Локальное управление колонками в домашней сети.</p><div class="app-version" id="appVersionLabel">3.0.38</div>
+        <p>Локальное управление колонками в домашней сети.</p><div class="app-version" id="appVersionLabel">3.0.40</div>
       </div>
     </aside>
 
@@ -203,7 +203,7 @@
 
       <section class="page" id="page-music" data-title="Музыка" data-crumb="ПЛЕЕР">
         <section class="surface music-page-surface">
-          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 3.0.38</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
+          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 3.0.40</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
           <div class="music-karaoke-layout" id="musicKaraokeLayout">
           <div class="music-hero">
             <div class="music-cover cover-art"><img id="musicCover" alt="Обложка текущего трека"><div class="cover-placeholder"><span class="cover-wave"><i></i><i></i><i></i><i></i><i></i></span><strong class="cover-fallback-title"></strong><small class="cover-fallback-artist">ALICE CONTROL</small></div></div>
@@ -269,18 +269,7 @@
               <div class="library-grid liked-track-grid" id="likedDislikedTracksGrid"><div class="empty-state">Треки с дизлайком появятся здесь.</div></div>
             </section>
           </div>
-          <div class="liked-artist-detail" id="likedArtistDetail" hidden><button class="button quiet liked-back-button" id="likedArtistBack" type="button">← Назад к коллекции</button>
-            <div class="artist-hero"><div class="artist-hero-cover" id="likedArtistCover"><span>♪</span></div><div class="artist-hero-copy"><div class="eyebrow">ПРОФИЛЬ ИСПОЛНИТЕЛЯ</div><h2 id="likedArtistName">Исполнитель</h2><p id="likedArtistMeta">Музыка из твоей коллекции Яндекс Музыки.</p><button class="button primary" id="likedArtistPlay" type="button"><svg><use href="#i-play"/></svg><span>Включить все треки</span></button></div></div>
-            <section class="artist-catalog-section">
-              <div class="artist-profile-facts" id="likedArtistGenres" hidden></div>
-              <p class="artist-profile-bio" id="likedArtistBio" hidden></p>
-              <div class="liked-section artist-discography"><div class="liked-section-heading"><div><div class="eyebrow">ДИСКОГРАФИЯ</div><h3>Альбомы и синглы</h3></div><small id="likedArtistCatalogStatus">Каталог Яндекс Музыки</small></div><div class="artist-albums-grid" id="likedArtistCatalogAlbums"></div></div>
-              <div class="liked-section artist-featured-section"><div class="liked-section-heading"><div><div class="eyebrow">ПОПУЛЯРНОЕ</div><h3>Популярные треки</h3></div><small id="likedArtistTopStatus"></small></div><div class="library-grid liked-track-grid" id="likedArtistTopTracks"></div></div>
-              <div class="liked-section artist-discography"><div class="liked-section-heading"><div><div class="eyebrow">УЧАСТИЕ В РЕЛИЗАХ</div><h3>Другие альбомы</h3></div><small>Совместные релизы и сборники</small></div><div class="artist-albums-grid" id="likedArtistAlsoAlbums"></div></div>
-            </section>
-            <section class="liked-section artist-library-section"><div class="liked-section-heading"><div><div class="eyebrow">ТВОЯ КОЛЛЕКЦИЯ</div><h3>Сохранённые релизы</h3></div><small>Треки из «Мне нравится»</small></div><div class="artist-albums-grid" id="likedArtistAlbums"></div></section>
-            <div class="liked-section"><div class="liked-section-heading"><div><div class="eyebrow">ТВОЯ КОЛЛЕКЦИЯ</div><h3 id="likedArtistTracksTitle">Все сохранённые треки</h3></div><button class="button quiet artist-all-tracks" id="likedArtistAllTracks" type="button" hidden>Показать все треки</button></div><div class="library-grid liked-track-grid" id="likedArtistTracks"></div></div>
-          </div>
+          
         </section>
       </section>
 
@@ -394,13 +383,38 @@
           <div class="settings-row"><div><strong>Анимации</strong><p>Можно отключить движение и свечение для спокойного режима.</p></div><button class="switch-button" id="animationsToggle" type="button" role="switch" aria-checked="true" aria-label="Анимации интерфейса и станции"><span></span></button></div>
           <div class="settings-row"><div><strong>Качество визуализации</strong><p>Более высокое качество делает сферу детальнее, но использует больше ресурсов видеокарты.</p></div><div class="quality-options" role="group" aria-label="Качество визуализации"><button class="quality-option" type="button" data-graphics-quality="economy">Эконом</button><button class="quality-option" type="button" data-graphics-quality="balanced">Баланс</button><button class="quality-option" type="button" data-graphics-quality="high">Высокое</button></div></div>
           <p class="settings-feedback" id="preferencesStatus" role="status" aria-live="polite"></p>
-          <div class="settings-row update-settings-row"><div><strong>Обновления <span class="version-tag">3.0.38</span></strong><p id="updateStatus">Версия приложения: проверяем…</p></div><div class="update-settings-actions"><small id="updateCheckStatus">Проверка при запуске включена</small><button class="button quiet refresh-animated" id="updateCheckButton"><svg><use href="#i-refresh"/></svg><span>Проверить обновления</span></button></div></div>
+          <div class="settings-row update-settings-row"><div><strong>Обновления <span class="version-tag">3.0.40</span></strong><p id="updateStatus">Версия приложения: проверяем…</p></div><div class="update-settings-actions"><small id="updateCheckStatus">Проверка при запуске включена</small><button class="button quiet refresh-animated" id="updateCheckButton"><svg><use href="#i-refresh"/></svg><span>Проверить обновления</span></button></div></div>
           <div class="settings-row qr-row" id="qrRow" hidden><div><strong>QR-код авторизации</strong><p>Отсканируй код приложением Яндекса и подтверди вход.</p></div><img id="qr" alt="QR-код авторизации Яндекса"></div>
           
           <div class="settings-row app-storage-row"><div><strong>Данные приложения</strong><p>Установленные файлы, пользовательские данные и временный кэш. Размеры считаются отдельно.</p><div class="storage-metrics"><span>Файлы программы <b id="appSizeValue">Считаем…</b></span><span>Настройки и данные <b id="dataSizeValue">Считаем…</b></span><span>Кэш <b id="cacheSizeValue">Считаем…</b></span><span>Всего <b id="totalSizeValue">Считаем…</b></span></div></div><button class="button quiet" id="clearCacheButton" type="button">Очистить кэш</button></div>
           <div class="settings-row"><div><strong>Удалить приложение</strong><p>Удалит Alice Control, ярлыки, локальные настройки и кэш приложения. Действие потребует подтверждения.</p></div><button class="button danger" id="uninstallButton" type="button">Удалить приложение</button></div>
         </section>
       </section>
+      <div class="artist-picker-overlay" id="artistPickerOverlay" role="dialog" aria-modal="true" aria-labelledby="artistPickerTitle" aria-hidden="true" hidden>
+        <div class="artist-picker-backdrop" data-artist-picker-close></div>
+        <section class="artist-picker-dialog">
+          <header class="artist-picker-header"><div><div class="eyebrow">СОВМЕСТНЫЙ ТРЕК</div><h2 id="artistPickerTitle">Кого открыть?</h2><p>Выбери исполнителя, чтобы посмотреть его профиль.</p></div><button class="artist-overlay-close" type="button" data-artist-picker-close aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></header>
+          <div class="artist-picker-options" id="artistPickerOptions"></div>
+        </section>
+      </div>
+      <div class="artist-profile-overlay" id="artistProfileOverlay" role="dialog" aria-modal="true" aria-labelledby="artistProfileName" aria-hidden="true" hidden>
+        <div class="artist-profile-backdrop" data-artist-profile-close></div>
+        <section class="artist-profile-dialog">
+          <header class="artist-profile-header"><div class="artist-profile-brand"><span class="artist-profile-brand-icon"><svg><use href="#i-artist"/></svg></span><div><strong>ARTIST PROFILE</strong><small>ALICE CONTROL · YANDEX MUSIC</small></div></div><button class="artist-overlay-close" id="artistProfileClose" type="button" aria-label="Закрыть профиль"><svg><use href="#i-close"/></svg></button></header>
+          <div class="artist-profile-content">
+            <section class="artist-profile-hero">
+              <div class="artist-profile-cover no-cover" id="artistProfileCover"><span>♪</span></div>
+              <div class="artist-profile-hero-copy"><div class="eyebrow">ИСПОЛНИТЕЛЬ</div><h2 id="artistProfileName">Исполнитель</h2><p id="artistProfileMeta">Загружаем профиль…</p><div class="artist-profile-genres" id="artistProfileGenres" hidden></div><div class="artist-profile-actions"><button class="button primary" id="artistProfilePlay" type="button"><svg><use href="#i-play"/></svg><span>Включить исполнителя</span></button><button class="button quiet" id="artistProfileRetry" type="button" hidden>Повторить загрузку</button></div></div>
+            </section>
+            <p class="artist-profile-bio" id="artistProfileBio" hidden></p>
+            <div class="artist-profile-status" id="artistProfileStatus" role="status" aria-live="polite">Загружаем профиль исполнителя…</div>
+            <section class="artist-profile-section"><header><div><div class="eyebrow">TOP TRACKS</div><h3>Популярные треки</h3></div></header><div class="library-grid liked-track-grid artist-profile-track-grid" id="artistProfileTopTracks"><div class="empty-state">Загружаем популярные треки…</div></div></section>
+            <section class="artist-profile-section"><header><div><div class="eyebrow">DISCOGRAPHY</div><h3>Альбомы и синглы</h3></div></header><div class="artist-profile-albums" id="artistProfileAlbums"><div class="empty-state">Загружаем дискографию…</div></div></section>
+            <section class="artist-profile-section"><header><div><div class="eyebrow">FEATURED ON</div><h3>Совместные релизы</h3></div></header><div class="artist-profile-albums" id="artistProfileAlsoAlbums"><div class="empty-state">Загружаем совместные релизы…</div></div></section>
+            <section class="artist-profile-section"><header><div><div class="eyebrow">YOUR LIBRARY</div><h3>Треки из твоей коллекции</h3></div></header><div class="library-grid liked-track-grid artist-profile-track-grid" id="artistProfileSavedTracks"><div class="empty-state">Ищем треки в твоей коллекции…</div></div></section>
+          </div>
+        </section>
+      </div>
       <div class="karaoke-overlay" id="lyricsOverlay" role="dialog" aria-modal="true" aria-labelledby="lyricsTitle" aria-hidden="true" hidden>
         <div class="karaoke-backdrop" data-lyrics-close>
           <img id="lyricsBackdropArt" alt="">
