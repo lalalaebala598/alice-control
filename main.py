@@ -522,7 +522,6 @@ class Backend(QObject):
                 smart_home.control_device, device_id, capability_type, state, self.smart_home_data
             )
             self.smartHomeActionFinished.emit(json.dumps({"ok": True, "result": result}, ensure_ascii=False))
-            self.refreshSmartHome()
         except smart_home.SmartHomeError as error:
             self.smartHomeActionFinished.emit(json.dumps({"ok": False, "error": str(error)}, ensure_ascii=False))
         finally:
