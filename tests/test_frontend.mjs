@@ -902,7 +902,7 @@ test('Smart Home dashboard groups real devices by room and keeps live controls w
 test("3.0.44 lays out Smart Home rooms at full width with balanced responsive device cards", () => {
   assert.match(app, /function smartHomeGetDeviceGroups\(\)[\s\S]*?toLocaleLowerCase\("ru-RU"\)/);
   assert.match(app, /roomGroups\.map\(\(\[id, group\]\) => \(\{ id, name: group\.name \}\)\)/);
-  assert.match(app, /grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,238px\),1fr\)\)/);
+  assert.match(styles, /grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,238px\),1fr\)\)/);
   assert.match(styles, /\.smart-home-device-grid\{display:grid!important;grid-template-columns:minmax\(0,1fr\)!important/);
   assert.match(styles, /\.smart-device-card\{display:flex;flex-direction:column;min-width:0;min-height:232px/);
   assert.match(styles, /\.smart-device-controls\{display:grid;gap:10px;margin-top:auto/);
