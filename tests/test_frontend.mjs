@@ -410,8 +410,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.40"'));
-  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.40"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.41"'));
+  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.41"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -503,7 +503,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(!html.includes('id="historyExport"'));
   assert.ok(app.includes("function renderFilteredListeningHistory()"));
   assert.ok(app.includes("formatHistoryDuration"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.40"'));
+  assert.ok(updater.includes('APP_VERSION = "3.0.41"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -731,8 +731,8 @@ test("3.0.15 releases the idle WebGL render loop when motion is disabled", () =>
   assert.match(app, /refresh\(\); \}, 4000\)/);
   assert.ok(app.includes("else if (clockDisplay)"));
   assert.ok(app.includes("window.setTimeout(() => queueRenderFrame(), 1000)"));
-  assert.ok(html.includes("ALICE CONTROL 3.0.40"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.40"'));
+  assert.ok(html.includes("ALICE CONTROL 3.0.41"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.41"'));
 });
 
 
@@ -782,7 +782,7 @@ test("installer redirects drive-root installs and migrates Windows autostart", (
 });
 
 test("3.0.23 redesigns the liked library into searchable tabs with sorting", () => {
-  assert.ok(html.includes("ALICE CONTROL 3.0.40"));
+  assert.ok(html.includes("ALICE CONTROL 3.0.41"));
   assert.match(html, /data-liked-view="tracks"/);
   assert.match(html, /data-liked-view="artists"/);
   assert.match(html, /data-liked-view="disliked"/);
@@ -859,4 +859,14 @@ test("artist profiles expose the full catalog, genres, biography and playable to
   assert.match(app, /openArtistFromTrack\(artist\.name,null\)/);
   assert.match(styles, /\.artist-profile-bio/);
   assert.match(styles, /\.artist-profile-genre/);
+});
+
+
+test("3.0.41 improves artist profile catalog fallbacks and portrait layout", () => {
+  assert.match(musicLibrary, /artists_discography_albums/);
+  assert.match(musicLibrary, /artists_track_ids/);
+  assert.match(musicLibrary, /_artist_profile_track_items\(track_ids, client\)/);
+  assert.match(app, /Карточка исполнителя открыта, но каталог пока не вернул релизы/);
+  assert.match(styles, /\.artist-profile-cover\{width:clamp\(230px/);
+  assert.match(styles, /\.artist-profile-dialog\{width:min\(1320px/);
 });
