@@ -277,8 +277,50 @@ def _fill_artist_covers(client: Any, artists: list[dict[str, Any]]) -> None:
             logger.debug("Artist cover batch failed: %s", type(error).__name__)
 
 
+def _artist_album_items(value: Any, artist_name: str) -> list[dict[str, Any]]:
+    albums = _value(value, "albums", default=[]) or []
+    result: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for album in albums:
+        album_id = str(_value(album, "id", default="") or "")
+        title = str(_value(album, "title", default="") or "").strip()
+        if not album_id or not title or album_id in seen:
+            continue
+        seen.add(album_id)
+        try:
+            track_count = max(0, int(_value(album, "track_count", "trackCount", default=0) or 0))
+        except (TypeError, ValueError):
+            track_count = 0
+        result.append({
+            "id": album_id,
+            "title": title,
+            "artist": _artists(album) or artist_name,
+            "cover": _cover_uri(album),
+            "year": _value(album, "year", default=None),
+            "genre": str(_value(album, "genre", default="") or ""),
+            "trackCount": track_count,
+            "type": str(_value(album, "type", default="") or ""),
+            "kind": "album",
+        })
+    return result
+
+
+def _artist_profile_track_items(value: Any) -> list[dict[str, Any]]:
+    tracks = _value(value, "tracks", default=[]) or []
+    result: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for track in tracks:
+        item = _track_item(track)
+        key = item["id"]
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        result.append(item)
+    return result
+
+
 def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "") -> dict[str, Any]:
-    """Fetch canonical artist metadata and artwork from Yandex Music."""
+    """Fetch canonical artist metadata, discography and popular tracks from Yandex Music."""
     client = _client(x_token)
     artist = None
     if artist_id:
@@ -297,8 +339,59 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
             logger.debug("Artist profile lookup by name failed: %s", type(error).__name__)
     if artist is None:
         return {"ok": False, "error": "Исполнитель не найден в каталоге Яндекс Музыки."}
+
     item = _artist_item(artist)
-    return {"ok": True, "artist": item}
+    raw_counts = _value(artist, "counts", default=None)
+    def _safe_count(*names: str) -> int:
+        try:
+            return max(0, int(_value(raw_counts, *names, default=0) or 0))
+        except (TypeError, ValueError):
+            return 0
+    item.update({
+        "description": str(_value(artist, "description", "bio", default="") or "").strip(),
+        "genres": [str(value).strip() for value in (_value(artist, "genres", default=[]) or []) if str(value).strip()],
+        "counts": {
+            "tracks": _safe_count("tracks"),
+            "directAlbums": _safe_count("direct_albums", "directAlbums"),
+            "alsoAlbums": _safe_count("also_albums", "alsoAlbums"),
+        },
+    })
+    artist_key = item["id"]
+    if not artist_key:
+        return {"ok": True, "artist": item, "albums": [], "alsoAlbums": [], "topTracks": []}
+
+    albums: list[dict[str, Any]] = []
+    also_albums: list[dict[str, Any]] = []
+    top_tracks: list[dict[str, Any]] = []
+    # Each catalog section is independent: a temporary failure in one endpoint
+    # must not hide the artist page or the other sections.
+    fetch_albums = getattr(client, "artists_direct_albums", None)
+    if callable(fetch_albums):
+        try:
+            albums = _artist_album_items(fetch_albums(artist_key, page=0, page_size=50, sort_by="year"), item["name"])
+        except Exception as error:
+            logger.debug("Artist discography lookup failed: %s", type(error).__name__)
+    fetch_also = getattr(client, "artists_also_albums", None)
+    if callable(fetch_also):
+        try:
+            also_albums = _artist_album_items(fetch_also(artist_key, page=0, page_size=30, sort_by="year"), item["name"])
+        except Exception as error:
+            logger.debug("Artist guest album lookup failed: %s", type(error).__name__)
+    fetch_tracks = getattr(client, "artists_tracks", None)
+    if callable(fetch_tracks):
+        try:
+            top_tracks = _artist_profile_track_items(fetch_tracks(artist_key, page=0, page_size=30))
+        except Exception as error:
+            logger.debug("Artist tracks lookup failed: %s", type(error).__name__)
+    if not item["cover"]:
+        item["cover"] = next((album["cover"] for album in albums + also_albums if album.get("cover")), "")
+    return {
+        "ok": True,
+        "artist": item,
+        "albums": albums,
+        "alsoAlbums": also_albums,
+        "topTracks": top_tracks,
+    }
 
 
 def load_library(x_token: str, force_refresh: bool = False) -> dict[str, Any]:

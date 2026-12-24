@@ -855,3 +855,17 @@ test("Smart Home page stays hidden outside its own navigation destination", () =
   assert.match(styles, /\.page\.smart-home-page\s*\{\s*display:\s*none;\s*\}/);
   assert.match(styles, /\.page\.smart-home-page\.active\s*\{\s*display:\s*grid;\s*\}/);
 });
+
+
+test("artist profiles expose the full catalog, genres, biography and playable top tracks", () => {
+  for (const id of ["likedArtistGenres", "likedArtistBio", "likedArtistCatalogAlbums", "likedArtistTopTracks", "likedArtistAlsoAlbums"]) {
+    assert.ok(html.includes('id="' + id + '"'));
+  }
+  assert.match(app, /profileAlbums/);
+  assert.match(app, /profileTopTracks/);
+  assert.match(app, /artists_direct_albums|likedArtistCatalogAlbums/);
+  assert.match(app, /backend\.playLibraryItem\(selected,"album"/);
+  assert.match(app, /openArtistFromTrack\(artist\.name,null\)/);
+  assert.match(styles, /\.artist-profile-bio/);
+  assert.match(styles, /\.artist-genre-chip/);
+});

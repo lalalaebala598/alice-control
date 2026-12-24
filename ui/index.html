@@ -271,7 +271,14 @@
           </div>
           <div class="liked-artist-detail" id="likedArtistDetail" hidden><button class="button quiet liked-back-button" id="likedArtistBack" type="button">← Назад к коллекции</button>
             <div class="artist-hero"><div class="artist-hero-cover" id="likedArtistCover"><span>♪</span></div><div class="artist-hero-copy"><div class="eyebrow">ПРОФИЛЬ ИСПОЛНИТЕЛЯ</div><h2 id="likedArtistName">Исполнитель</h2><p id="likedArtistMeta">Музыка из твоей коллекции Яндекс Музыки.</p><button class="button primary" id="likedArtistPlay" type="button"><svg><use href="#i-play"/></svg><span>Включить все треки</span></button></div></div>
-            <section class="liked-section artist-discography"><div class="liked-section-heading"><div><div class="eyebrow">ДИСКОГРАФИЯ</div><h3>Альбомы и релизы</h3></div><small>По сохранённым трекам</small></div><div class="artist-albums-grid" id="likedArtistAlbums"></div></section>
+            <section class="artist-catalog-section">
+              <div class="artist-profile-facts" id="likedArtistGenres" hidden></div>
+              <p class="artist-profile-bio" id="likedArtistBio" hidden></p>
+              <div class="liked-section artist-discography"><div class="liked-section-heading"><div><div class="eyebrow">ДИСКОГРАФИЯ</div><h3>Альбомы и синглы</h3></div><small id="likedArtistCatalogStatus">Каталог Яндекс Музыки</small></div><div class="artist-albums-grid" id="likedArtistCatalogAlbums"></div></div>
+              <div class="liked-section artist-featured-section"><div class="liked-section-heading"><div><div class="eyebrow">ПОПУЛЯРНОЕ</div><h3>Популярные треки</h3></div><small id="likedArtistTopStatus"></small></div><div class="library-grid liked-track-grid" id="likedArtistTopTracks"></div></div>
+              <div class="liked-section artist-discography"><div class="liked-section-heading"><div><div class="eyebrow">УЧАСТИЕ В РЕЛИЗАХ</div><h3>Другие альбомы</h3></div><small>Совместные релизы и сборники</small></div><div class="artist-albums-grid" id="likedArtistAlsoAlbums"></div></div>
+            </section>
+            <section class="liked-section artist-library-section"><div class="liked-section-heading"><div><div class="eyebrow">ТВОЯ КОЛЛЕКЦИЯ</div><h3>Сохранённые релизы</h3></div><small>Треки из «Мне нравится»</small></div><div class="artist-albums-grid" id="likedArtistAlbums"></div></section>
             <div class="liked-section"><div class="liked-section-heading"><div><div class="eyebrow">ТВОЯ КОЛЛЕКЦИЯ</div><h3 id="likedArtistTracksTitle">Все сохранённые треки</h3></div><button class="button quiet artist-all-tracks" id="likedArtistAllTracks" type="button" hidden>Показать все треки</button></div><div class="library-grid liked-track-grid" id="likedArtistTracks"></div></div>
           </div>
         </section>

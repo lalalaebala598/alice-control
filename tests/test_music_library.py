@@ -293,3 +293,52 @@ class MusicLibraryCacheTests(unittest.TestCase):
                     refreshed = music_library.load_library("cache-token", force_refresh=True)
                 client.assert_called_once()
                 self.assertFalse(refreshed.get("cached", False))
+
+
+
+class MusicLibraryArtistProfileTests(unittest.TestCase):
+    def test_artist_profile_returns_catalog_bio_genres_and_playable_tracks(self):
+        class ProfileClient:
+            def artists(self, artist_ids):
+                return [{"id": 77, "name": "Profile Artist", "cover_uri": "artists/profile",
+                         "description": "Artist biography", "genres": ["hip-hop", "rap"],
+                         "counts": {"tracks": 120, "direct_albums": 8, "also_albums": 3}}]
+            def artists_direct_albums(self, artist_id, **kwargs):
+                return {"albums": [{"id": 501, "title": "First Album", "year": 2024,
+                                    "cover_uri": "albums/first", "track_count": 12, "type": "Альбом"}]}
+            def artists_also_albums(self, artist_id, **kwargs):
+                return {"albums": [{"id": 502, "title": "Guest Release", "year": 2023,
+                                    "cover_uri": "albums/guest", "type": "Сингл"}]}
+            def artists_tracks(self, artist_id, **kwargs):
+                return {"tracks": [{"id": 900, "album_id": 501, "title": "Popular Track",
+                                    "artists": [{"id": 77, "name": "Profile Artist"}],
+                                    "albums": [{"id": 501, "title": "First Album", "cover_uri": "albums/first"}]}]}
+        with patch.object(music_library, "_client", return_value=ProfileClient()):
+            result = music_library.get_artist_profile("profile-token", "77", "")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["artist"]["description"], "Artist biography")
+        self.assertEqual(result["artist"]["genres"], ["hip-hop", "rap"])
+        self.assertEqual(result["artist"]["counts"]["tracks"], 120)
+        self.assertEqual(result["albums"][0]["id"], "501")
+        self.assertEqual(result["albums"][0]["cover"], "https://albums/first")
+        self.assertEqual(result["alsoAlbums"][0]["id"], "502")
+        self.assertEqual(result["topTracks"][0]["id"], "900")
+        self.assertEqual(result["topTracks"][0]["albumId"], "501")
+
+    def test_artist_profile_survives_optional_catalog_endpoint_failures(self):
+        class PartialClient:
+            def artists(self, artist_ids):
+                return [{"id": 78, "name": "Partial Artist", "cover_uri": "artists/partial"}]
+            def artists_direct_albums(self, artist_id, **kwargs):
+                raise RuntimeError("discography temporarily unavailable")
+            def artists_also_albums(self, artist_id, **kwargs):
+                return None
+            def artists_tracks(self, artist_id, **kwargs):
+                return {"tracks": []}
+        with patch.object(music_library, "_client", return_value=PartialClient()):
+            result = music_library.get_artist_profile("profile-token", "78", "")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["artist"]["name"], "Partial Artist")
+        self.assertEqual(result["albums"], [])
+        self.assertEqual(result["alsoAlbums"], [])
+        self.assertEqual(result["topTracks"], [])
