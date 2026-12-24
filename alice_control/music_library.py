@@ -337,11 +337,15 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
         return {"ok": False, "error": "Исполнитель не найден в каталоге Яндекс Музыки."}
 
     item = _artist_item(artist)
+    raw_counts = _value(artist, "counts", default=None)
     item.update({
         "description": str(_value(artist, "description", "bio", default="") or "").strip(),
         "genres": [str(value).strip() for value in (_value(artist, "genres", default=[]) or []) if str(value).strip()],
-        "counts": _value(artist, "counts", default={}) or {},
-        "decomposed": _value(artist, "decomposed", default=None),
+        "counts": {
+            "tracks": int(_value(raw_counts, "tracks", default=0) or 0),
+            "directAlbums": int(_value(raw_counts, "direct_albums", "directAlbums", default=0) or 0),
+            "alsoAlbums": int(_value(raw_counts, "also_albums", "alsoAlbums", default=0) or 0),
+        },
     })
     artist_key = item["id"]
     if not artist_key:
