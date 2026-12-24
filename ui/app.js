@@ -846,14 +846,14 @@ function renderStateObject(state) {
   el("playDot").className = `tiny-dot ${playing === true ? "playing" : playing === false ? "" : "unknown"}`;
   el("musicPlayDot").className = `tiny-dot ${playing === true ? "playing" : playing === false ? "" : "unknown"}`;
   el("miniPlayerTitle").textContent = title || (hasTrack ? "Без названия" : "Сейчас ничего не играет");
-  makeArtistLinks(el("miniPlayerArtist"), state.artist || state.album || "Яндекс Станция");
+  makeArtistLinks(el("miniPlayerArtist"), state.artist || state.album || "Яндекс Станция", state);
   el("expandedTitle").textContent = title || (hasTrack ? "Без названия" : "Сейчас ничего не играет");
-  makeArtistLinks(el("expandedArtist"), state.artist || state.album || "Яндекс Станция");
+  makeArtistLinks(el("expandedArtist"), state.artist || state.album || "Яндекс Станция", state);
   el("trackTitle").textContent = title || (hasTrack ? "Без названия" : waiting ? "Сейчас ничего не играет" : "Название трека не передано");
-  makeArtistLinks(el("trackArtist"), state.artist || (waiting ? "Попроси Алису включить музыку" : "Исполнитель не передан станцией"));
+  makeArtistLinks(el("trackArtist"), state.artist || (waiting ? "Попроси Алису включить музыку" : "Исполнитель не передан станцией"), state);
   el("trackAlbum").textContent = state.album || "";
   el("musicTitle").textContent = title || (hasTrack ? "Без названия" : waiting ? "Сейчас ничего не играет" : "Название трека не передано");
-  makeArtistLinks(el("musicArtist"), state.artist || (waiting ? "Можно попросить Алису включить музыку" : "Исполнитель не передан станцией"));
+  makeArtistLinks(el("musicArtist"), state.artist || (waiting ? "Можно попросить Алису включить музыку" : "Исполнитель не передан станцией"), state);
   el("musicAlbum").textContent = state.album || "";
   el("lastUpdate").textContent = "";
   const duration = hasTrack && Number.isFinite(state.duration) && state.duration > 0 ? state.duration : null;
@@ -1145,7 +1145,7 @@ function historyTrackCard(item,index,container){
   const fallback=document.createElement("span");fallback.className="history-art-fallback";fallback.textContent="♪";art.append(fallback);
   const copy=document.createElement("div");copy.className="history-copy";
   const title=document.createElement("strong");title.textContent=item.title||"Без названия";
-  const artist=document.createElement("span");artist.className="history-artist";const artistButton=document.createElement("button");artistButton.type="button";artistButton.className="artist-name-link";artistButton.textContent=historyArtistName(item.artist);artistButton.addEventListener("click",event=>{event.stopPropagation();openArtistFromTrack(historyArtistName(item.artist),null);});artist.append(artistButton);
+  const artist=document.createElement("span");artist.className="history-artist";makeArtistLinks(artist,item.artist,item);
   const album=document.createElement("small");album.className="history-album";album.textContent=item.album||"Альбом не указан";
   const meta=document.createElement("small");meta.className="history-meta";meta.textContent=[formatHistoryDate(item.playedAt),formatHistoryDuration(item.duration),item.station||"Устройство не указано"].filter(Boolean).join("  ·  ");
   copy.append(title,artist,album,meta);const number=document.createElement("span");number.className="history-index";number.textContent=String(index+1).padStart(2,"0");
@@ -1399,10 +1399,10 @@ function renderArtistProfile(artist) {
     saved.length ? saved.length + " треков в твоей коллекции" : "",
   ].filter(Boolean).join(" · ") || "Профиль исполнителя в Яндекс Музыке";
   const cover = el("artistProfileCover"), existing = cover.querySelector("img");
-  if (!existing || existing.dataset.artistIdentity !== artistIdentity(artist)) {
+  if (!existing || existing.dataset.artistIdentity !== artistIdentity(artist) || existing.dataset.coverUri !== String(artist.cover || "")) {
     cover.replaceChildren(); cover.classList.add("no-cover");
     const image = document.createElement("img"); image.alt = artist.name || "Фото исполнителя"; image.loading = "eager";
-    image.dataset.artistIdentity = artistIdentity(artist);
+    image.dataset.artistIdentity = artistIdentity(artist); image.dataset.coverUri = String(artist.cover || "");
     image.onload = () => cover.classList.remove("no-cover"); image.onerror = () => cover.classList.add("no-cover");
     const fallback = document.createElement("span"); fallback.textContent = String(artist.name || "♪").slice(0, 1).toUpperCase();
     cover.append(image, fallback);
@@ -1509,8 +1509,9 @@ function likedArtistsFromTracks(library) {
     const names=artistNameParts(track.artist),ids=Array.isArray(track.artistIds)?track.artistIds:[];
     names.forEach((name,index)=>{
       const id=String(ids[index]||"").trim(),key=id?"id:"+id:"name:"+name.toLocaleLowerCase("ru-RU");
-      const artist=map.get(key)||{id,name,cover:"",kind:"artist",trackCount:0,cachedTrackCount:0};
-      artist.trackCount+=1;if(!artist.cover&&track.cover)artist.cover=track.cover;map.set(key,artist);
+      const artist=map.get(key)||[...map.values()].find(item=>item.name.toLocaleLowerCase("ru-RU")===name.toLocaleLowerCase("ru-RU"))||{id,name,cover:"",kind:"artist",trackCount:0,cachedTrackCount:0};
+      if(id&&!artist.id)artist.id=id;
+      artist.trackCount+=1;if(!artist.cover&&track.cover)artist.cover=track.cover;map.set(artist.id?"id:"+artist.id:key,artist);
     });
   }
   return [...map.values()].map(artist=>({...artist,trackCount:artist.trackCount||artist.cachedTrackCount||0})).sort((a,b)=>a.name.localeCompare(b.name,"ru"));
