@@ -870,12 +870,7 @@ html.music-playing .equalizer-bars i:nth-child(4n){animation-delay:-1.05s}
 .artist-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:12px}.artist-card{display:flex;align-items:center;gap:11px;min-width:0;padding:10px;border:1px solid rgba(255,255,255,.07);border-radius:15px;background:linear-gradient(135deg,rgba(255,255,255,.045),rgba(255,255,255,.018));color:inherit;text-align:left;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
 .artist-card:hover{transform:translateY(-2px);border-color:rgba(202,151,240,.3);box-shadow:0 9px 24px rgba(118,67,153,.13)}
 .artist-card-cover{display:grid;place-items:center;width:49px;height:49px;flex:0 0 49px;overflow:hidden;border-radius:50%;background:radial-gradient(circle at 30% 20%,rgba(211,165,248,.5),rgba(91,55,119,.7) 65%,#21172b);color:#f2dfff;font-size:18px;font-weight:700}.artist-card-cover img{width:100%;height:100%;object-fit:cover}
-.artist-card-copy{display:grid;gap:5px;min-width:0}.artist-card-copy strong{overflow:hidden;color:#eee6f4;font-size:11px;text-overflow:ellipsis;white-space:nowrap}.artist-card-copy small{color:#9a8da4;font-size:9px}.artist-card-copy .artist-card-artists{display:flex;flex-wrap:wrap;gap:3px;align-items:center;color:#9a8da4;font-size:9px}.artist-name-link{padding:0;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;transition:color .16s}.artist-name-link:hover,.artist-name-link:focus-visible{color:#d8a8ff;text-decoration:underline;text-underline-offset:3px}.library-card-artists{display:flex;align-items:center;gap:3px;flex-wrap:wrap}.library-card-artists .artist-name-link{font-size:inherit}.artist-picker{position:relative;display:inline-block;max-width:100%}.artist-picker>summary{overflow:hidden;max-width:100%;cursor:pointer;list-style:none;text-overflow:ellipsis;white-space:nowrap;color:#b9a9c5;transition:color .16s}.artist-picker>summary::-webkit-details-marker{display:none}.artist-picker>summary:after{content:"⌄";margin-left:4px;color:#c69be7}.artist-picker[open]>summary{color:#e2c4fa}.artist-picker-menu{position:absolute;z-index:30;top:calc(100% + 8px);left:0;display:grid;min-width:150px;max-width:230px;gap:3px;padding:7px;border:1px solid rgba(205,160,239,.22);border-radius:12px;background:rgba(28,21,36,.98);box-shadow:0 12px 34px rgba(0,0,0,.4);backdrop-filter:blur(16px)}.artist-picker-choice{padding:8px 10px;border:0;border-radius:7px;background:transparent;color:#e9dff0;text-align:left;font:inherit;font-size:10px;cursor:pointer}.artist-picker-choice:hover,.artist-picker-choice:focus-visible{background:rgba(190,137,231,.14);color:#e2baff}.artist-name-link{display:inline;padding:0;border:0;background:transparent;color:inherit;font:inherit;line-height:inherit;text-align:inherit;cursor:pointer;transition:color .16s ease}.artist-name-link:hover,.artist-name-link:focus-visible{color:#d9aaff;text-decoration:underline;text-underline-offset:3px;outline:none}.artist-card{cursor:pointer;user-select:none}.artist-card:focus-visible{outline:2px solid rgba(204,157,241,.8);outline-offset:3px}.artist-card-cover img,.artist-hero-cover img{width:100%;height:100%;object-fit:cover}.artist-card-cover.no-cover,.artist-hero-cover.no-cover{background:radial-gradient(circle at 35% 25%,#81549a,#302039 72%)}.history-artist{min-width:0}
 .liked-search{width:min(270px,48%)}.liked-track-grid{grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:10px}
-.artist-hero{display:flex;align-items:center;gap:24px;margin:22px 0 30px;padding:24px;border:1px solid rgba(201,150,240,.16);border-radius:20px;background:radial-gradient(ellipse at 18% 30%,rgba(175,117,220,.19),transparent 58%),linear-gradient(125deg,rgba(255,255,255,.045),rgba(255,255,255,.012))}
-.artist-hero-cover{display:grid;place-items:center;width:142px;height:142px;flex:0 0 142px;overflow:hidden;border:1px solid rgba(255,255,255,.12);border-radius:50%;background:radial-gradient(circle at 30% 20%,#b58bd5,#4c345f 70%,#1d1525);box-shadow:0 10px 40px rgba(155,102,197,.22);color:#f4e3ff;font-size:48px;font-weight:700}.artist-hero-cover img{width:100%;height:100%;object-fit:cover}
-.artist-hero h2{margin:8px 0;font-size:clamp(27px,4vw,42px);letter-spacing:-1px}.artist-hero p{margin:0 0 16px;color:#a99bb5;font-size:11px}.liked-back-button{margin-top:22px}
-@media(max-width:700px){.liked-page-surface{padding:19px 15px}.liked-page-heading{align-items:flex-start;flex-direction:column}.liked-heading-actions{width:100%}.liked-heading-actions button{flex:1}.liked-section-heading{align-items:flex-start;flex-direction:column}.liked-search{width:100%}.artist-hero{align-items:flex-start;flex-direction:column;padding:17px}.artist-hero-cover{width:112px;height:112px;flex-basis:112px}.music-library-shortcut{align-items:flex-start;flex-wrap:wrap}.music-library-shortcut .button{width:100%}}
 @media(prefers-reduced-motion:reduce){.artist-card{transition:none}.artist-card:hover{transform:none}}
 
 
@@ -1582,13 +1577,6 @@ html,body{min-width:0;width:100%;max-width:100%;}
 
 
 /* Alice Control 3.0.7: immersive artist profiles and saved discography. */
-.artist-hero{position:relative;isolation:isolate;min-height:250px;gap:30px;margin:22px 0 28px;padding:28px;overflow:hidden;border-color:rgba(204,166,245,.2);background:radial-gradient(ellipse at 82% 18%,rgba(155,99,220,.23),transparent 48%),linear-gradient(115deg,rgba(40,29,53,.96),rgba(17,14,24,.94))}
-.artist-hero:after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,rgba(13,10,18,.1),rgba(13,10,18,.62));pointer-events:none}
-.artist-hero-cover{width:196px;height:196px;flex-basis:196px;border-radius:22px;box-shadow:0 18px 54px rgba(0,0,0,.38),0 0 42px rgba(156,99,220,.18)}
-.artist-hero-cover img{object-fit:cover}
-.artist-hero-copy{min-width:0;position:relative;z-index:1}
-.artist-hero-copy h2{font-size:clamp(34px,5vw,56px);line-height:1.04;letter-spacing:-1.8px}
-.artist-hero-copy p{font-size:13px;color:#c1b4ce}
 .artist-albums-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:13px}
 .artist-album-card{display:flex;flex-direction:column;gap:10px;min-width:0;padding:10px;border:1px solid rgba(255,255,255,.07);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018));color:inherit;text-align:left;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
 .artist-album-card:hover{transform:translateY(-3px);border-color:rgba(202,151,240,.32);box-shadow:0 12px 30px rgba(118,67,153,.16)}
@@ -1599,7 +1587,6 @@ html,body{min-width:0;width:100%;max-width:100%;}
 .artist-album-copy small,.artist-albums-empty{font-size:10px;color:#9e91aa}
 .artist-albums-empty{grid-column:1/-1;padding:20px;border:1px dashed rgba(255,255,255,.1);border-radius:14px}
 .artist-all-tracks{min-height:30px;padding:0 10px;font-size:10px}
-@media(max-width:700px){.artist-hero{align-items:flex-start;flex-direction:column;padding:18px}.artist-hero-cover{width:132px;height:132px;flex-basis:132px}.artist-albums-grid{grid-template-columns:repeat(auto-fill,minmax(125px,1fr))}}
 @media(prefers-reduced-motion:reduce){.artist-album-card{transition:none}.artist-album-card:hover{transform:none}}
 
 
@@ -1955,22 +1942,50 @@ input[type=search]:focus,input[type=text]:focus,textarea:focus{border-color:rgba
 
 
 /* Complete artist profiles: catalog, biography and playable releases. */
-.artist-catalog-section{display:grid;gap:26px;margin-top:24px}
-.artist-profile-facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
-.artist-genre-chip{display:inline-flex;align-items:center;min-height:28px;padding:0 11px;border:1px solid rgba(194,145,232,.2);border-radius:999px;background:rgba(177,119,219,.09);color:var(--text,#fff);font-size:11px;font-weight:650}
-.artist-profile-bio{max-width:900px;margin:0;color:var(--muted,#aaa);font-size:13px;line-height:1.75;white-space:pre-line}
-.artist-catalog-album{position:relative;text-align:left;min-width:0}
-.artist-catalog-album .artist-album-copy{min-width:0}
-.artist-catalog-album .artist-album-copy strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.artist-catalog-album .artist-album-copy small{display:block;margin-top:5px;color:var(--muted,#999);font-size:10px}
-.artist-catalog-play{display:grid;place-items:center;position:absolute;right:12px;bottom:12px;width:30px;height:30px;border-radius:50%;background:rgba(190,139,230,.2);color:#ead5ff;opacity:0;transform:translateY(4px);transition:opacity .18s ease,transform .18s ease}
-.artist-catalog-album:hover .artist-catalog-play,.artist-catalog-album:focus-visible .artist-catalog-play{opacity:1;transform:translateY(0)}
-.artist-library-section{margin-top:24px}
-.artist-featured-section{margin-top:2px}
-@media(hover:none){.artist-catalog-play{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.artist-catalog-play{transition:none}}
 
 
 /* Artist profile navigation must override any layout display declarations while hidden. */
-#likedArtistDetail[hidden],#likedLibraryHome[hidden]{display:none!important}
-#likedArtistDetail:not([hidden]){display:block}
+
+
+/* Fresh artist profile and collaboration picker. */
+.artist-profile-overlay,.artist-picker-overlay{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:clamp(12px,3vw,30px);isolation:isolate}
+.artist-profile-overlay[hidden],.artist-picker-overlay[hidden]{display:none!important}
+.artist-profile-backdrop,.artist-picker-backdrop{position:absolute;inset:0;background:rgba(7,6,12,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.artist-profile-dialog,.artist-picker-dialog{position:relative;z-index:1;width:min(1080px,100%);max-height:min(92vh,920px);overflow:auto;border:1px solid rgba(204,166,239,.2);border-radius:26px;background:linear-gradient(145deg,rgba(32,25,42,.985),rgba(17,16,24,.99) 58%,rgba(28,21,37,.99));box-shadow:0 35px 120px rgba(0,0,0,.62),inset 0 1px rgba(255,255,255,.07);scrollbar-width:thin;scrollbar-color:rgba(194,150,230,.35) transparent}
+.artist-profile-header,.artist-picker-header{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 22px;border-bottom:1px solid rgba(255,255,255,.07);background:rgba(25,21,33,.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.artist-profile-brand{display:flex;align-items:center;gap:11px}.artist-profile-brand-icon{display:grid;place-items:center;width:37px;height:37px;border:1px solid rgba(204,159,241,.24);border-radius:12px;background:linear-gradient(145deg,rgba(183,132,224,.22),rgba(255,255,255,.04));color:#e5c8ff}.artist-profile-brand-icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.artist-profile-brand strong{display:block;color:#f0e5f8;font-size:10px;letter-spacing:1.6px}.artist-profile-brand small{display:block;margin-top:3px;color:#95889f;font-size:8px;letter-spacing:1.1px}
+.artist-overlay-close{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.045);color:#e8dced;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}.artist-overlay-close:hover{transform:rotate(4deg);border-color:rgba(204,160,239,.38);background:rgba(181,128,222,.14)}.artist-overlay-close svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.artist-profile-content{padding:22px clamp(16px,3vw,30px) 30px}
+.artist-profile-hero{position:relative;display:flex;align-items:center;gap:clamp(18px,3vw,34px);min-height:220px;padding:clamp(18px,3vw,30px);overflow:hidden;border:1px solid rgba(208,167,241,.17);border-radius:22px;background:radial-gradient(ellipse at 18% 20%,rgba(186,128,228,.26),transparent 56%),linear-gradient(125deg,rgba(255,255,255,.055),rgba(255,255,255,.015))}
+.artist-profile-hero:after{position:absolute;right:-60px;bottom:-180px;width:430px;height:330px;border-radius:50%;background:radial-gradient(ellipse,rgba(156,104,199,.16),transparent 68%);pointer-events:none;content:""}
+.artist-profile-cover{position:relative;display:grid;place-items:center;width:178px;height:178px;flex:0 0 178px;overflow:hidden;border:1px solid rgba(255,255,255,.14);border-radius:22px;background:radial-gradient(circle at 30% 20%,#9d75b6,#463052 68%,#211827);box-shadow:0 16px 48px rgba(0,0,0,.32);color:#f4e4ff;font-size:58px;font-weight:800}
+.artist-profile-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.artist-profile-cover span{position:relative;z-index:0}.artist-profile-cover:not(.no-cover) span{opacity:0}
+.artist-profile-hero-copy{position:relative;z-index:1;min-width:0}.artist-profile-hero-copy h2{margin:8px 0 7px;color:#fbf5ff;font-size:clamp(30px,5vw,52px);font-weight:850;letter-spacing:-1.8px;line-height:1.04;overflow-wrap:anywhere}.artist-profile-hero-copy p{margin:0;color:#b5a8bf;font-size:11px;line-height:1.6}
+.artist-profile-genres{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.artist-profile-genre{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border:1px solid rgba(202,155,239,.22);border-radius:999px;background:rgba(181,126,222,.1);color:#e3c9f8;font-size:9px;font-weight:700}
+.artist-profile-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.artist-profile-bio{max-width:900px;margin:18px 4px 0;color:#b9afc2;font-size:12px;line-height:1.8;white-space:pre-line}
+.artist-profile-status{min-height:18px;margin:17px 3px 4px;color:#a89bb4;font-size:10px}
+.artist-profile-section{margin-top:27px}.artist-profile-section>header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.artist-profile-section h3{margin:4px 0 0;color:#f0e7f6;font-size:19px;letter-spacing:-.4px}
+.artist-profile-track-grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:9px}
+.artist-profile-albums{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:11px}
+.artist-profile-album{position:relative;display:flex;align-items:center;gap:11px;min-width:0;min-height:82px;padding:10px;border:1px solid rgba(255,255,255,.075);border-radius:15px;background:linear-gradient(135deg,rgba(255,255,255,.05),rgba(255,255,255,.018));color:inherit;text-align:left;cursor:pointer;transition:transform .2s,border-color .2s,background .2s}
+.artist-profile-album:hover{transform:translateY(-2px);border-color:rgba(204,157,241,.32);background:linear-gradient(135deg,rgba(179,127,221,.13),rgba(255,255,255,.025))}
+.artist-profile-album-cover{display:grid;place-items:center;width:58px;height:58px;flex:0 0 58px;overflow:hidden;border-radius:11px;background:linear-gradient(145deg,#694a7e,#261e30);color:#f0dcff;font-size:20px}.artist-profile-album-cover img{width:100%;height:100%;object-fit:cover}
+.artist-profile-album-copy{display:grid;gap:5px;min-width:0}.artist-profile-album-copy strong{overflow:hidden;color:#f0e8f5;font-size:11px;text-overflow:ellipsis;white-space:nowrap}.artist-profile-album-copy small{color:#a397ae;font-size:9px}
+.artist-profile-album-play{display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;margin-left:auto;border-radius:50%;background:rgba(190,139,230,.16);color:#e8ceff;font-size:10px}
+.artist-profile-empty{grid-column:1/-1;padding:18px;border:1px dashed rgba(200,158,235,.16);border-radius:13px;color:#9c91a6;font-size:11px;text-align:center}
+.artist-picker-dialog{width:min(470px,100%);padding-bottom:10px}.artist-picker-header{position:relative;padding:20px 21px}.artist-picker-header h2{margin:5px 0;color:#f6edfb;font-size:23px;letter-spacing:-.6px}.artist-picker-header p{margin:0;color:#a99cb3;font-size:10px;line-height:1.6}
+.artist-picker-options{display:grid;gap:8px;padding:14px}
+.artist-picker-option{display:flex;align-items:center;gap:12px;width:100%;padding:11px;border:1px solid rgba(255,255,255,.075);border-radius:15px;background:rgba(255,255,255,.035);color:#f0e8f5;text-align:left;cursor:pointer;transition:transform .18s,border-color .18s,background .18s}
+.artist-picker-option:hover,.artist-picker-option:focus-visible{transform:translateY(-1px);border-color:rgba(204,157,241,.38);background:rgba(179,127,221,.12);outline:none}
+.artist-picker-avatar{position:relative;display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;overflow:hidden;border-radius:50%;background:radial-gradient(circle at 30% 20%,#9c76b7,#382743 72%);color:#f4e4ff;font-size:18px;font-weight:800}.artist-picker-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.artist-picker-option-copy{display:grid;gap:4px;min-width:0}.artist-picker-option-copy strong{overflow:hidden;font-size:12px;text-overflow:ellipsis;white-space:nowrap}.artist-picker-option-copy small{color:#a99bb5;font-size:9px}.artist-picker-option-arrow{margin-left:auto;color:#d0a6ed;font-size:26px}
+.artist-credit-trigger{display:inline;padding:0;border:0;border-bottom:1px dashed rgba(194,151,228,.45);background:transparent;color:inherit;font:inherit;line-height:inherit;text-align:inherit;cursor:pointer;transition:color .18s,border-color .18s}.artist-credit-trigger:hover,.artist-credit-trigger:focus-visible{border-color:#d6adf3;color:#e3c4ff;outline:none}
+body.artist-profile-open,body.artist-picker-open{overflow:hidden}
+html[data-theme="light"] .artist-profile-dialog,html[data-theme="light"] .artist-picker-dialog{border-color:rgba(93,78,119,.18);background:linear-gradient(145deg,rgba(250,248,253,.99),rgba(238,237,245,.99))}
+html[data-theme="light"] .artist-profile-header,html[data-theme="light"] .artist-picker-header{background:rgba(247,245,251,.92);border-bottom-color:rgba(48,40,67,.1)}
+html[data-theme="light"] .artist-profile-brand strong,html[data-theme="light"] .artist-profile-hero-copy h2,html[data-theme="light"] .artist-profile-section h3,html[data-theme="light"] .artist-picker-header h2,html[data-theme="light"] .artist-profile-album-copy strong{color:#2c2638}
+html[data-theme="light"] .artist-profile-meta,html[data-theme="light"] .artist-profile-hero-copy p,html[data-theme="light"] .artist-profile-status,html[data-theme="light"] .artist-profile-bio,html[data-theme="light"] .artist-profile-album-copy small,html[data-theme="light"] .artist-picker-header p{color:#70677d}
+html[data-theme="light"] .artist-profile-album,html[data-theme="light"] .artist-picker-option{border-color:rgba(45,35,66,.1);background:rgba(255,255,255,.72);color:#2e2938}
+@media(max-width:650px){.artist-profile-overlay,.artist-picker-overlay{padding:8px}.artist-profile-dialog,.artist-picker-dialog{max-height:96vh;border-radius:19px}.artist-profile-header,.artist-picker-header{padding:13px 15px}.artist-profile-content{padding:13px 13px 22px}.artist-profile-hero{align-items:flex-start;flex-direction:column;gap:15px;padding:16px}.artist-profile-cover{width:122px;height:122px;flex-basis:122px;border-radius:17px}.artist-profile-hero-copy h2{font-size:34px}.artist-profile-albums{grid-template-columns:1fr 1fr}.artist-profile-album{align-items:flex-start;flex-direction:column}.artist-profile-album-play{position:absolute;right:9px;bottom:9px}.artist-profile-track-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.artist-profile-album,.artist-picker-option,.artist-overlay-close{transition:none}.artist-profile-album:hover,.artist-picker-option:hover,.artist-overlay-close:hover{transform:none}}
