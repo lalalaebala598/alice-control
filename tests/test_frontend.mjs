@@ -482,7 +482,7 @@ test("1.6.9 has dedicated liked tracks, artist details and sequential play-all",
   assert.match(app, /liked: \["Мне нравится", "МОЯ МУЗЫКА"\]/);
   assert.match(app, /button\.addEventListener\("click", \(\) => go\("liked"\)\)/);
   assert.match(app, /if \(page === "liked" && backend && authConnected && !musicLibrary\)/);
-  assert.match(app, /function openArtistProfile\(artist\)/);
+  assert.match(app, /function openArtistProfile\(artist/);
   assert.match(app, /function playNextLikedQueueTrack\(\)/);
   assert.doesNotMatch(html, /data-library-tab="albums"/);
 });
@@ -740,7 +740,7 @@ test("artist profiles use a dedicated modal and a collaboration picker", () => {
   for (const id of ["artistPickerOverlay", "artistPickerOptions", "artistProfileOverlay", "artistProfileCover", "artistProfileName", "artistProfileGenres", "artistProfileBio", "artistProfileTopTracks", "artistProfileAlbums", "artistProfileAlsoAlbums", "artistProfileSavedTracks"]) {
     assert.ok(html.includes('id="' + id + '"'));
   }
-  assert.match(app, /function openArtistProfile\(artist\)/);
+  assert.match(app, /function openArtistProfile\(artist/);
   assert.match(app, /function renderArtistProfile\(artist\)/);
   assert.match(app, /function openArtistPicker\(artists, trigger = null\)/);
   assert.match(app, /function renderArtistProfileResult\(raw\)/);
