@@ -305,23 +305,48 @@ def _artist_album_items(value: Any, artist_name: str) -> list[dict[str, Any]]:
     return result
 
 
-def _artist_profile_track_items(value: Any) -> list[dict[str, Any]]:
-    tracks = _value(value, "tracks", default=[]) or []
+def _artist_profile_track_items(value: Any, client: Any = None) -> list[dict[str, Any]]:
+    """Normalize artist-track responses across yandex-music model versions."""
+    tracks = _value(value, "tracks", default=value) or []
+    if isinstance(tracks, dict):
+        tracks = tracks.get("tracks", [])
+    flattened: list[Any] = []
+    for track in tracks if isinstance(tracks, (list, tuple)) else []:
+        flattened.extend(track if isinstance(track, (list, tuple)) else [track])
     result: list[dict[str, Any]] = []
     seen: set[str] = set()
-    for track in tracks:
-        item = _track_item(track)
+    unresolved_ids: list[str] = []
+    for track in flattened:
+        if isinstance(track, (str, int)):
+            track_id = str(track).strip()
+            if track_id and track_id not in seen:
+                unresolved_ids.append(track_id)
+                seen.add(track_id)
+            continue
+        hydrated = _hydrate_track(client, track) if client is not None else track
+        item = _track_item(hydrated)
         key = item["id"]
         if not key or key in seen:
             continue
         seen.add(key)
         result.append(item)
+    if unresolved_ids and client is not None:
+        try:
+            fetched = client.tracks(unresolved_ids[:30]) or []
+            existing = {entry["id"] for entry in result}
+            for track in fetched:
+                item = _track_item(_hydrate_track(client, track))
+                if item["id"] and item["id"] not in existing:
+                    result.append(item)
+                    existing.add(item["id"])
+        except Exception as error:
+            logger.debug("Artist track ID hydration failed: %s", type(error).__name__)
     return result
 
 
 def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "") -> dict[str, Any]:
-    """Fetch canonical artist metadata, discography and popular tracks from Yandex Music."""
-    client = _client(x_token)
+    """Fetch artist metadata and independently resilient catalog sections."""
+    client = _client(x_token, timeout=18)
     artist = None
     if artist_id:
         try:
@@ -342,14 +367,34 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
 
     item = _artist_item(artist)
     raw_counts = _value(artist, "counts", default=None)
+
     def _safe_count(*names: str) -> int:
         try:
             return max(0, int(_value(raw_counts, *names, default=0) or 0))
         except (TypeError, ValueError):
             return 0
+
+    description = str(_value(artist, "description", "bio", default="") or "").strip()
+    genres = [str(value).strip() for value in (_value(artist, "genres", default=[]) or []) if str(value).strip()]
+    if not description or not genres:
+        for method_name in ("artists_about", "artists_info"):
+            method = getattr(client, method_name, None)
+            if not callable(method):
+                continue
+            try:
+                details = method(item["id"])
+                if details:
+                    description = description or str(_value(details, "description", "bio", "text", "full_description", default="") or "").strip()
+                    details_genres = _value(details, "genres", default=[]) or []
+                    if not genres:
+                        genres = [str(value).strip() for value in details_genres if str(value).strip()]
+                if description and genres:
+                    break
+            except Exception as error:
+                logger.debug("Artist biography lookup failed: %s", type(error).__name__)
     item.update({
-        "description": str(_value(artist, "description", "bio", default="") or "").strip(),
-        "genres": [str(value).strip() for value in (_value(artist, "genres", default=[]) or []) if str(value).strip()],
+        "description": description,
+        "genres": genres,
         "counts": {
             "tracks": _safe_count("tracks"),
             "directAlbums": _safe_count("direct_albums", "directAlbums"),
@@ -358,31 +403,48 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
     })
     artist_key = item["id"]
     if not artist_key:
-        return {"ok": True, "artist": item, "albums": [], "alsoAlbums": [], "topTracks": []}
+        return {"ok": True, "artist": item, "albums": [], "alsoAlbums": [], "topTracks": [],
+                "sectionErrors": ["artist_id_missing"]}
 
-    albums: list[dict[str, Any]] = []
-    also_albums: list[dict[str, Any]] = []
+    section_errors: list[str] = []
+
+    def _call_album_method(method_name: str) -> list[dict[str, Any]]:
+        method = getattr(client, method_name, None)
+        if not callable(method):
+            return []
+        try:
+            response = method(artist_key, page=0, page_size=50, sort_by="year")
+            return _artist_album_items(response, item["name"])
+        except Exception as error:
+            section_errors.append(method_name)
+            logger.info("Artist catalog %s failed: %s", method_name, type(error).__name__)
+            return []
+
+    albums = _call_album_method("artists_direct_albums")
+    if not albums:
+        albums = _call_album_method("artists_discography_albums")
+    also_albums = _call_album_method("artists_also_albums")
+
     top_tracks: list[dict[str, Any]] = []
-    # Each catalog section is independent: a temporary failure in one endpoint
-    # must not hide the artist page or the other sections.
-    fetch_albums = getattr(client, "artists_direct_albums", None)
-    if callable(fetch_albums):
-        try:
-            albums = _artist_album_items(fetch_albums(artist_key, page=0, page_size=50, sort_by="year"), item["name"])
-        except Exception as error:
-            logger.debug("Artist discography lookup failed: %s", type(error).__name__)
-    fetch_also = getattr(client, "artists_also_albums", None)
-    if callable(fetch_also):
-        try:
-            also_albums = _artist_album_items(fetch_also(artist_key, page=0, page_size=30, sort_by="year"), item["name"])
-        except Exception as error:
-            logger.debug("Artist guest album lookup failed: %s", type(error).__name__)
     fetch_tracks = getattr(client, "artists_tracks", None)
     if callable(fetch_tracks):
         try:
-            top_tracks = _artist_profile_track_items(fetch_tracks(artist_key, page=0, page_size=30))
+            top_tracks = _artist_profile_track_items(
+                fetch_tracks(artist_key, page=0, page_size=30), client
+            )
         except Exception as error:
-            logger.debug("Artist tracks lookup failed: %s", type(error).__name__)
+            section_errors.append("artists_tracks")
+            logger.info("Artist popular tracks lookup failed: %s", type(error).__name__)
+    if not top_tracks:
+        fetch_track_ids = getattr(client, "artists_track_ids", None)
+        if callable(fetch_track_ids):
+            try:
+                track_ids = fetch_track_ids(artist_key, page=0, page_size=30) or []
+                top_tracks = _artist_profile_track_items(track_ids, client)
+            except Exception as error:
+                section_errors.append("artists_track_ids")
+                logger.info("Artist track ID lookup failed: %s", type(error).__name__)
+
     if not item["cover"]:
         item["cover"] = next((album["cover"] for album in albums + also_albums if album.get("cover")), "")
     return {
@@ -391,8 +453,8 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
         "albums": albums,
         "alsoAlbums": also_albums,
         "topTracks": top_tracks,
+        "sectionErrors": section_errors,
     }
-
 
 def load_library(x_token: str, force_refresh: bool = False) -> dict[str, Any]:
     """Return a local snapshot instantly; refresh from Yandex only on first load or explicit sync."""
