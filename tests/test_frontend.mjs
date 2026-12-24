@@ -411,8 +411,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.42"'));
-  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.42"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.43"'));
+  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.43"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -504,7 +504,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(!html.includes('id="historyExport"'));
   assert.ok(app.includes("function renderFilteredListeningHistory()"));
   assert.ok(app.includes("formatHistoryDuration"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.42"'));
+  assert.ok(updater.includes('APP_VERSION = "3.0.43"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -733,7 +733,7 @@ test("3.0.15 releases the idle WebGL render loop when motion is disabled", () =>
   assert.ok(app.includes("else if (clockDisplay)"));
   assert.ok(app.includes("window.setTimeout(() => queueRenderFrame(), 1000)"));
   assert.ok(html.includes("ALICE CONTROL 3.0.42"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.42"'));
+  assert.ok(updater.includes('APP_VERSION = "3.0.43"'));
 });
 
 
@@ -882,4 +882,18 @@ test("3.0.42 ships the cinematic artist profile experience and working section t
   assert.match(styles, /artist-profile-hero-main/);
   assert.match(styles, /artist-profile-spotlight/);
   assert.match(styles, /artist-profile-tabs button\.is-active:after/);
+});
+
+
+test('Smart Home dashboard groups real devices by room and keeps live controls wired', () => {
+  assert.match(html, /id="smartHomeDashboard"/);
+  assert.match(html, /id="smartHomeResultCount"/);
+  assert.match(html, /id="smartHomeRoomFilters"/);
+  assert.match(app, /function renderSmartHomeDevices\(\)[\s\S]*?const groups = new Map\(\)/);
+  assert.match(app, /data-room-group=/);
+  assert.match(app, /backend\.controlSmartHomeDevice\(/);
+  assert.match(app, /backend\.runSmartHomeScenario\(/);
+  assert.match(styles, /\.smart-home-room-device-grid/);
+  assert.match(styles, /\.smart-home-hero-visual/);
+  assert.match(styles, /@media\(max-width:760px\)/);
 });

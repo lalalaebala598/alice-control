@@ -335,38 +335,56 @@
         <section class="smart-home-hero surface">
           <div class="smart-home-hero-glow" aria-hidden="true"></div>
           <div class="smart-home-hero-copy">
-            <div class="eyebrow"><span class="smart-home-live-dot"></span> ALICE CONTROL · SMART HOME</div>
-            <h2>Твой дом. Твои правила.</h2>
-            <p>Все устройства, комнаты и сценарии из «Дома с Алисой» в одном красивом пространстве.</p>
+            <div class="eyebrow"><span class="smart-home-live-dot"></span> ALICE CONTROL <span class="smart-home-hero-separator">/</span> SMART HOME</div>
+            <h2>Дом, который<br><span>чувствует твой ритм.</span></h2>
+            <p>Устройства, комнаты и сценарии Яндекса. Всё управление в одном спокойном и понятном пространстве.</p>
             <div class="smart-home-hero-actions">
               <button class="button primary smart-home-connect" id="smartHomeConnect" type="button"><svg><use href="#i-house"/></svg><span>Подключить умный дом</span></button>
-              <button class="button quiet" id="smartHomeRefresh" type="button" hidden><svg><use href="#i-refresh"/></svg><span>Обновить</span></button>
-              <button class="button quiet" id="smartHomeDisconnect" type="button" hidden>Отключить</button>
+              <button class="button quiet smart-home-refresh" id="smartHomeRefresh" type="button" hidden><svg><use href="#i-refresh"/></svg><span>Обновить данные</span></button>
+              <button class="button quiet smart-home-disconnect" id="smartHomeDisconnect" type="button" hidden>Отключить</button>
             </div>
             <div class="smart-home-status" id="smartHomeStatus" role="status" aria-live="polite">Подключи аккаунт Яндекса, чтобы увидеть свой дом.</div>
           </div>
-          <div class="smart-home-house-art" aria-hidden="true"><div class="smart-home-orbit orbit-one"></div><div class="smart-home-orbit orbit-two"></div><div class="smart-home-house"><span class="house-roof"></span><span class="house-body"><i></i><i></i><b></b></span></div><span class="smart-home-art-icon art-bulb">✧</span><span class="smart-home-art-icon art-signal">⌁</span></div>
+          <div class="smart-home-hero-visual" aria-hidden="true">
+            <div class="smart-home-visual-ring ring-a"></div><div class="smart-home-visual-ring ring-b"></div>
+            <div class="smart-home-speaker"><span class="speaker-light"></span><span class="speaker-display">AC</span><span class="speaker-grille"></span></div>
+            <span class="smart-home-float-icon float-home"><svg><use href="#i-house"/></svg></span>
+            <span class="smart-home-float-icon float-light"><svg><use href="#i-lamp"/></svg></span>
+            <span class="smart-home-float-icon float-signal"><svg><use href="#i-sparkles"/></svg></span>
+          </div>
+          <div class="smart-home-hero-foot"><span>ОДНА ПАНЕЛЬ</span><i></i><span>ТВОЙ ДОМ</span><i></i><span>ПОЛНЫЙ КОНТРОЛЬ</span></div>
         </section>
 
         <section class="smart-home-onboarding surface" id="smartHomeOnboarding">
           <div class="smart-home-onboarding-icon"><svg><use href="#i-shield"/></svg></div>
-          <div class="smart-home-onboarding-copy"><div class="eyebrow">БЫСТРОЕ ПОДКЛЮЧЕНИЕ</div><h3>Один вход, и всё на месте</h3><p>Откроется официальная страница Яндекса. Подтверди доступ к просмотру и управлению устройствами. Повторно добавлять лампы, розетки и другие устройства не понадобится.</p><div class="smart-home-permissions"><span><svg><use href="#i-check"/></svg> Устройства и комнаты</span><span><svg><use href="#i-check"/></svg> Состояния в реальном времени по запросу</span><span><svg><use href="#i-check"/></svg> Управление и сценарии</span></div></div>
+          <div class="smart-home-onboarding-copy">
+            <div class="eyebrow">БЫСТРОЕ ПОДКЛЮЧЕНИЕ</div><h3>Один вход, и всё на месте</h3>
+            <p>Откроется официальная страница Яндекса. Подтверди доступ к просмотру и управлению устройствами. Повторно добавлять лампы, розетки и другие устройства не понадобится.</p>
+            <div class="smart-home-permissions"><span><svg><use href="#i-check"/></svg> Устройства и комнаты</span><span><svg><use href="#i-check"/></svg> Состояния по запросу</span><span><svg><use href="#i-check"/></svg> Управление и сценарии</span></div>
+          </div>
         </section>
 
         <section class="smart-home-dashboard" id="smartHomeDashboard" hidden>
+          <div class="smart-home-dashboard-top">
+            <div><div class="eyebrow">ТВОЯ ЭКОСИСТЕМА</div><h3>Всё под контролем</h3><p>Данные загружаются напрямую из твоего дома Яндекса.</p></div>
+            <div class="smart-home-dashboard-badge"><span></span> Аккаунт подключён</div>
+          </div>
           <div class="smart-home-metrics">
             <article class="smart-home-metric"><span class="metric-icon"><svg><use href="#i-house"/></svg></span><div><small>УСТРОЙСТВА</small><strong id="smartHomeDeviceCount">0</strong><span>в твоём доме</span></div></article>
             <article class="smart-home-metric"><span class="metric-icon"><svg><use href="#i-layers"/></svg></span><div><small>КОМНАТЫ</small><strong id="smartHomeRoomCount">0</strong><span>пространств</span></div></article>
             <article class="smart-home-metric"><span class="metric-icon"><svg><use href="#i-sparkles"/></svg></span><div><small>СЦЕНАРИИ</small><strong id="smartHomeScenarioCount">0</strong><span>быстрых действий</span></div></article>
           </div>
-          <div class="smart-home-guide"><div class="smart-home-guide-mark"><svg><use href="#i-check"/></svg></div><div><b>Как читать статусы</b><span><i class="guide-dot reported"></i> Состояние получено <i class="guide-dot unknown"></i> Нет данных <i class="guide-dot control"></i> Доступно управление</span></div><small>Команда отправляется в Яндекс, а подтверждённое состояние приходит после обновления.</small></div>
-          <section class="smart-home-section">
-            <header class="smart-home-section-heading"><div><div class="eyebrow">ТВОЁ ПРОСТРАНСТВО</div><h3>Устройства</h3><p class="smart-home-section-subtitle">Выбери комнату или найди конкретное устройство. Каждая карточка показывает, какие данные реально передал Яндекс.</p></div><label class="smart-home-search"><svg><use href="#i-search"/></svg><input id="smartHomeSearch" type="search" placeholder="Найти устройство…" autocomplete="off"></label></header>
-            <div class="smart-home-room-filters" id="smartHomeRoomFilters" role="group" aria-label="Фильтр по комнатам"><button class="smart-room-filter active" type="button" data-room-filter="all">Все</button></div>
+          <div class="smart-home-guide"><div class="smart-home-guide-mark"><svg><use href="#i-check"/></svg></div><div><b>Статусы устройств</b><span><i class="guide-dot reported"></i> Состояние получено <i class="guide-dot unknown"></i> Нет данных <i class="guide-dot control"></i> Есть управление</span></div><small>Команда отправляется в Яндекс. Подтверждённое состояние появится после обновления данных.</small></div>
+          <section class="smart-home-section smart-home-devices-section">
+            <header class="smart-home-section-heading">
+              <div><div class="eyebrow">ТВОЁ ПРОСТРАНСТВО</div><h3>Устройства</h3><p class="smart-home-section-subtitle">Выбери комнату или найди нужное устройство. Управление доступно прямо в карточке.</p></div>
+              <div class="smart-home-device-tools"><span class="smart-home-result-count" id="smartHomeResultCount" aria-live="polite">Все устройства</span><label class="smart-home-search"><svg><use href="#i-search"/></svg><input id="smartHomeSearch" type="search" placeholder="Найти устройство…" autocomplete="off"></label></div>
+            </header>
+            <div class="smart-home-room-filters" id="smartHomeRoomFilters" role="group" aria-label="Фильтр по комнатам"><button class="smart-room-filter active" type="button" data-room-filter="all">Все устройства</button></div>
             <div class="smart-home-device-grid" id="smartHomeDeviceGrid"><div class="smart-home-empty">Загружаем устройства…</div></div>
           </section>
           <section class="smart-home-section smart-home-scenes-section">
-            <header class="smart-home-section-heading"><div><div class="eyebrow">ОДНО НАЖАТИЕ</div><h3>Сценарии</h3></div></header>
+            <header class="smart-home-section-heading"><div><div class="eyebrow">ОДНО НАЖАТИЕ</div><h3>Сценарии дома</h3><p class="smart-home-section-subtitle">Запускай готовые сценарии, которые уже созданы в приложении «Дом с Алисой».</p></div></header>
             <div class="smart-home-scene-grid" id="smartHomeScenarioGrid"><div class="smart-home-empty">Сценарии появятся здесь, если они настроены в Яндексе.</div></div>
           </section>
         </section>
