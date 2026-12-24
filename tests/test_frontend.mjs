@@ -883,3 +883,17 @@ test("3.0.42 ships the cinematic artist profile experience and working section t
   assert.match(styles, /artist-profile-spotlight/);
   assert.match(styles, /artist-profile-tabs button\.is-active:after/);
 });
+
+
+test('Smart Home dashboard groups real devices by room and keeps live controls wired', () => {
+  assert.match(html, /id="smartHomeDashboard"/);
+  assert.match(html, /id="smartHomeResultCount"/);
+  assert.match(html, /id="smartHomeRoomFilters"/);
+  assert.match(app, /function renderSmartHomeDevices\(\)[\s\S]*?const groups = new Map\(\)/);
+  assert.match(app, /data-room-group=/);
+  assert.match(app, /backend\.controlSmartHomeDevice\(/);
+  assert.match(app, /backend\.runSmartHomeScenario\(/);
+  assert.match(styles, /\.smart-home-room-device-grid/);
+  assert.match(styles, /\.smart-home-hero-visual/);
+  assert.match(styles, /@media\(max-width:760px\)/);
+});
