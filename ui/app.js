@@ -2987,6 +2987,7 @@ let smartHomeSnapshot = { rooms: [], groups: [], devices: [], scenarios: [], hou
 let smartHomeConnected = false;
 let smartHomeConfigured = false;
 let smartHomeRoom = "all";
+let smartHomePendingAction = null;
 
 function smartHomeEscape(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -3054,40 +3055,55 @@ function smartHomeCapabilityControls(device) {
       const max = Number.isFinite(Number(range.max)) ? Number(range.max) : (instance === "brightness" ? 100 : 30);
       const value = Number.isFinite(Number(state.value)) ? Number(state.value) : min;
       const label = instance === "brightness" ? "Яркость" : "Температура";
-      controls.push(`<label class="smart-device-range"><span><small>${label}</small><b data-range-value>${smartHomeEscape(value)}${instance === "brightness" ? "%" : "°"}</b></span><input type="range" min="${min}" max="${max}" step="${Number(range.precision) > 0 ? Number(range.precision) : 1}" value="${value}" data-smart-range data-device-id="${smartHomeEscape(device.id)}" data-capability="${smartHomeEscape(type)}" data-instance="${instance}" aria-label="${label}"></label>`);
+      controls.push(`<label class="smart-device-range"><span><small>${label}</small><b data-range-value>${smartHomeEscape(value)}${instance === "brightness" ? "%" : "°"}</b></span><input type="range" min="${min}" max="${max}" step="${Number(range.precision) > 0 ? Number(range.precision) : 1}" value="${value}" data-confirmed-value="${value}" data-smart-range data-device-id="${smartHomeEscape(device.id)}" data-capability="${smartHomeEscape(type)}" data-instance="${instance}" aria-label="${label}"></label>`);
     }
   }
   return controls.length ? controls.join("") : '<div class="smart-device-no-controls"><span class="no-control-icon">ⓘ</span><span><b>Только просмотр</b><small>Для этого устройства Яндекс не передал доступных команд.</small></span></div>';
 }
+function smartHomeRoomKey(name) {
+  return String(name || "Без комнаты").trim().replace(/\\s+/g, " ").toLocaleLowerCase("ru-RU") || "без комнаты";
+}
+function smartHomeGetDeviceGroups() {
+  const rooms = new Map((smartHomeSnapshot.rooms || []).filter((room) => room && room.id != null)
+    .map((room) => [String(room.id), String(room.name || "Без названия").trim() || "Без названия"]));
+  const groups = new Map();
+  for (const device of smartHomeSnapshot.devices || []) {
+    const roomId = device.room == null ? "" : String(device.room);
+    const roomName = roomId ? (rooms.get(roomId) || "Без комнаты") : "Без комнаты";
+    const key = roomId ? smartHomeRoomKey(roomName) : "__unassigned__";
+    if (!groups.has(key)) groups.set(key, { name: roomName, devices: [] });
+    groups.get(key).devices.push(device);
+  }
+  return [...groups.entries()].sort((left, right) => {
+    if (left[0] === "__unassigned__") return 1;
+    if (right[0] === "__unassigned__") return -1;
+    return left[1].name.localeCompare(right[1].name, "ru");
+  });
+}
 function renderSmartHomeDevices() {
   const root = el("smartHomeDeviceGrid");
   const count = el("smartHomeResultCount");
-  const query = String(el("smartHomeSearch")?.value || "").trim().toLowerCase();
-  const rooms = new Map((smartHomeSnapshot.rooms || []).map((room) => [String(room.id), room.name || "Без названия"]));
-  const devices = (smartHomeSnapshot.devices || []).filter((device) => {
-    const roomMatch = smartHomeRoom === "all" || String(device.room || "") === smartHomeRoom;
-    const searchText = [device.name, device.type, rooms.get(String(device.room || "")) || ""].join(" ").toLowerCase();
-    return roomMatch && (!query || searchText.includes(query));
-  });
-  if (count) count.textContent = query ? `Найдено: ${devices.length}` : `${devices.length} ${devices.length === 1 ? "устройство" : devices.length >= 2 && devices.length <= 4 ? "устройства" : "устройств"}`;
-  if (!devices.length) {
+  const query = String(el("smartHomeSearch")?.value || "").trim().toLocaleLowerCase("ru-RU");
+  const groups = smartHomeGetDeviceGroups().map(([id, group]) => [id, {
+    ...group,
+    devices: group.devices.filter((device) => {
+      const searchText = [device.name, device.type, group.name].join(" ").toLocaleLowerCase("ru-RU");
+      return !query || searchText.includes(query);
+    }),
+  }]).filter(([, group]) => group.devices.length);
+  const total = groups.reduce((sum, [, group]) => sum + group.devices.length, 0);
+  if (count) count.textContent = query ? `Найдено: ${total}` : `${total} ${total === 1 ? "устройство" : total >= 2 && total <= 4 ? "устройства" : "устройств"}`;
+  if (!total) {
     root.innerHTML = '<div class="smart-home-empty"><span class="smart-home-empty-icon">⌕</span><b>Ничего не нашлось</b><small>Попробуй изменить запрос или выбрать другую комнату.</small></div>';
     return;
   }
-  const groups = new Map();
-  for (const device of devices) {
-    const roomId = String(device.room || "unassigned");
-    const roomName = rooms.get(roomId) || "Без комнаты";
-    if (!groups.has(roomId)) groups.set(roomId, { name: roomName, devices: [] });
-    groups.get(roomId).devices.push(device);
+  const visibleGroups = groups.filter(([id]) => smartHomeRoom === "all" || smartHomeRoom === id);
+  if (!visibleGroups.length) {
+    root.innerHTML = '<div class="smart-home-empty"><span class="smart-home-empty-icon">⌕</span><b>В этой комнате пока нет устройств</b><small>Выбери другую комнату или покажи все устройства.</small></div>';
+    return;
   }
-  const sortedGroups = [...groups.entries()].sort((left, right) => {
-    if (left[0] === "unassigned") return 1;
-    if (right[0] === "unassigned") return -1;
-    return left[1].name.localeCompare(right[1].name, "ru");
-  });
   let index = 0;
-  root.innerHTML = sortedGroups.map(([roomId, group]) => {
+  root.innerHTML = visibleGroups.map(([roomId, group]) => {
     const cards = group.devices.map((device) => {
       const type = String(device.type || "").split(".").pop().replaceAll("_", " ");
       const capabilities = Array.isArray(device.capabilities) ? device.capabilities : [];
@@ -3095,8 +3111,7 @@ function renderSmartHomeDevices() {
       const stateLabel = hasState ? "Состояние получено" : "Нет данных о состоянии";
       const stateClass = hasState ? "is-reported" : "is-unknown";
       const glyph = /light|lamp/.test(device.type || "") ? "i-lamp" : /socket|switch/.test(device.type || "") ? "i-plug" : /climate|thermostat/.test(device.type || "") ? "i-thermometer" : /sensor/.test(device.type || "") ? "i-sparkles" : "i-smart-home";
-      const card = `<article class="smart-device-card" style="--device-index:${Math.min(index++, 12)}"><div class="smart-device-card-top"><span class="smart-device-glyph"><svg aria-hidden="true"><use href="#${glyph}"/></svg></span><span class="smart-device-kind">${smartHomeEscape(type || "Устройство")}</span></div><div class="smart-device-meta"><span class="smart-device-state ${stateClass}"><i></i>${stateLabel}</span><span class="smart-device-capability-count">${capabilities.length ? `${capabilities.length} функций` : "Без команд"}</span></div><h4>${smartHomeEscape(device.name || "Устройство")}</h4><div class="smart-device-controls">${smartHomeCapabilityControls(device)}</div></article>`;
-      return card;
+      return `<article class="smart-device-card" style="--device-index:${Math.min(index++, 12)}"><div class="smart-device-card-top"><span class="smart-device-glyph"><svg aria-hidden="true"><use href="#${glyph}"/></svg></span><span class="smart-device-kind">${smartHomeEscape(type || "Устройство")}</span></div><div class="smart-device-meta"><span class="smart-device-state ${stateClass}"><i></i>${stateLabel}</span><span class="smart-device-capability-count">${capabilities.length ? `${capabilities.length} функций` : "Без команд"}</span></div><h4 title="${smartHomeEscape(device.name || "Устройство")}">${smartHomeEscape(device.name || "Устройство")}</h4><div class="smart-device-controls">${smartHomeCapabilityControls(device)}</div></article>`;
     }).join("");
     return `<section class="smart-home-room-group" data-room-group="${smartHomeEscape(roomId)}"><header class="smart-home-room-heading"><span class="smart-home-room-symbol"><svg><use href="#i-house"/></svg></span><div><h4>${smartHomeEscape(group.name)}</h4><small>${group.devices.length} ${group.devices.length === 1 ? "устройство" : group.devices.length >= 2 && group.devices.length <= 4 ? "устройства" : "устройств"}</small></div></header><div class="smart-home-room-device-grid">${cards}</div></section>`;
   }).join("");
@@ -3126,20 +3141,65 @@ function renderSmartHomeData(raw) {
   el("smartHomeConnect").hidden = true;
   el("smartHomeRefresh").hidden = false;
   el("smartHomeDisconnect").hidden = false;
+  const roomGroups = smartHomeGetDeviceGroups();
+  if (smartHomeRoom !== "all" && !roomGroups.some(([id]) => id === smartHomeRoom)) smartHomeRoom = "all";
   el("smartHomeDeviceCount").textContent = smartHomeSnapshot.devices.length;
-  const uniqueRooms = [...new Map(smartHomeSnapshot.rooms.filter((room) => room && room.id != null).map((room) => [String(room.id), room])).values()];
-  el("smartHomeRoomCount").textContent = uniqueRooms.length;
+  el("smartHomeRoomCount").textContent = roomGroups.length;
   el("smartHomeScenarioCount").textContent = smartHomeSnapshot.scenarios.length;
-  const filters = [{ id: "all", name: "Все устройства" }, ...uniqueRooms.map((room) => ({ id: String(room.id), name: room.name || "Без названия" }))];
+  const filters = [{ id: "all", name: "Все устройства" }, ...roomGroups.map(([id, group]) => ({ id, name: group.name }))];
   el("smartHomeRoomFilters").innerHTML = filters.map((room) => `<button class="smart-room-filter ${smartHomeRoom === room.id ? "active" : ""}" type="button" data-room-filter="${smartHomeEscape(room.id)}">${smartHomeEscape(room.name)}</button>`).join("");
   renderSmartHomeDevices();
   renderSmartHomeScenes();
 }
+function smartHomePatchSnapshot(pending) {
+  if (!pending || !["toggle", "range"].includes(pending.kind)) return;
+  const device = (smartHomeSnapshot.devices || []).find((item) => String(item.id) === String(pending.deviceId));
+  const capability = device?.capabilities?.find((item) => item.type === pending.capability);
+  if (!capability) return;
+  capability.state ||= {};
+  capability.state.value = pending.next;
+}
 function smartHomeActionResult(raw) {
   let result;
   try { result = typeof raw === "string" ? JSON.parse(raw) : raw; } catch { result = null; }
-  if (result?.ok) { toast("Яндекс принял команду. Обновляем состояние…"); window.setTimeout(() => backend && backend.refreshSmartHome(), 900); }
-  else if (result?.error) { toast(result.error); el("smartHomeRefresh").disabled = false; }
+  const pending = smartHomePendingAction;
+  if (pending?.element?.isConnected) {
+    const element = pending.element;
+    element.disabled = false;
+    element.classList.remove("is-pending");
+    element.removeAttribute("aria-busy");
+    if (pending.kind === "toggle") {
+      const accepted = !!result?.ok;
+      const next = accepted ? pending.next : pending.previous;
+      element.classList.toggle("is-on", next);
+      element.dataset.next = next ? "false" : "true";
+      element.setAttribute("aria-pressed", String(next));
+      const label = element.querySelector("span");
+      if (label) label.textContent = next ? "Включено" : "Выключено";
+      if (accepted) smartHomePatchSnapshot(pending);
+    } else if (pending.kind === "range") {
+      const input = element;
+      const next = result?.ok ? pending.next : pending.previous;
+      input.value = String(next);
+      input.dataset.confirmedValue = String(next);
+      const label = input.closest(".smart-device-range")?.querySelector("[data-range-value]");
+      if (label) label.textContent = next + (input.dataset.instance === "brightness" ? "%" : "°");
+      if (result?.ok) smartHomePatchSnapshot(pending);
+    } else if (pending.kind === "scenario") {
+      const label = element.querySelector("small");
+      if (label) label.textContent = result?.ok ? "Сценарий запущен" : "Запустить сценарий";
+    }
+  }
+  smartHomePendingAction = null;
+  if (result?.ok) {
+    const status = el("smartHomeStatus");
+    if (status) { status.textContent = "Команда принята Яндексом. Интерфейс обновлён без перезагрузки списка."; status.dataset.kind = "connected"; }
+    toast("Команда отправлена.");
+  } else if (result?.error) {
+    const status = el("smartHomeStatus");
+    if (status) { status.textContent = result.error; status.dataset.kind = "error"; }
+    toast(result.error);
+  }
 }
 function initSmartHome() {
   el("smartHomeConnect").addEventListener("click", () => {
@@ -3148,7 +3208,12 @@ function initSmartHome() {
     el("smartHomeConnect").classList.add("is-loading");
     backend.startSmartHomeLogin();
   });
-  el("smartHomeRefresh").addEventListener("click", () => { if (!backend) return; el("smartHomeRefresh").disabled = true; el("smartHomeRefresh").classList.add("is-loading"); backend.refreshSmartHome(); });
+  el("smartHomeRefresh").addEventListener("click", () => {
+    if (!backend) return;
+    el("smartHomeRefresh").disabled = true;
+    el("smartHomeRefresh").classList.add("is-loading");
+    backend.refreshSmartHome();
+  });
   el("smartHomeDisconnect").addEventListener("click", () => {
     if (backend && window.confirm("Отключить умный дом от Alice Control?")) backend.disconnectSmartHome();
   });
@@ -3157,18 +3222,38 @@ function initSmartHome() {
     const button = event.target.closest("[data-room-filter]");
     if (!button) return;
     smartHomeRoom = button.dataset.roomFilter;
-    renderSmartHomeData(smartHomeSnapshot);
+    el("smartHomeRoomFilters").querySelectorAll("[data-room-filter]").forEach((item) => item.classList.toggle("active", item === button));
+    renderSmartHomeDevices();
   });
   el("smartHomeDeviceGrid").addEventListener("click", (event) => {
     const button = event.target.closest("[data-smart-onoff]");
-    if (!button || !backend) return;
-    const state = { instance: "on", value: button.dataset.next === "true" };
+    if (!button || !backend || button.disabled || smartHomePendingAction) return;
+    const next = button.dataset.next === "true";
+    const previous = !next;
+    const pending = { kind: "toggle", element: button, deviceId: button.dataset.deviceId, capability: button.dataset.capability, previous, next };
+    smartHomePendingAction = pending;
+    button.disabled = true;
+    button.classList.add("is-pending");
+    button.setAttribute("aria-busy", "true");
+    button.classList.toggle("is-on", next);
+    button.dataset.next = previous ? "true" : "false";
+    button.setAttribute("aria-pressed", String(next));
+    const label = button.querySelector("span");
+    if (label) label.textContent = next ? "Включено" : "Выключено";
+    const state = { instance: "on", value: next };
     backend.controlSmartHomeDevice(button.dataset.deviceId, button.dataset.capability, JSON.stringify(state));
   });
   el("smartHomeDeviceGrid").addEventListener("change", (event) => {
     const input = event.target.closest("[data-smart-range]");
-    if (!input || !backend) return;
-    const state = { instance: input.dataset.instance, value: Number(input.value) };
+    if (!input || !backend || input.disabled || smartHomePendingAction) return;
+    const next = Number(input.value);
+    const previous = Number(input.dataset.confirmedValue ?? input.defaultValue ?? input.value);
+    const pending = { kind: "range", element: input, deviceId: input.dataset.deviceId, capability: input.dataset.capability, previous, next };
+    smartHomePendingAction = pending;
+    input.disabled = true;
+    input.classList.add("is-pending");
+    input.setAttribute("aria-busy", "true");
+    const state = { instance: input.dataset.instance, value: next };
     backend.controlSmartHomeDevice(input.dataset.deviceId, input.dataset.capability, JSON.stringify(state));
   });
   el("smartHomeDeviceGrid").addEventListener("input", (event) => {
@@ -3177,10 +3262,16 @@ function initSmartHome() {
   });
   el("smartHomeScenarioGrid").addEventListener("click", (event) => {
     const button = event.target.closest("[data-smart-scenario]");
-    if (button && backend) backend.runSmartHomeScenario(button.dataset.smartScenario);
+    if (!button || !backend || button.disabled || smartHomePendingAction) return;
+    smartHomePendingAction = { kind: "scenario", element: button };
+    button.disabled = true;
+    button.classList.add("is-pending");
+    button.setAttribute("aria-busy", "true");
+    const label = button.querySelector("small");
+    if (label) label.textContent = "Выполняется…";
+    backend.runSmartHomeScenario(button.dataset.smartScenario);
   });
 }
-
 function initializeBackend() {
   if (!(window.qt && window.QWebChannel)) {
     setNetworkStatus("Подключение интерфейса недоступно", false);
