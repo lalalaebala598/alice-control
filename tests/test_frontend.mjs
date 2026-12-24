@@ -748,8 +748,10 @@ test("artist profile renders saved discography and filters tracks by release", (
 
 test("3.0.15 uses the in-page artist detail view as the single profile implementation", () => {
   assert.match(app, /function openLikedArtist\(artist\)/);
-  assert.match(app, /go\("liked"\);selectedLikedArtist=artist/);
-  assert.match(app, /card\.addEventListener\("click",\(\)=>openLikedArtist\(artist\)\)/);
+  assert.match(app, /go\("liked"\);const page=el\("page-liked"\),home=el\("likedLibraryHome"\),detail=el\("likedArtistDetail"\)/);
+  assert.match(app, /event=>\{event\.preventDefault\(\);event\.stopPropagation\(\);openLikedArtist\(artist\);\}/);
+  assert.match(app, /home\.hidden=true;home\.style\.display="none";detail\.hidden=false;detail\.style\.display="block"/);
+  assert.match(app, /detail\.scrollIntoView\(/);
   assert.match(app, /function renderLikedArtistDetail\(artist\)/);
   assert.match(app, /function likedArtistTracks\(artist\)/);
   assert.match(app, /function requestArtistArtwork\(artist, image = null\)/);
