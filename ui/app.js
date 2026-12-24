@@ -3061,7 +3061,7 @@ function smartHomeCapabilityControls(device) {
   return controls.length ? controls.join("") : '<div class="smart-device-no-controls"><span class="no-control-icon">ⓘ</span><span><b>Только просмотр</b><small>Для этого устройства Яндекс не передал доступных команд.</small></span></div>';
 }
 function smartHomeRoomKey(name) {
-  return String(name || "Без комнаты").trim().replace(/\\s+/g, " ").toLocaleLowerCase("ru-RU") || "без комнаты";
+  return String(name || "Без комнаты").trim().replace(/\s+/g, " ").toLocaleLowerCase("ru-RU") || "без комнаты";
 }
 function smartHomeGetDeviceGroups() {
   const rooms = new Map((smartHomeSnapshot.rooms || []).filter((room) => room && room.id != null)
