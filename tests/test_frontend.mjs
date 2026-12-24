@@ -748,7 +748,7 @@ test("artist profiles use a dedicated modal and a collaboration picker", () => {
   assert.match(app, /makeArtistLinks\(subtitle, item\.artist \|\| "Исполнитель не указан", item\)/);
   assert.match(app, /artistNameParts\(value\)/);
   assert.match(app, /artistTracksForProfile\(artist\)/);
-  assert.match(app, /backend\.playLibraryItem\(selected,"album"/);
+  assert.match(app, /backend\.playLibraryItem\(selected,\s*"album"/);
   assert.doesNotMatch(app, /selectedLikedArtist|openLikedArtist|renderLikedArtistDetail|requestArtistArtwork/);
   assert.doesNotMatch(html, /likedArtistDetail|likedArtistAlbums|likedArtistCatalogAlbums/);
   assert.match(styles, /\.artist-profile-overlay/);
@@ -855,7 +855,7 @@ test("artist profiles expose the full catalog, genres, biography and playable to
   assert.match(app, /profileAlbums/);
   assert.match(app, /profileTopTracks/);
   assert.match(app, /profileAlbums/);
-  assert.match(app, /backend\.playLibraryItem\(selected,"album"/);
+  assert.match(app, /backend\.playLibraryItem\(selected,\s*"album"/);
   assert.match(app, /openArtistFromTrack\(artist\.name,null\)/);
   assert.match(styles, /\.artist-profile-bio/);
   assert.match(styles, /\.artist-profile-genre/);
