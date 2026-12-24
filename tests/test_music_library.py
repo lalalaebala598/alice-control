@@ -342,3 +342,31 @@ class MusicLibraryArtistProfileTests(unittest.TestCase):
         self.assertEqual(result["albums"], [])
         self.assertEqual(result["alsoAlbums"], [])
         self.assertEqual(result["topTracks"], [])
+
+
+class MusicLibraryArtistProfileFallbackTests(unittest.TestCase):
+    def test_artist_profile_falls_back_to_discography_and_track_ids(self):
+        class FallbackClient:
+            def artists(self, artist_ids):
+                return [{"id": 79, "name": "Fallback Artist", "cover_uri": "artists/fallback"}]
+            def artists_direct_albums(self, artist_id, **kwargs):
+                return {"albums": []}
+            def artists_discography_albums(self, artist_id, **kwargs):
+                return {"albums": [{"id": 601, "title": "Discography Album", "year": 2025,
+                                    "cover_uri": "albums/discography"}]}
+            def artists_also_albums(self, artist_id, **kwargs):
+                return {"albums": []}
+            def artists_tracks(self, artist_id, **kwargs):
+                return {"tracks": []}
+            def artists_track_ids(self, artist_id, **kwargs):
+                return ["901"]
+            def tracks(self, track_ids):
+                return [{"id": 901, "title": "Fallback Track",
+                         "artists": [{"id": 79, "name": "Fallback Artist"}],
+                         "albums": [{"id": 601, "title": "Discography Album"}]}]
+        with patch.object(music_library, "_client", return_value=FallbackClient()):
+            result = music_library.get_artist_profile("profile-token", "79", "")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["albums"][0]["id"], "601")
+        self.assertEqual(result["topTracks"][0]["id"], "901")
+        self.assertEqual(result["topTracks"][0]["title"], "Fallback Track")

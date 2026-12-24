@@ -1300,7 +1300,8 @@ function renderArtistProfileResult(raw) {
   const profile = { ...pending.artist, ...result.artist, kind: "artist", profileLoaded: true,
     profileAlbums: Array.isArray(result.albums) ? result.albums : [],
     profileAlsoAlbums: Array.isArray(result.alsoAlbums) ? result.alsoAlbums : [],
-    profileTopTracks: Array.isArray(result.topTracks) ? result.topTracks : [] };
+    profileTopTracks: Array.isArray(result.topTracks) ? result.topTracks : [],
+    profileSectionErrors: Array.isArray(result.sectionErrors) ? result.sectionErrors : [] };
   Object.assign(pending.artist, profile);
   artistProfileCache.set(artistIdentity(profile), profile);
   artistProfileCache.set(pending.identity, profile);
@@ -1423,7 +1424,13 @@ function renderArtistProfile(artist) {
   renderArtistAlbumCards(el("artistProfileAlbums"), artist.profileAlbums || [], artist);
   renderArtistAlbumCards(el("artistProfileAlsoAlbums"), artist.profileAlsoAlbums || [], artist);
   renderLikedTrackList(el("artistProfileSavedTracks"), saved, "В твоей коллекции пока нет треков этого исполнителя.");
-  if (artist.profileLoaded) { el("artistProfileStatus").textContent = "Профиль загружен из каталога Яндекс Музыки."; el("artistProfileRetry").hidden = true; }
+  if (artist.profileLoaded) {
+    const hasCatalog = (artist.profileTopTracks || []).length || (artist.profileAlbums || []).length || (artist.profileAlsoAlbums || []).length;
+    el("artistProfileStatus").textContent = hasCatalog
+      ? "Каталог Яндекс Музыки загружен."
+      : "Карточка исполнителя открыта, но каталог пока не вернул релизы. Можно повторить загрузку.";
+    el("artistProfileRetry").hidden = !!hasCatalog;
+  }
 }
 function openArtistProfile(artist, returnFocus = null) {
   if (!artist?.name) return;
