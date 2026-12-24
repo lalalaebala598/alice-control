@@ -866,10 +866,10 @@ test("artist profiles expose the full catalog, genres, biography and playable to
 test("3.0.42 improves artist profile catalog fallbacks and portrait layout", () => {
   assert.match(musicLibrary, /artists_discography_albums/);
   assert.match(musicLibrary, /artists_track_ids/);
-  assert.match(musicLibrary, /_artist_profile_track_items\(track_ids, client\)/);
-  assert.match(app, /Карточка исполнителя открыта, но каталог пока не вернул релизы/);
-  assert.match(styles, /\.artist-profile-cover\{width:clamp\(230px/);
-  assert.match(styles, /\.artist-profile-dialog\{width:min\(1320px/);
+  assert.match(musicLibrary, /_artist_profile_track_items\\(track_ids, client\\)/);
+  assert.match(app, /Каталог не вернул релизы/);
+  assert.match(styles, /\\.artist-profile-cover\\{width:clamp\\(230px/);
+  assert.match(styles, /\\.artist-profile-dialog\\{width:min\\(1320px/);
 });
 
 
