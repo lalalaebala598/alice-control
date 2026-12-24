@@ -1460,7 +1460,8 @@ function createLibraryCover(item,className="library-cover") {
   if(item.cover||item.kind==="track"||item.kind==="artist"){
     const img=document.createElement("img");img.loading="lazy";img.decoding="async";img.alt=item.kind==="artist"?(item.name||"Исполнитель"):"";
     img.onerror=()=>{img.remove();box.classList.add("no-cover");};box.append(img);
-    if(backend){if(libraryCoverObserver){libraryCoverItems.set(img,item);libraryCoverObserver.observe(img);}else requestLibraryCover(img,item);}
+    const coverItem=item.kind==="artist"?{...item,artist:item.name}:item;
+    if(backend){if(libraryCoverObserver){libraryCoverItems.set(img,coverItem);libraryCoverObserver.observe(img);}else requestLibraryCover(img,coverItem);}
   }else{const fallback=document.createElement("span");fallback.textContent=(item.name||item.title||"♪").trim().slice(0,1).toUpperCase();box.append(fallback);}
   return box;
 }
