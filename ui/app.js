@@ -1437,7 +1437,8 @@ function closeArtistProfile(restoreFocus = true) {
   if (!overlay || overlay.hidden) return;
   overlay.hidden = true; overlay.setAttribute("aria-hidden", "true"); document.body.classList.remove("artist-profile-open");
   activeArtistProfile = null;
-  if (restoreFocus && artistPickerReturnFocus?.isConnected) artistPickerReturnFocus.focus();
+  if (restoreFocus && artistProfileReturnFocus?.isConnected) artistProfileReturnFocus.focus();
+  artistProfileReturnFocus = null;
 }
 el("artistProfileClose")?.addEventListener("click", () => closeArtistProfile());
 el("artistProfileOverlay")?.addEventListener("click", event => {
