@@ -129,7 +129,8 @@ class Backend(QObject):
         self.profiles = load_profiles()
         self.preferences = load_preferences()
         self.x_token = self._load_token()
-        self.smart_home_token = self._load_smart_home_token()
+        self.smart_home_credentials = self._load_smart_home_credentials()
+        self.smart_home_token = self.smart_home_credentials.get("access_token")
         self.smart_home_data: dict = {"rooms": [], "groups": [], "devices": [], "scenarios": [], "households": []}
         self._smart_home_busy = False
         self._smart_home_action_busy = False
@@ -374,12 +375,47 @@ class Backend(QObject):
             self.controlError.emit("Не удалось открыть мастер удаления.")
 
     @staticmethod
-    def _load_smart_home_token():
+    def _load_smart_home_credentials():
         try:
-            return keyring.get_password(KEYRING_SERVICE, "yandex_smart_home_oauth")
+            raw = keyring.get_password(KEYRING_SERVICE, "yandex_smart_home_oauth")
+            if not raw:
+                return {}
+            try:
+                value = json.loads(raw)
+                if isinstance(value, dict) and isinstance(value.get("access_token"), str):
+                    return value
+            except (TypeError, ValueError):
+                pass
+            return {"access_token": raw}
         except Exception:
             logger.warning("Хранилище токена умного дома Windows недоступно")
-            return None
+            return {}
+
+    def _save_smart_home_credentials(self, credentials):
+        encoded = json.dumps(credentials, ensure_ascii=False, separators=(",", ":"))
+        keyring.set_password(KEYRING_SERVICE, "yandex_smart_home_oauth", encoded)
+        self.smart_home_credentials = dict(credentials)
+        self.smart_home_token = credentials.get("access_token")
+
+    def _smart_home_api_call(self, operation, *args):
+        credentials = self.smart_home_credentials
+        refresh_token = credentials.get("refresh_token")
+        expires_at = float(credentials.get("expires_at") or 0)
+        if refresh_token and expires_at and expires_at - time.time() <= 30 * 24 * 60 * 60:
+            refreshed = smart_home.refresh_access_token(refresh_token)
+            updated = {**credentials, **refreshed}
+            updated["expires_at"] = time.time() + max(0, int(refreshed.get("expires_in") or 0))
+            self._save_smart_home_credentials(updated)
+        try:
+            return operation(self.smart_home_token, *args)
+        except smart_home.SmartHomeAuthError:
+            if not self.smart_home_credentials.get("refresh_token"):
+                raise
+            refreshed = smart_home.refresh_access_token(self.smart_home_credentials["refresh_token"])
+            updated = {**self.smart_home_credentials, **refreshed}
+            updated["expires_at"] = time.time() + max(0, int(refreshed.get("expires_in") or 0))
+            self._save_smart_home_credentials(updated)
+            return operation(self.smart_home_token, *args)
 
     @Slot(result=str)
     def getSmartHomeState(self):
@@ -411,10 +447,11 @@ class Backend(QObject):
 
     def _smart_home_login_worker(self):
         try:
-            token = smart_home.authorize()
-            home = smart_home.get_home(token)
-            keyring.set_password(KEYRING_SERVICE, "yandex_smart_home_oauth", token)
-            self.smart_home_token = token
+            token_data = smart_home.authorize()
+            credentials = dict(token_data)
+            credentials["expires_at"] = time.time() + max(0, int(token_data.get("expires_in") or 0))
+            self._save_smart_home_credentials(credentials)
+            home = self._smart_home_api_call(smart_home.get_home)
             self.smart_home_data = home
             self.smartHomeData.emit(json.dumps(home, ensure_ascii=False))
             self.smartHomeStatus.emit(json.dumps({
@@ -446,7 +483,7 @@ class Backend(QObject):
 
     def _smart_home_refresh_worker(self):
         try:
-            home = smart_home.get_home(self.smart_home_token)
+            home = self._smart_home_api_call(smart_home.get_home)
             self.smart_home_data = home
             self.smartHomeData.emit(json.dumps(home, ensure_ascii=False))
             self.smartHomeStatus.emit(json.dumps({"kind": "connected", "message": "Умный дом обновлён."}, ensure_ascii=False))
@@ -481,8 +518,8 @@ class Backend(QObject):
 
     def _smart_home_control_worker(self, device_id, capability_type, state):
         try:
-            result = smart_home.control_device(
-                self.smart_home_token, device_id, capability_type, state, self.smart_home_data
+            result = self._smart_home_api_call(
+                smart_home.control_device, device_id, capability_type, state, self.smart_home_data
             )
             self.smartHomeActionFinished.emit(json.dumps({"ok": True, "result": result}, ensure_ascii=False))
             self.refreshSmartHome()
@@ -506,7 +543,7 @@ class Backend(QObject):
 
     def _smart_home_scenario_worker(self, scenario_id):
         try:
-            result = smart_home.run_scenario(self.smart_home_token, scenario_id, self.smart_home_data)
+            result = self._smart_home_api_call(smart_home.run_scenario, scenario_id, self.smart_home_data)
             self.smartHomeActionFinished.emit(json.dumps({"ok": True, "result": result}, ensure_ascii=False))
         except smart_home.SmartHomeError as error:
             self.smartHomeActionFinished.emit(json.dumps({"ok": False, "error": str(error)}, ensure_ascii=False))
@@ -525,6 +562,7 @@ class Backend(QObject):
             self.smartHomeStatus.emit(json.dumps({"kind": "error", "message": "Не удалось отключить умный дом. Токен остался в хранилище Windows."}, ensure_ascii=False))
             return
         self.smart_home_token = None
+        self.smart_home_credentials = {}
         self.smart_home_data = {"rooms": [], "groups": [], "devices": [], "scenarios": [], "households": []}
         self.smartHomeData.emit(json.dumps(self.smart_home_data, ensure_ascii=False))
         self.smartHomeStatus.emit(json.dumps({"kind": "disconnected", "message": "Умный дом отключён."}, ensure_ascii=False))
