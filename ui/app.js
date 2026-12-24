@@ -1435,7 +1435,7 @@ function renderLikedPage(){
     const name=document.createElement("strong");name.textContent=artist.name;
     const count=document.createElement("small");count.textContent=(artist.trackCount||0)+" "+((artist.trackCount||0)===1?"трек":"треков");
     copy.append(name,count);card.append(cover,copy);card.setAttribute("aria-label","Открыть профиль исполнителя "+artist.name);
-    card.addEventListener("click",()=>openLikedArtist(artist));grid.append(card);
+    card.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();openLikedArtist(artist);});grid.append(card);
   }
   const query=String(el("likedSearch")?.value||"").trim().toLocaleLowerCase();
   let filtered=query?tracks.filter(item=>(String(item.title||"")+" "+String(item.artist||"")+" "+String(item.album||"")).toLocaleLowerCase().includes(query)):tracks.slice();
@@ -1471,7 +1471,7 @@ function playNextLikedQueueTrack(){
   const item=likedPlayQueue[likedPlayQueueIndex];el("likedPlayAll").disabled=true;el("likedPlayAll").querySelector("span").textContent=`${likedPlayQueueIndex+1} / ${likedPlayQueue.length}`;
   backend.playLibraryItem(selected,"track",String(item.id||"")+(item.albumId?":"+item.albumId:""),String(item.title||""),String(item.artist||""));
 }
-function openLikedArtist(artist){if(!artist?.name)return;go("liked");selectedLikedArtist=artist;el("likedLibraryHome").hidden=true;el("likedArtistDetail").hidden=false;renderLikedArtistDetail(artist);if(!artist.profileLoaded){el("likedArtistCatalogStatus").textContent="Загружаем дискографию…";el("likedArtistTopStatus").textContent="Загружаем популярные треки…";requestArtistArtwork(artist);}}
+function openLikedArtist(artist){if(!artist?.name)return;go("liked");const page=el("page-liked"),home=el("likedLibraryHome"),detail=el("likedArtistDetail");if(!page||!home||!detail)return;page.classList.add("active");document.querySelectorAll(".page").forEach(section=>{if(section!==page)section.classList.remove("active");});document.querySelectorAll(".nav-item[data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page==="liked"));el("pageTitle").textContent=pageNames.liked[0];el("crumb").textContent=pageNames.liked[1];selectedLikedArtist=artist;home.hidden=true;home.style.display="none";detail.hidden=false;detail.style.display="block";renderLikedArtistDetail(artist);if(!artist.profileLoaded){el("likedArtistCatalogStatus").textContent="Загружаем дискографию…";el("likedArtistTopStatus").textContent="Загружаем популярные треки…";requestArtistArtwork(artist);}detail.scrollIntoView({block:"start",behavior:appPreferences.animations===false?"auto":"smooth"});}
 function likedArtistTracks(artist){return(musicLibrary?.likedTracks||[]).filter(item=>(artist.id&&(item.artistIds||[]).includes(String(artist.id)))||(!artist.id&&String(item.artist||"").split(",").map(v=>v.trim()).includes(artist.name)));}
 function renderLikedArtistDetail(artist){
   if(!artist||!musicLibrary)return;
