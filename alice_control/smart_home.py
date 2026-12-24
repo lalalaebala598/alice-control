@@ -37,6 +37,10 @@ class SmartHomeError(RuntimeError):
     """A safe, user-displayable Smart Home error."""
 
 
+class SmartHomeAuthError(SmartHomeError):
+    """The saved OAuth access token is no longer accepted."""
+
+
 def _json_request(url: str, *, token: str | None = None,
                   method: str = "GET", payload: dict[str, Any] | None = None) -> dict[str, Any]:
     headers = {"Accept": "application/json", "User-Agent": "AliceControl/3.0"}
@@ -56,7 +60,7 @@ def _json_request(url: str, *, token: str | None = None,
         return value
     except urllib.error.HTTPError as error:
         if error.code in (401, 403):
-            raise SmartHomeError("Яндекс отклонил доступ. Переподключи умный дом.") from error
+            raise SmartHomeAuthError("Срок действия доступа к умному дому истёк.") from error
         if error.code == 429:
             raise SmartHomeError("Слишком много запросов. Попробуй немного позже.") from error
         logger.info("Smart Home API returned HTTP %s", error.code)
@@ -75,8 +79,8 @@ def _pkce_pair() -> tuple[str, str]:
     return verifier, challenge
 
 
-def authorize(client_id: str | None = None, timeout: int = 180) -> str:
-    """Open Yandex consent in the system browser and return an OAuth token."""
+def authorize(client_id: str | None = None, timeout: int = 180) -> dict[str, Any]:
+    """Open Yandex consent and return the complete OAuth token response."""
     client_id = (client_id or CLIENT_ID).strip()
     if not client_id:
         raise SmartHomeError("Подключение умного дома ещё настраивается. Попробуй позже.")
@@ -174,7 +178,35 @@ def authorize(client_id: str | None = None, timeout: int = 180) -> str:
     token = data.get("access_token") if isinstance(data, dict) else None
     if not isinstance(token, str) or not token:
         raise SmartHomeError("Яндекс не выдал разрешение на управление умным домом.")
-    return token
+    return data
+
+
+def refresh_access_token(refresh_token: str, client_id: str | None = None) -> dict[str, Any]:
+    """Exchange a saved Yandex refresh token for an updated token pair."""
+    client_id = (client_id or CLIENT_ID).strip()
+    if not refresh_token or not client_id:
+        raise SmartHomeAuthError("Нужно повторно подключить умный дом.")
+    payload = urllib.parse.urlencode({
+        "grant_type": "refresh_token",
+        "refresh_token": refresh_token,
+        "client_id": client_id,
+    }).encode("ascii")
+    request = urllib.request.Request(
+        OAUTH_TOKEN, data=payload,
+        headers={"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT) as response:
+            data = json.loads(response.read(1024 * 1024).decode("utf-8"))
+    except urllib.error.HTTPError as error:
+        logger.info("Smart Home OAuth refresh returned HTTP %s", error.code)
+        raise SmartHomeAuthError("Не удалось продлить вход в Яндекс. Возможно, нужно подключить умный дом заново.") from error
+    except (urllib.error.URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        logger.info("Smart Home OAuth refresh failed: %s", type(error).__name__)
+        raise SmartHomeError("Не удалось продлить вход в умный дом. Проверь интернет и повтори попытку.") from error
+    if not isinstance(data, dict) or not isinstance(data.get("access_token"), str):
+        raise SmartHomeAuthError("Яндекс больше не принимает сохранённый вход. Подключи умный дом заново.")
+    return data
 
 
 def get_home(token: str) -> dict[str, Any]:
