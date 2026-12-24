@@ -1989,3 +1989,12 @@ html[data-theme="light"] .artist-profile-meta,html[data-theme="light"] .artist-p
 html[data-theme="light"] .artist-profile-album,html[data-theme="light"] .artist-picker-option{border-color:rgba(45,35,66,.1);background:rgba(255,255,255,.72);color:#2e2938}
 @media(max-width:650px){.artist-profile-overlay,.artist-picker-overlay{padding:8px}.artist-profile-dialog,.artist-picker-dialog{max-height:96vh;border-radius:19px}.artist-profile-header,.artist-picker-header{padding:13px 15px}.artist-profile-content{padding:13px 13px 22px}.artist-profile-hero{align-items:flex-start;flex-direction:column;gap:15px;padding:16px}.artist-profile-cover{width:122px;height:122px;flex-basis:122px;border-radius:17px}.artist-profile-hero-copy h2{font-size:34px}.artist-profile-albums{grid-template-columns:1fr 1fr}.artist-profile-album{align-items:flex-start;flex-direction:column}.artist-profile-album-play{position:absolute;right:9px;bottom:9px}.artist-profile-track-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.artist-profile-album,.artist-picker-option,.artist-overlay-close{transition:none}.artist-profile-album:hover,.artist-picker-option:hover,.artist-overlay-close:hover{transform:none}}
+
+
+/* Artist cards and clickable credits. */
+.artist-card{cursor:pointer;user-select:none;text-align:left}.artist-card:focus-visible{outline:2px solid rgba(204,157,241,.8);outline-offset:3px}
+.artist-card-copy{display:grid;gap:5px;min-width:0}.artist-card-copy strong{overflow:hidden;color:#eee6f4;font-size:11px;text-overflow:ellipsis;white-space:nowrap}.artist-card-copy small{color:#9a8da4;font-size:9px}
+.artist-name-link{display:inline;padding:0;border:0;background:transparent;color:inherit;font:inherit;line-height:inherit;text-align:inherit;cursor:pointer;transition:color .16s ease}.artist-name-link:hover,.artist-name-link:focus-visible{color:#d9aaff;text-decoration:underline;text-underline-offset:3px;outline:none}
+.library-card-artists{display:flex;align-items:center;gap:3px;flex-wrap:wrap}.library-card-artists .artist-name-link{font-size:inherit}
+.artist-card-cover.no-cover{background:radial-gradient(circle at 35% 25%,#81549a,#302039 72%)}
+.artist-card-cover img{width:100%;height:100%;object-fit:cover}
