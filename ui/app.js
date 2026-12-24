@@ -72,6 +72,7 @@ let appPreferences = { animations: true, graphics: "balanced", notifications: tr
 let musicLibrary = null;
 let activeArtistProfile = null;
 let artistPickerReturnFocus = null;
+let artistProfileReturnFocus = null;
 const artistProfileRequests = new Map();
 const artistProfileCache = new Map();
 let activeLibraryTab = "likedTracks";
@@ -1349,7 +1350,7 @@ function openArtistPicker(artists, trigger = null) {
     copy.append(name, hint);
     const arrow = document.createElement("span"); arrow.className = "artist-picker-option-arrow"; arrow.textContent = "›";
     choice.append(avatar, copy, arrow);
-    choice.addEventListener("click", () => { closeArtistPicker(false); openArtistProfile(artist); });
+    choice.addEventListener("click", () => { const returnFocus = artistPickerReturnFocus; closeArtistPicker(false); openArtistProfile(artist, returnFocus); });
     options.append(choice);
   });
   const overlay = el("artistPickerOverlay"); overlay.hidden = false; overlay.setAttribute("aria-hidden", "false");
@@ -1419,8 +1420,9 @@ function renderArtistProfile(artist) {
   renderLikedTrackList(el("artistProfileSavedTracks"), saved, "В твоей коллекции пока нет треков этого исполнителя.");
   if (artist.profileLoaded) { el("artistProfileStatus").textContent = "Профиль загружен из каталога Яндекс Музыки."; el("artistProfileRetry").hidden = true; }
 }
-function openArtistProfile(artist) {
+function openArtistProfile(artist, returnFocus = null) {
   if (!artist?.name) return;
+  if (!activeArtistProfile) artistProfileReturnFocus = returnFocus || document.activeElement;
   activeArtistProfile = artist;
   const overlay = el("artistProfileOverlay"); overlay.hidden = false; overlay.setAttribute("aria-hidden", "false");
   document.body.classList.add("artist-profile-open");
@@ -1500,21 +1502,22 @@ function renderLikedTrackList(container,tracks,emptyLabel="Здесь пока �
 }
 function likedArtistsFromTracks(library) {
   const map=new Map();
-  for(const artist of Array.isArray(library?.artists)?library.artists:[]){
-    const name=String(artist?.name||"").trim();if(!name)continue;
-    const id=String(artist.id||"").trim(),key=id?"id:"+id:"name:"+name.toLocaleLowerCase("ru-RU");
-    map.set(key,{...artist,name,id,kind:"artist",trackCount:0,cachedTrackCount:Number(artist.trackCount)||0});
-  }
   for(const track of library?.likedTracks||[]){
     const names=artistNameParts(track.artist),ids=Array.isArray(track.artistIds)?track.artistIds:[];
     names.forEach((name,index)=>{
-      const id=String(ids[index]||"").trim(),key=id?"id:"+id:"name:"+name.toLocaleLowerCase("ru-RU");
-      const artist=map.get(key)||[...map.values()].find(item=>item.name.toLocaleLowerCase("ru-RU")===name.toLocaleLowerCase("ru-RU"))||{id,name,cover:"",kind:"artist",trackCount:0,cachedTrackCount:0};
-      if(id&&!artist.id)artist.id=id;
-      artist.trackCount+=1;if(!artist.cover&&track.cover)artist.cover=track.cover;map.set(artist.id?"id:"+artist.id:key,artist);
+      const key=name.toLocaleLowerCase("ru-RU");
+      const artist=map.get(key)||{id:String(ids[index]||""),name,cover:"",kind:"artist",trackCount:0};
+      if(!artist.id&&ids[index])artist.id=String(ids[index]);
+      artist.trackCount+=1;if(!artist.cover&&track.cover)artist.cover=track.cover;map.set(key,artist);
     });
   }
-  return [...map.values()].map(artist=>({...artist,trackCount:artist.trackCount||artist.cachedTrackCount||0})).sort((a,b)=>a.name.localeCompare(b.name,"ru"));
+  for(const supplied of Array.isArray(library?.artists)?library.artists:[]){
+    const name=String(supplied?.name||"").trim();if(!name)continue;
+    const key=name.toLocaleLowerCase("ru-RU"),current=map.get(key);
+    if(current)map.set(key,{...supplied,...current,id:current.id||String(supplied.id||""),cover:current.cover||supplied.cover||"",trackCount:current.trackCount||Number(supplied.trackCount)||0,kind:"artist"});
+    else map.set(key,{...supplied,name,id:String(supplied.id||""),kind:"artist",trackCount:Number(supplied.trackCount)||0});
+  }
+  return [...map.values()].sort((a,b)=>a.name.localeCompare(b.name,"ru"));
 }
 function setLikedView(mode){
   if(!["tracks","artists","disliked"].includes(mode))return;
