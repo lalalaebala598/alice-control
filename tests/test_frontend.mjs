@@ -410,8 +410,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.39"'));
-  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.38"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.40"'));
+  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.40"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -477,12 +477,12 @@ test("1.6.9 has dedicated liked tracks, artist details and sequential play-all",
   assert.ok(html.indexOf('data-page="liked"') < html.indexOf('data-page="settings"'));
   assert.match(html, /id="likedPlayAll"/);
   assert.match(html, /id="likedArtistsGrid"/);
-  assert.match(html, /id="likedArtistDetail"/);
+  assert.match(html, /id="artistProfileOverlay"/);
   assert.match(app, /function startLikedQueue\(tracks\)/);
   assert.match(app, /liked: \["Мне нравится", "МОЯ МУЗЫКА"\]/);
   assert.match(app, /button\.addEventListener\("click", \(\) => go\("liked"\)\)/);
   assert.match(app, /if \(page === "liked" && backend && authConnected && !musicLibrary\)/);
-  assert.match(app, /function openLikedArtist\(artist\)/);
+  assert.match(app, /function openArtistProfile\(artist\)/);
   assert.match(app, /function playNextLikedQueueTrack\(\)/);
   assert.doesNotMatch(html, /data-library-tab="albums"/);
 });
@@ -503,7 +503,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(!html.includes('id="historyExport"'));
   assert.ok(app.includes("function renderFilteredListeningHistory()"));
   assert.ok(app.includes("formatHistoryDuration"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.39"'));
+  assert.ok(updater.includes('APP_VERSION = "3.0.40"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -731,41 +731,30 @@ test("3.0.15 releases the idle WebGL render loop when motion is disabled", () =>
   assert.match(app, /refresh\(\); \}, 4000\)/);
   assert.ok(app.includes("else if (clockDisplay)"));
   assert.ok(app.includes("window.setTimeout(() => queueRenderFrame(), 1000)"));
-  assert.ok(html.includes("ALICE CONTROL 3.0.38"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.39"'));
+  assert.ok(html.includes("ALICE CONTROL 3.0.40"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.40"'));
 });
 
 
-test("artist profile renders saved discography and filters tracks by release", () => {
-  assert.ok(app.includes("function renderLikedArtistDetail(artist)"));
-  assert.match(app, /likedArtistAlbums/);
-  assert.match(app, /likedArtistAllTracks/);
-  assert.match(app, /likedArtistTracksTitle/);
-  assert.match(html, /id="likedArtistAlbums"/);
-  assert.match(html, /id="likedArtistAllTracks"/);
+test("artist profiles use a dedicated modal and a collaboration picker", () => {
+  for (const id of ["artistPickerOverlay", "artistPickerOptions", "artistProfileOverlay", "artistProfileCover", "artistProfileName", "artistProfileGenres", "artistProfileBio", "artistProfileTopTracks", "artistProfileAlbums", "artistProfileAlsoAlbums", "artistProfileSavedTracks"]) {
+    assert.ok(html.includes('id="' + id + '"'));
+  }
+  assert.match(app, /function openArtistProfile\(artist\)/);
+  assert.match(app, /function renderArtistProfile\(artist\)/);
+  assert.match(app, /function openArtistPicker\(artists, trigger = null\)/);
+  assert.match(app, /function renderArtistProfileResult\(raw\)/);
+  assert.match(app, /backend\.artistProfileReady\.connect\(renderArtistProfileResult\)/);
+  assert.match(app, /makeArtistLinks\(subtitle, item\.artist \|\| "Исполнитель не указан", item\)/);
+  assert.match(app, /artistNameParts\(value\)/);
+  assert.match(app, /artistTracksForProfile\(artist\)/);
+  assert.match(app, /backend\.playLibraryItem\(selected,"album"/);
+  assert.doesNotMatch(app, /selectedLikedArtist|openLikedArtist|renderLikedArtistDetail|requestArtistArtwork/);
+  assert.doesNotMatch(html, /likedArtistDetail|likedArtistAlbums|likedArtistCatalogAlbums/);
+  assert.match(styles, /\.artist-profile-overlay/);
+  assert.match(styles, /\.artist-picker-option/);
+  assert.match(styles, /\.artist-credit-trigger/);
 });
-
-
-test("3.0.15 uses the in-page artist detail view as the single profile implementation", () => {
-  assert.match(app, /function openLikedArtist\(artist\)/);
-  assert.match(app, /go\("liked"\);const page=el\("page-liked"\),home=el\("likedLibraryHome"\),detail=el\("likedArtistDetail"\)/);
-  assert.match(app, /event=>\{event\.preventDefault\(\);event\.stopPropagation\(\);openLikedArtist\(artist\);\}/);
-  assert.match(app, /home\.hidden=true;home\.style\.display="none";detail\.hidden=false;detail\.style\.display="block"/);
-  assert.match(app, /detail\.scrollIntoView\(/);
-  assert.match(app, /function renderLikedArtistDetail\(artist\)/);
-  assert.match(app, /function likedArtistTracks\(artist\)/);
-  assert.match(app, /function requestArtistArtwork\(artist, image = null\)/);
-  assert.match(app, /backend\.artistProfileReady\.connect\(renderArtistArtworkResult\)/);
-  assert.doesNotMatch(app, /openArtistProfile|artistProfileModal|artistCardProfiles|renderArtistProfileModal/);
-  assert.doesNotMatch(html, /artistProfileModal|artist-profile-overlay/);
-  assert.match(html, /id="likedArtistDetail"/);
-  assert.match(html, /id="likedArtistAlbums"/);
-  assert.match(html, /id="likedArtistTracks"/);
-  assert.ok(html.includes("ALICE CONTROL 3.0.38"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.39"'));
-});
-
-
 test("3.0.19 performs a one-click verified update and automatically restarts", () => {
   assert.match(html, /id="updateProgress"/);
   assert.match(html, /id="updateProgressFill"/);
@@ -793,7 +782,7 @@ test("installer redirects drive-root installs and migrates Windows autostart", (
 });
 
 test("3.0.23 redesigns the liked library into searchable tabs with sorting", () => {
-  assert.ok(html.includes("ALICE CONTROL 3.0.38"));
+  assert.ok(html.includes("ALICE CONTROL 3.0.40"));
   assert.match(html, /data-liked-view="tracks"/);
   assert.match(html, /data-liked-view="artists"/);
   assert.match(html, /data-liked-view="disliked"/);
@@ -860,14 +849,14 @@ test("Smart Home page stays hidden outside its own navigation destination", () =
 
 
 test("artist profiles expose the full catalog, genres, biography and playable top tracks", () => {
-  for (const id of ["likedArtistGenres", "likedArtistBio", "likedArtistCatalogAlbums", "likedArtistTopTracks", "likedArtistAlsoAlbums"]) {
+  for (const id of ["artistProfileGenres", "artistProfileBio", "artistProfileAlbums", "artistProfileTopTracks", "artistProfileAlsoAlbums"]) {
     assert.ok(html.includes('id="' + id + '"'));
   }
   assert.match(app, /profileAlbums/);
   assert.match(app, /profileTopTracks/);
-  assert.match(app, /artists_direct_albums|likedArtistCatalogAlbums/);
+  assert.match(app, /profileAlbums/);
   assert.match(app, /backend\.playLibraryItem\(selected,"album"/);
   assert.match(app, /openArtistFromTrack\(artist\.name,null\)/);
   assert.match(styles, /\.artist-profile-bio/);
-  assert.match(styles, /\.artist-genre-chip/);
+  assert.match(styles, /\.artist-profile-genre/);
 });
