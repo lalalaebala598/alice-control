@@ -504,7 +504,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(!html.includes('id="historyExport"'));
   assert.ok(app.includes("function renderFilteredListeningHistory()"));
   assert.ok(app.includes("formatHistoryDuration"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.44"'));
+  assert.ok(updater.includes('APP_VERSION = "3.0.45"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -733,7 +733,7 @@ test("3.0.15 releases the idle WebGL render loop when motion is disabled", () =>
   assert.ok(app.includes("else if (clockDisplay)"));
   assert.ok(app.includes("window.setTimeout(() => queueRenderFrame(), 1000)"));
   assert.ok(html.includes("ALICE CONTROL 3.0.44"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.44"'));
+  assert.ok(updater.includes('APP_VERSION = "3.0.45"'));
 });
 
 
