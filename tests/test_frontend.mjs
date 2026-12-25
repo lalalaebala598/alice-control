@@ -937,7 +937,7 @@ test("3.0.47 provides a configurable Winter Wonderland with persistent presets a
   assert.match(app, /data-winter-theme/);
   assert.match(app, /data-winter-snow/);
   assert.match(styles, /winter-lights-twinkle/);
-  assert.match(styles, /winter-snow-fall/);
+  assert.match(styles, /winter-atmosphere-drift/);
   assert.match(styles, /pointer-events:none/);
   assert.match(styles, /prefers-reduced-motion:reduce/);
   assert.match(app, /winter-garland/);
