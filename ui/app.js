@@ -68,7 +68,7 @@ let timerQuestionPending = false;
 let timerQuestionTimer = 0;
 let availableUpdate = null;
 let downloadedInstaller = "";
-let appPreferences = { animations: true, graphics: "balanced", notifications: true, show3DStage: true, theme: "main" };
+let appPreferences = { animations: true, graphics: "balanced", notifications: true, show3DStage: true, theme: "main", winterMode: false };
 let musicLibrary = null;
 let activeArtistProfile = null;
 let artistPickerReturnFocus = null;
@@ -166,6 +166,22 @@ function renderPreferences() {
     button.setAttribute("aria-checked", String(enabled));
   }
   document.documentElement.classList.toggle("animations-off", appPreferences.animations !== true);
+  const winterEnabled = appPreferences.winterMode === true;
+  document.documentElement.classList.toggle("winter-mode", winterEnabled);
+  const winterToggle = el("winterModeToggle");
+  if (winterToggle) {
+    winterToggle.classList.toggle("enabled", winterEnabled);
+    winterToggle.setAttribute("aria-checked", String(winterEnabled));
+  }
+  let snowLayer = el("winterSnow");
+  if (winterEnabled && !snowLayer) {
+    snowLayer = document.createElement("div");
+    snowLayer.id = "winterSnow";
+    snowLayer.setAttribute("aria-hidden", "true");
+    document.body.appendChild(snowLayer);
+  } else if (!winterEnabled && snowLayer) {
+    snowLayer.remove();
+  }
   document.documentElement.dataset.graphicsQuality = appPreferences.graphics || "balanced";
   const showStage = appPreferences.show3DStage !== false;
   const overviewGrid = document.querySelector("#page-overview .overview-grid");
@@ -231,6 +247,12 @@ el("animationsToggle").addEventListener("click", () => {
   appPreferences.animations = !appPreferences.animations;
   renderPreferences();
   persistPreferences();
+});
+el("winterModeToggle").addEventListener("click", () => {
+  appPreferences.winterMode = appPreferences.winterMode !== true;
+  renderPreferences();
+  persistPreferences();
+  toast(appPreferences.winterMode ? "Новогоднее оформление включено ❄" : "Новогоднее оформление выключено.");
 });
 el("stageVisibilityToggle")?.addEventListener("click", () => {
   appPreferences.show3DStage = appPreferences.show3DStage === false;
