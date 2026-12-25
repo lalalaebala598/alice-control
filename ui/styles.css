@@ -2260,3 +2260,40 @@ html.winter-mode[data-winter-theme="aurora"] .winter-tree{color:rgba(81,205,158,
 @keyframes winter-star-drift{from{background-position:0 0}to{background-position:310px 260px}}
 @media(prefers-reduced-motion:reduce){#winterSnow:before,#winterSnow:after,.winter-flake,.winter-garland:after{animation:none!important}.winter-flake{top:calc(8% + (var(--flake-x,0%)*.2));opacity:.35}}
 @media(max-width:660px){.winter-tree{right:12px;bottom:12px;width:42px;height:60px}.winter-garland{height:30px}}
+
+
+/* Winter settings: complete, native Alice Control styling */
+.winter-settings-panel{position:relative;isolation:isolate;display:grid;gap:19px;margin:17px 0 15px;padding:22px 23px 18px;overflow:hidden;border:1px solid rgba(180,151,213,.2);border-radius:20px;background:radial-gradient(ellipse at 92% 0,rgba(161,112,205,.17),transparent 48%),linear-gradient(145deg,rgba(35,25,45,.96),rgba(20,17,28,.98));box-shadow:0 16px 42px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.055)}
+.winter-settings-panel:before{position:absolute;z-index:-1;inset:0;content:"";pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.025),transparent 36%,rgba(193,151,225,.035))}
+.winter-settings-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-bottom:17px;border-bottom:1px solid rgba(210,186,230,.12)}
+.winter-settings-heading>div{min-width:0}
+.winter-kicker{display:block;margin-bottom:7px;color:#c39be5;font-size:9px;font-weight:800;letter-spacing:1.7px}
+.winter-settings-heading strong{display:block;color:#f2eaf8;font-size:15px;font-weight:750;letter-spacing:-.25px}
+.winter-settings-heading p{max-width:620px;margin:6px 0 0;color:#a99bb2;font-size:10px;line-height:1.55}
+.winter-settings-heading>.switch-button{width:54px;height:31px}
+.winter-option-group{display:grid;gap:10px;min-width:0}
+.winter-option-label{color:#d9cde2;font-size:10px;font-weight:700;letter-spacing:.25px}
+.winter-theme-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.winter-theme-option{position:relative;display:flex;align-items:center;gap:9px;min-width:0;min-height:54px;padding:9px 11px;color:#b9adbf;text-align:left;border:1px solid rgba(215,194,231,.12);border-radius:12px;background:rgba(255,255,255,.035);cursor:pointer;transition:transform .18s,border-color .18s,background .18s,box-shadow .18s}
+.winter-theme-option:hover{transform:translateY(-1px);color:#f4eafa;border-color:rgba(196,157,226,.38);background:rgba(180,132,211,.09)}
+.winter-theme-option.selected{color:#f5eafa;border-color:rgba(198,151,232,.62);background:linear-gradient(135deg,rgba(150,101,190,.23),rgba(92,65,119,.15));box-shadow:0 0 0 1px rgba(191,147,224,.1),0 6px 20px rgba(112,72,148,.12)}
+.winter-theme-option.selected:after{position:absolute;top:7px;right:8px;width:6px;height:6px;content:"";border-radius:50%;background:#d9b4f4;box-shadow:0 0 9px #c38bea}
+.winter-theme-option span{font-size:10px;font-weight:650;line-height:1.25}
+.winter-theme-preview{display:block;width:25px;height:25px;flex:0 0 25px;border:1px solid rgba(255,255,255,.25);border-radius:8px;box-shadow:inset 0 1px rgba(255,255,255,.3),0 3px 8px #0004}
+.winter-theme-preview.frost{background:radial-gradient(circle at 30% 25%,#d9f4ff,#5ca6d4 45%,#102b4b)}
+.winter-theme-preview.cozy{background:radial-gradient(circle at 70% 25%,#ffe4a3,#c47c4c 45%,#40252b)}
+.winter-theme-preview.aurora{background:radial-gradient(ellipse at 30% 25%,#8df2ca,#278f82 48%,#092a37)}
+.winter-theme-preview.silver{background:radial-gradient(circle at 35% 25%,#fff,#a9c1d5 48%,#35465b)}
+.winter-controls-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,.85fr);align-items:end;gap:18px;padding-top:1px}
+.winter-segmented{display:inline-flex;align-self:start;gap:4px;width:max-content;max-width:100%;padding:4px;border:1px solid rgba(215,194,231,.14);border-radius:12px;background:rgba(8,6,12,.42)}
+.winter-segmented button{min-height:32px;padding:0 13px;color:#a99bb2;border:1px solid transparent;border-radius:8px;background:transparent;font:inherit;font-size:10px;font-weight:600;cursor:pointer;transition:background .18s,color .18s,border-color .18s,box-shadow .18s}
+.winter-segmented button:hover{color:#f0e5f7;background:rgba(255,255,255,.055)}
+.winter-segmented button.selected{color:#f6eaff;border-color:rgba(194,150,226,.3);background:linear-gradient(120deg,rgba(148,96,190,.42),rgba(104,75,139,.28));box-shadow:0 3px 12px rgba(0,0,0,.17)}
+.winter-lights-control{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:62px;padding:11px 13px;border:1px solid rgba(215,194,231,.12);border-radius:12px;background:rgba(255,255,255,.035)}
+.winter-lights-control>div{display:grid;gap:4px;min-width:0}
+.winter-lights-control strong{color:#e8ddec;font-size:10px;font-weight:700}
+.winter-lights-control small{color:#9e91a8;font-size:9px;line-height:1.4}
+.winter-settings-footnote{margin:0;padding-top:13px;color:#95889e;font-size:9px;line-height:1.55;border-top:1px solid rgba(210,186,230,.1)}
+.winter-settings-panel .switch-button:focus-visible,.winter-theme-option:focus-visible,.winter-segmented button:focus-visible{outline:2px solid #d3a8f3;outline-offset:3px}
+@media(max-width:900px){.winter-theme-options{grid-template-columns:repeat(2,minmax(0,1fr))}.winter-controls-row{grid-template-columns:1fr}}
+@media(max-width:560px){.winter-settings-panel{padding:17px 14px;border-radius:16px}.winter-theme-options{grid-template-columns:1fr 1fr;gap:7px}.winter-theme-option{min-height:48px;padding:8px}.winter-theme-option span{font-size:9px}.winter-controls-row{gap:13px}.winter-segmented{width:100%}.winter-segmented button{flex:1;padding:0 7px}}
