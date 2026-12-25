@@ -202,10 +202,64 @@ function renderPreferences() {
     snowLayer = document.createElement("div");
     snowLayer.id = "winterSnow";
     snowLayer.setAttribute("aria-hidden", "true");
-    snowLayer.innerHTML = '<div class="winter-garland"></div><div class="winter-tree" aria-hidden="true"><svg viewBox="0 0 120 170" focusable="false"><path d="M60 7 37 43h13L27 75h18L17 111h86L75 75h18L70 43h13Z" fill="currentColor" opacity=".82"/><path d="M52 111h16v24H52z" fill="#9a7658"/><path d="M35 75c13 10 36 10 50 0M26 108c18 11 50 11 68 0" fill="none" stroke="#d7eaff" stroke-width="2" opacity=".8"/><g fill="#f7d98a"><circle cx="47" cy="51" r="3"/><circle cx="72" cy="68" r="3"/><circle cx="39" cy="91" r="3"/><circle cx="82" cy="99" r="3"/><circle cx="60" cy="31" r="3"/></g><path d="m60 0 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#f8df9b"/></svg></div>';
+    const flakes = Array.from({ length: appPreferences.winterSnowIntensity === "heavy" ? 92 : appPreferences.winterSnowIntensity === "light" ? 34 : 62 }, (_, index) => {
+      const flake = document.createElement("i");
+      flake.className = "winter-flake";
+      flake.setAttribute("aria-hidden", "true");
+      flake.style.setProperty("--flake-x", `${Math.random() * 100}%`);
+      flake.style.setProperty("--flake-size", `${1.5 + Math.random() * (index % 7 === 0 ? 4 : 2.2)}px`);
+      flake.style.setProperty("--flake-duration", `${11 + Math.random() * 17}s`);
+      flake.style.setProperty("--flake-delay", `${-Math.random() * 26}s`);
+      flake.style.setProperty("--flake-drift", `${-70 + Math.random() * 140}px`);
+      flake.style.setProperty("--flake-sway", `${18 + Math.random() * 54}px`);
+      flake.style.setProperty("--flake-opacity", `${.25 + Math.random() * .7}`);
+      snowLayer.appendChild(flake);
+      return flake;
+    });
+    snowLayer.dataset.flakeCount = String(flakes.length);
     document.body.appendChild(snowLayer);
   } else if (!winterEnabled && snowLayer) {
     snowLayer.remove();
+  }
+  if (snowLayer) {
+    const expectedCount = appPreferences.winterSnowIntensity === "heavy" ? 92 : appPreferences.winterSnowIntensity === "light" ? 34 : 62;
+    if (Number(snowLayer.dataset.flakeCount) !== expectedCount) {
+      snowLayer.querySelectorAll(".winter-flake").forEach((flake) => flake.remove());
+      for (let index = 0; index < expectedCount; index += 1) {
+        const flake = document.createElement("i");
+        flake.className = "winter-flake";
+        flake.setAttribute("aria-hidden", "true");
+        flake.style.setProperty("--flake-x", `${Math.random() * 100}%`);
+        flake.style.setProperty("--flake-size", `${1.5 + Math.random() * (index % 7 === 0 ? 4 : 2.2)}px`);
+        flake.style.setProperty("--flake-duration", `${11 + Math.random() * 17}s`);
+        flake.style.setProperty("--flake-delay", `${-Math.random() * 26}s`);
+        flake.style.setProperty("--flake-drift", `${-70 + Math.random() * 140}px`);
+        flake.style.setProperty("--flake-sway", `${18 + Math.random() * 54}px`);
+        flake.style.setProperty("--flake-opacity", `${.25 + Math.random() * .7}`);
+        snowLayer.appendChild(flake);
+      }
+      snowLayer.dataset.flakeCount = String(expectedCount);
+    }
+    let garland = snowLayer.querySelector(".winter-garland");
+    let tree = snowLayer.querySelector(".winter-tree");
+    if (appPreferences.winterLights) {
+      if (!garland) {
+        garland = document.createElement("div");
+        garland.className = "winter-garland";
+        garland.setAttribute("aria-hidden", "true");
+        snowLayer.appendChild(garland);
+      }
+      if (!tree) {
+        tree = document.createElement("div");
+        tree.className = "winter-tree";
+        tree.setAttribute("aria-hidden", "true");
+        tree.innerHTML = '<svg viewBox="0 0 80 110" focusable="false"><path d="M40 5 27 27h8L20 48h11L13 72h54L49 48h11L45 27h8Z" fill="currentColor"/><path d="M35 72h10v15H35z" fill="#9a7658"/><path d="M25 47c8 6 22 6 30 0M17 70c12 7 34 7 46 0" fill="none" stroke="#d7eaff" stroke-width="1.5" opacity=".8"/><g fill="#f7d98a"><circle cx="31" cy="32" r="2"/><circle cx="49" cy="43" r="2"/><circle cx="26" cy="62" r="2"/><circle cx="53" cy="65" r="2"/><circle cx="40" cy="19" r="2"/></g><path d="m40 0 2 4 5 1-4 4 1 5-4-2-4 2 1-5-4-4 5-1z" fill="#f8df9b"/></svg>';
+        snowLayer.appendChild(tree);
+      }
+    } else {
+      garland?.remove();
+      tree?.remove();
+    }
   }
   document.documentElement.dataset.graphicsQuality = appPreferences.graphics || "balanced";
   const showStage = appPreferences.show3DStage !== false;
