@@ -68,7 +68,7 @@ let timerQuestionPending = false;
 let timerQuestionTimer = 0;
 let availableUpdate = null;
 let downloadedInstaller = "";
-let appPreferences = { animations: true, graphics: "balanced", notifications: true, show3DStage: true, theme: "main", winterMode: false };
+let appPreferences = { animations: true, graphics: "balanced", notifications: true, show3DStage: true, theme: "main", winterMode: false, winterTheme: "frost", winterSnowIntensity: "medium", winterLights: true };
 let musicLibrary = null;
 let activeArtistProfile = null;
 let artistPickerReturnFocus = null;
@@ -167,17 +167,42 @@ function renderPreferences() {
   }
   document.documentElement.classList.toggle("animations-off", appPreferences.animations !== true);
   const winterEnabled = appPreferences.winterMode === true;
-  document.documentElement.classList.toggle("winter-mode", winterEnabled);
+  const winterThemes = new Set(["frost", "cozy", "aurora", "silver"]);
+  const winterIntensities = new Set(["light", "medium", "heavy"]);
+  if (!winterThemes.has(appPreferences.winterTheme)) appPreferences.winterTheme = "frost";
+  if (!winterIntensities.has(appPreferences.winterSnowIntensity)) appPreferences.winterSnowIntensity = "medium";
+  appPreferences.winterLights = appPreferences.winterLights !== false;
+  const root = document.documentElement;
+  root.classList.toggle("winter-mode", winterEnabled);
+  root.classList.toggle("winter-lights-on", winterEnabled && appPreferences.winterLights);
+  root.dataset.winterTheme = appPreferences.winterTheme;
+  root.dataset.winterSnow = appPreferences.winterSnowIntensity;
   const winterToggle = el("winterModeToggle");
   if (winterToggle) {
     winterToggle.classList.toggle("enabled", winterEnabled);
     winterToggle.setAttribute("aria-checked", String(winterEnabled));
   }
+  const lightsToggle = el("winterLightsToggle");
+  if (lightsToggle) {
+    lightsToggle.classList.toggle("enabled", appPreferences.winterLights);
+    lightsToggle.setAttribute("aria-checked", String(appPreferences.winterLights));
+  }
+  document.querySelectorAll("[data-winter-theme]").forEach((button) => {
+    const active = button.dataset.winterTheme === appPreferences.winterTheme;
+    button.classList.toggle("selected", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+  document.querySelectorAll("[data-winter-snow]").forEach((button) => {
+    const active = button.dataset.winterSnow === appPreferences.winterSnowIntensity;
+    button.classList.toggle("selected", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
   let snowLayer = document.getElementById("winterSnow");
   if (winterEnabled && !snowLayer) {
     snowLayer = document.createElement("div");
     snowLayer.id = "winterSnow";
     snowLayer.setAttribute("aria-hidden", "true");
+    snowLayer.innerHTML = '<div class="winter-garland"></div><div class="winter-tree" aria-hidden="true"><svg viewBox="0 0 120 170" focusable="false"><path d="M60 7 37 43h13L27 75h18L17 111h86L75 75h18L70 43h13Z" fill="currentColor" opacity=".82"/><path d="M52 111h16v24H52z" fill="#9a7658"/><path d="M35 75c13 10 36 10 50 0M26 108c18 11 50 11 68 0" fill="none" stroke="#d7eaff" stroke-width="2" opacity=".8"/><g fill="#f7d98a"><circle cx="47" cy="51" r="3"/><circle cx="72" cy="68" r="3"/><circle cx="39" cy="91" r="3"/><circle cx="82" cy="99" r="3"/><circle cx="60" cy="31" r="3"/></g><path d="m60 0 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#f8df9b"/></svg></div>';
     document.body.appendChild(snowLayer);
   } else if (!winterEnabled && snowLayer) {
     snowLayer.remove();
@@ -252,8 +277,23 @@ el("winterModeToggle").addEventListener("click", () => {
   appPreferences.winterMode = appPreferences.winterMode !== true;
   renderPreferences();
   persistPreferences();
-  toast(appPreferences.winterMode ? "Новогоднее оформление включено ❄" : "Новогоднее оформление выключено.");
+  toast(appPreferences.winterMode ? "Зимняя сказка включена ❄" : "Зимнее оформление выключено.");
 });
+el("winterLightsToggle")?.addEventListener("click", () => {
+  appPreferences.winterLights = appPreferences.winterLights === false;
+  renderPreferences();
+  persistPreferences();
+});
+document.querySelectorAll("[data-winter-theme]").forEach((button) => button.addEventListener("click", () => {
+  appPreferences.winterTheme = button.dataset.winterTheme;
+  renderPreferences();
+  persistPreferences();
+}));
+document.querySelectorAll("[data-winter-snow]").forEach((button) => button.addEventListener("click", () => {
+  appPreferences.winterSnowIntensity = button.dataset.winterSnow;
+  renderPreferences();
+  persistPreferences();
+}));
 el("stageVisibilityToggle")?.addEventListener("click", () => {
   appPreferences.show3DStage = appPreferences.show3DStage === false;
   renderPreferences();

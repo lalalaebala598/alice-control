@@ -2228,15 +2228,56 @@ html[data-theme="light"] .artist-profile-album,html[data-theme="light"] .artist-
 @media(max-width:640px){.smart-home-room-device-grid{grid-template-columns:1fr}.smart-device-card{min-height:0}.smart-home-device-tools{align-items:stretch;flex-direction:column}.smart-home-search{width:100%}}
 
 
-/* Alice Control 3.0.45: optional, lightweight Winter Edition ambience. */
-#winterSnow{position:fixed;inset:0;z-index:30;overflow:hidden;pointer-events:none;contain:strict;opacity:.72}
-#winterSnow::before,#winterSnow::after{content:"";position:absolute;inset:-100% 0 0;background-repeat:repeat;background-size:190px 190px;background-image:radial-gradient(2px 2px at 24px 36px,rgba(226,241,255,.82) 48%,transparent 55%),radial-gradient(1.5px 1.5px at 112px 92px,rgba(226,241,255,.62) 48%,transparent 55%),radial-gradient(1px 1px at 164px 148px,rgba(226,241,255,.48) 48%,transparent 55%);animation:winter-snow-fall 24s linear infinite}
-#winterSnow::after{background-size:270px 270px;background-position:80px 30px;opacity:.48;filter:blur(.35px);animation-duration:36s;animation-direction:reverse}
-html.winter-mode body{background-image:radial-gradient(ellipse 58% 42% at 76% -12%,rgba(127,183,224,.13),transparent 74%),radial-gradient(ellipse 42% 48% at -8% 82%,rgba(111,157,205,.09),transparent 72%),linear-gradient(135deg,#0c1020 0%,#111b2b 55%,#0b1220 100%)}
-html.winter-mode[data-theme="dark"] body{background-image:radial-gradient(ellipse 58% 42% at 76% -12%,rgba(174,207,232,.1),transparent 74%),linear-gradient(135deg,#05090e,#101820 60%,#080d13)}
-html.winter-mode .sidebar,html.winter-mode .surface,html.winter-mode .global-mini-player{border-color:rgba(177,211,239,.13)}
-html.winter-mode .nav-item.active{border-color:rgba(171,211,243,.22);box-shadow:0 0 20px rgba(114,174,220,.1)}
-html.winter-mode .winter-settings-row .switch-button.enabled{border-color:rgba(153,205,242,.5);background:rgba(93,157,205,.34);box-shadow:0 0 18px rgba(105,174,224,.2)}
-@keyframes winter-snow-fall{from{transform:translate3d(0,-12%,0)}to{transform:translate3d(28px,42%,0)}}
-@media(prefers-reduced-motion:reduce){#winterSnow::before,#winterSnow::after{animation:none;inset:0;opacity:.35}}
-@media(max-width:660px){#winterSnow{opacity:.5}}
+/* Alice Control 3.0.46 · Winter Wonderland */
+.winter-settings-panel{position:relative;display:grid;gap:19px;margin:12px 0;padding:22px;border:1px solid rgba(164,205,237,.18);border-radius:20px;background:radial-gradient(ellipse at 92% 0,rgba(117,174,221,.13),transparent 42%),linear-gradient(145deg,rgba(22,34,51,.88),rgba(17,19,30,.94));box-shadow:inset 0 1px rgba(255,255,255,.045),0 18px 42px rgba(0,0,0,.13);overflow:hidden}
+.winter-settings-panel:before{position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,rgba(206,232,250,.5),transparent);content:"";pointer-events:none}
+.winter-settings-heading{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.winter-settings-heading>div{display:grid;gap:6px;min-width:0}
+.winter-settings-heading strong{font-size:16px;letter-spacing:-.02em;color:#f2f7fc}
+.winter-settings-heading p,.winter-settings-footnote{margin:0;color:#9eafc1;font-size:11px;line-height:1.55}
+.winter-kicker{color:#9bc9ec;font-size:9px;font-weight:800;letter-spacing:.16em}
+.winter-option-group{display:grid;gap:10px;min-width:0}
+.winter-option-label{color:#bdcad8;font-size:11px;font-weight:700}
+.winter-theme-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.winter-theme-option{display:grid;gap:8px;min-width:0;padding:9px;border:1px solid rgba(193,216,238,.1);border-radius:13px;background:rgba(255,255,255,.025);color:#c5d0dc;text-align:left;cursor:pointer;transition:border-color .2s,background .2s,transform .2s}
+.winter-theme-option:hover{transform:translateY(-2px);border-color:rgba(173,211,240,.3)}
+.winter-theme-option.selected{border-color:rgba(159,207,242,.62);background:rgba(103,161,205,.14);box-shadow:0 0 0 1px rgba(159,207,242,.1),0 8px 22px rgba(75,135,182,.1);color:#f3f8fd}
+.winter-theme-option span{font-size:10px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.winter-theme-preview{display:block;height:43px;border-radius:8px;box-shadow:inset 0 1px rgba(255,255,255,.16);background:linear-gradient(145deg,#172e4a,#7199bb)}
+.winter-theme-preview.cozy{background:radial-gradient(circle at 75% 25%,#eacb83 0 3px,transparent 4px),linear-gradient(145deg,#241c22,#9b6749)}
+.winter-theme-preview.aurora{background:radial-gradient(ellipse at 60% 10%,#70e1bd,transparent 42%),linear-gradient(145deg,#102d37,#1a4c5a)}
+.winter-theme-preview.silver{background:radial-gradient(circle at 70% 20%,#fff 0 2px,transparent 3px),linear-gradient(145deg,#414e5c,#b8c8d6)}
+.winter-controls-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,.75fr);align-items:end;gap:18px}
+.winter-segmented{display:flex;gap:5px;padding:4px;border:1px solid rgba(193,216,238,.1);border-radius:11px;background:rgba(0,0,0,.16)}
+.winter-segmented button{flex:1;min-height:31px;padding:6px 9px;border:0;border-radius:8px;background:transparent;color:#9eafc1;font-size:10px;cursor:pointer}
+.winter-segmented button.selected{background:rgba(133,185,225,.2);color:#edf7ff;box-shadow:inset 0 0 0 1px rgba(177,216,244,.18)}
+.winter-lights-control{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid rgba(193,216,238,.1);border-radius:12px;background:rgba(255,255,255,.025)}
+.winter-lights-control>div{display:grid;gap:4px}.winter-lights-control strong{font-size:10px;color:#e4edf5}.winter-lights-control small{font-size:9px;color:#91a4b7}
+.winter-settings-footnote{padding-top:2px;font-size:10px}
+#winterSnow{position:fixed;inset:0;z-index:30;overflow:hidden;pointer-events:none;contain:strict;opacity:.76}
+#winterSnow:before,#winterSnow:after{position:absolute;inset:-110% -8% 0;content:"";background-repeat:repeat;background-size:190px 190px;background-image:radial-gradient(2px 2px at 24px 36px,rgba(232,245,255,.88) 48%,transparent 55%),radial-gradient(1.5px 1.5px at 112px 92px,rgba(226,241,255,.66) 48%,transparent 55%),radial-gradient(1px 1px at 164px 148px,rgba(226,241,255,.48) 48%,transparent 55%);animation:winter-snow-fall 25s linear infinite}
+#winterSnow:after{background-size:270px 270px;background-position:80px 30px;opacity:.48;filter:blur(.45px);animation-duration:38s;animation-direction:reverse}
+html[data-winter-snow="light"] #winterSnow{opacity:.34}
+html[data-winter-snow="light"] #winterSnow:before{opacity:.58;animation-duration:38s}
+html[data-winter-snow="heavy"] #winterSnow{opacity:.96}
+html[data-winter-snow="heavy"] #winterSnow:before{background-size:125px 125px;animation-duration:17s}
+html[data-winter-snow="heavy"] #winterSnow:after{background-size:210px 210px;opacity:.72;animation-duration:27s}
+html.winter-mode body{background-image:radial-gradient(ellipse 58% 42% at 76% -12%,rgba(127,183,224,.16),transparent 74%),radial-gradient(ellipse 42% 48% at -8% 82%,rgba(111,157,205,.12),transparent 72%),linear-gradient(135deg,#0b1423 0%,#14243a 55%,#0a1422 100%)}
+html.winter-mode[data-theme="dark"] body{background-image:radial-gradient(ellipse 58% 42% at 76% -12%,rgba(174,207,232,.12),transparent 74%),linear-gradient(135deg,#05090e,#101820 60%,#080d13)}
+html.winter-mode[data-winter-theme="cozy"] body{background-image:radial-gradient(ellipse 55% 40% at 80% -8%,rgba(224,166,99,.17),transparent 72%),radial-gradient(ellipse 42% 48% at 4% 85%,rgba(143,91,67,.12),transparent 72%),linear-gradient(135deg,#17131a,#28202a 55%,#100f16)}
+html.winter-mode[data-winter-theme="aurora"] body{background-image:radial-gradient(ellipse 62% 38% at 76% -8%,rgba(88,220,184,.18),transparent 72%),radial-gradient(ellipse 42% 48% at 0 80%,rgba(54,151,169,.14),transparent 72%),linear-gradient(135deg,#08171d,#102b34 56%,#09171d)}
+html.winter-mode[data-winter-theme="silver"] body{background-image:radial-gradient(ellipse 58% 42% at 76% -12%,rgba(212,230,244,.17),transparent 74%),radial-gradient(ellipse 42% 48% at -8% 82%,rgba(157,181,203,.12),transparent 72%),linear-gradient(135deg,#111923,#1d2b38 55%,#0d151e)}
+html.winter-mode .sidebar,html.winter-mode .surface,html.winter-mode .global-mini-player{border-color:rgba(177,211,239,.16)}
+html.winter-mode .nav-item.active{border-color:rgba(171,211,243,.26);box-shadow:0 0 22px rgba(114,174,220,.13)}
+html.winter-mode .winter-settings-panel{border-color:rgba(165,208,239,.25)}
+html.winter-lights-on #winterSnow .winter-garland{position:absolute;top:-3px;left:-2%;width:104%;height:34px;background:radial-gradient(ellipse at 50% -150%,transparent 58%,rgba(203,218,231,.5) 59%,transparent 60%);opacity:.72}
+html.winter-lights-on #winterSnow .winter-garland:after{position:absolute;top:8px;left:0;width:100%;height:16px;content:"";background:radial-gradient(circle at 4% 50%,#f8d68b 0 2px,rgba(248,214,139,.3) 3px,transparent 7px),radial-gradient(circle at 14% 75%,#9bd8ff 0 2px,rgba(155,216,255,.3) 3px,transparent 7px),radial-gradient(circle at 24% 50%,#f3a5a5 0 2px,rgba(243,165,165,.3) 3px,transparent 7px),radial-gradient(circle at 34% 75%,#b4e8cb 0 2px,rgba(180,232,203,.3) 3px,transparent 7px),radial-gradient(circle at 44% 50%,#f8d68b 0 2px,rgba(248,214,139,.3) 3px,transparent 7px),radial-gradient(circle at 54% 75%,#9bd8ff 0 2px,rgba(155,216,255,.3) 3px,transparent 7px),radial-gradient(circle at 64% 50%,#f3a5a5 0 2px,rgba(243,165,165,.3) 3px,transparent 7px),radial-gradient(circle at 74% 75%,#b4e8cb 0 2px,rgba(180,232,203,.3) 3px,transparent 7px),radial-gradient(circle at 84% 50%,#f8d68b 0 2px,rgba(248,214,139,.3) 3px,transparent 7px),radial-gradient(circle at 94% 75%,#9bd8ff 0 2px,rgba(155,216,255,.3) 3px,transparent 7px);animation:winter-lights-twinkle 4.5s ease-in-out infinite alternate}
+html.winter-lights-on #winterSnow .winter-tree{position:absolute;right:26px;bottom:16px;width:78px;height:112px;color:rgba(101,151,126,.38);filter:drop-shadow(0 0 15px rgba(201,226,242,.14));opacity:.72}
+html.winter-lights-on #winterSnow .winter-tree svg{width:100%;height:100%}
+html.winter-mode[data-winter-theme="cozy"] #winterSnow .winter-tree{color:rgba(128,139,92,.48)}
+html.winter-mode[data-winter-theme="aurora"] #winterSnow .winter-tree{color:rgba(81,160,139,.44)}
+@keyframes winter-snow-fall{from{transform:translate3d(-12px,-12%,0)}to{transform:translate3d(34px,48%,0)}}
+@keyframes winter-lights-twinkle{from{filter:brightness(.72);opacity:.62}to{filter:brightness(1.3);opacity:1}}
+@media(prefers-reduced-motion:reduce){#winterSnow:before,#winterSnow:after,.winter-garland:after{animation:none!important}#winterSnow:before{inset:0;opacity:.25}}
+@media(max-width:900px){.winter-theme-options{grid-template-columns:repeat(2,minmax(0,1fr))}.winter-controls-row{grid-template-columns:1fr}}
+@media(max-width:660px){#winterSnow{opacity:.5}.winter-settings-panel{padding:16px}.winter-theme-option span{font-size:9px}.winter-tree{display:none}}
