@@ -2226,3 +2226,17 @@ html[data-theme="light"] .artist-profile-album,html[data-theme="light"] .artist-
 .smart-home-result-count{font-variant-numeric:tabular-nums}
 @media(max-width:980px){.smart-home-room-device-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}}
 @media(max-width:640px){.smart-home-room-device-grid{grid-template-columns:1fr}.smart-device-card{min-height:0}.smart-home-device-tools{align-items:stretch;flex-direction:column}.smart-home-search{width:100%}}
+
+
+/* Alice Control 3.0.45: optional, lightweight Winter Edition ambience. */
+#winterSnow{position:fixed;inset:0;z-index:30;overflow:hidden;pointer-events:none;contain:strict;opacity:.72}
+#winterSnow::before,#winterSnow::after{content:"";position:absolute;inset:-100% 0 0;background-repeat:repeat;background-size:190px 190px;background-image:radial-gradient(2px 2px at 24px 36px,rgba(226,241,255,.82) 48%,transparent 55%),radial-gradient(1.5px 1.5px at 112px 92px,rgba(226,241,255,.62) 48%,transparent 55%),radial-gradient(1px 1px at 164px 148px,rgba(226,241,255,.48) 48%,transparent 55%);animation:winter-snow-fall 24s linear infinite}
+#winterSnow::after{background-size:270px 270px;background-position:80px 30px;opacity:.48;filter:blur(.35px);animation-duration:36s;animation-direction:reverse}
+html.winter-mode body{background-image:radial-gradient(ellipse 58% 42% at 76% -12%,rgba(127,183,224,.13),transparent 74%),radial-gradient(ellipse 42% 48% at -8% 82%,rgba(111,157,205,.09),transparent 72%),linear-gradient(135deg,#0c1020 0%,#111b2b 55%,#0b1220 100%)}
+html.winter-mode[data-theme="dark"] body{background-image:radial-gradient(ellipse 58% 42% at 76% -12%,rgba(174,207,232,.1),transparent 74%),linear-gradient(135deg,#05090e,#101820 60%,#080d13)}
+html.winter-mode .sidebar,html.winter-mode .surface,html.winter-mode .global-mini-player{border-color:rgba(177,211,239,.13)}
+html.winter-mode .nav-item.active{border-color:rgba(171,211,243,.22);box-shadow:0 0 20px rgba(114,174,220,.1)}
+html.winter-mode .winter-settings-row .switch-button.enabled{border-color:rgba(153,205,242,.5);background:rgba(93,157,205,.34);box-shadow:0 0 18px rgba(105,174,224,.2)}
+@keyframes winter-snow-fall{from{transform:translate3d(0,-12%,0)}to{transform:translate3d(28px,42%,0)}}
+@media(prefers-reduced-motion:reduce){#winterSnow::before,#winterSnow::after{animation:none;inset:0;opacity:.35}}
+@media(max-width:660px){#winterSnow{opacity:.5}}
