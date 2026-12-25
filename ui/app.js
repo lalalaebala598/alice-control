@@ -173,7 +173,7 @@ function renderPreferences() {
     winterToggle.classList.toggle("enabled", winterEnabled);
     winterToggle.setAttribute("aria-checked", String(winterEnabled));
   }
-  let snowLayer = el("winterSnow");
+  let snowLayer = document.getElementById("winterSnow");
   if (winterEnabled && !snowLayer) {
     snowLayer = document.createElement("div");
     snowLayer.id = "winterSnow";
