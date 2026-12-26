@@ -505,6 +505,30 @@ function go(page) {
 }
 
 document.querySelectorAll(".nav-item[data-page]").forEach((button) => button.addEventListener("click", () => go(button.dataset.page)));
+
+const navSearch = el("navSearch");
+if (navSearch) {
+  const searchableNav = [...document.querySelectorAll(".nav-item[data-page]")];
+  navSearch.addEventListener("input", () => {
+    const query = navSearch.value.trim().toLocaleLowerCase("ru-RU");
+    searchableNav.forEach(button => {
+      const match = !query || button.textContent.trim().toLocaleLowerCase("ru-RU").includes(query);
+      button.hidden = !match;
+    });
+  });
+  document.addEventListener("keydown", event => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      navSearch.focus();
+      navSearch.select();
+    }
+    if (event.key === "Escape" && document.activeElement === navSearch) {
+      navSearch.value = "";
+      navSearch.dispatchEvent(new Event("input"));
+      navSearch.blur();
+    }
+  });
+}
 document.querySelectorAll("[data-open-liked]").forEach((button) => button.addEventListener("click", () => go("liked")));
 
 function setNetworkStatus(message, online = null) {
