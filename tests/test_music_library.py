@@ -91,6 +91,15 @@ class MusicLibrarySerializationTests(unittest.TestCase):
         result = music_library._artist_item(artist)
         self.assertEqual(result["cover"], "https://artists/portrait")
 
+    def test_artist_cover_hydration_never_uses_an_album_cover(self):
+        artist = {"id": "8", "name": "Artist", "cover": ""}
+        client = type("Client", (), {"artists": lambda self, ids: [
+            {"id": 8, "name": "Artist", "albums": [{"cover_uri": "albums/not-a-portrait"}]}
+        ]})()
+        music_library._fill_artist_covers(client, [artist])
+        self.assertEqual(artist["cover"], "")
+
+
     def test_playlist_serialization_preserves_owner_and_kind(self):
         playlist = {"kind": 77, "title": "Mix", "owner": {"uid": 42}, "track_count": 9}
         result = music_library._playlist_item(playlist)

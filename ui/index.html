@@ -62,7 +62,6 @@
         <span class="brand-name">ALICE<br><b>CONTROL</b></span><span class="version-pill">3.0</span>
       </a>
       <div class="sidebar-menu-heading"><span class="rail-label">РАЗДЕЛЫ</span><span class="sidebar-menu-hint">БЫСТРЫЙ ДОСТУП</span></div>
-      <label class="nav-search" aria-label="Поиск по меню"><svg><use href="#i-search"/></svg><input id="navSearch" type="search" placeholder="Найти раздел…" autocomplete="off"><kbd>⌘ K</kbd></label>
       <nav class="main-nav" aria-label="Основная навигация">
         <button class="nav-item active" data-page="overview"><svg><use href="#i-overview"/></svg><span>Обзор</span></button>
         <button class="nav-item" data-page="music"><svg><use href="#i-music"/></svg><span>Музыка</span></button>
@@ -76,7 +75,7 @@
         <button class="nav-item" data-page="liked"><svg><use href="#i-heart"/></svg><span>Мне нравится</span></button>
         <button class="nav-item" data-page="history"><svg><use href="#i-history"/></svg><span>История</span></button>
         <button class="nav-item" data-page="settings"><svg><use href="#i-settings"/></svg><span>Настройки</span></button>
-        <p>Локальное управление колонками в домашней сети.</p><div class="app-version" id="appVersionLabel">3.0.49</div>
+        <p>Локальное управление колонками в домашней сети.</p><div class="app-version" id="appVersionLabel">3.0.53</div>
       </div>
     </aside>
 
@@ -233,9 +232,21 @@
       </section>
 
       <section class="page" id="page-liked" data-title="Мне нравится" data-crumb="МОЯ МУЗЫКА">
-        <section class="surface liked-page-surface">
-          <div class="liked-page-heading"><div><div class="eyebrow">ТВОЯ КОЛЛЕКЦИЯ ЯНДЕКС МУЗЫКИ</div><h2><svg class="liked-title-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>Мне нравится <span class="liked-count" id="likedCount">0</span></h2><p id="likedSyncStatus">Подключаем музыкальную библиотеку…</p></div>
-            <div class="liked-heading-actions"><button class="button quiet" id="likedLibraryRefresh" type="button"><svg><use href="#i-refresh"/></svg><span>Синхронизировать</span></button><button class="button primary liked-play-all" id="likedPlayAll" type="button"><svg><use href="#i-play"/></svg><span>Включить всё</span></button></div></div>
+        <section class="surface liked-page-surface liked-redesign">
+          <div class="liked-hero">
+            <div class="liked-hero-copy">
+              <div class="eyebrow"><span class="liked-live-dot"></span> ТВОЯ КОЛЛЕКЦИЯ ЯНДЕКС МУЗЫКИ</div>
+              <h2><svg class="liked-title-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>Мне нравится <span class="liked-count" id="likedCount">0</span></h2>
+              <p id="likedSyncStatus">Подключаем музыкальную библиотеку…</p>
+              <div class="liked-hero-actions"><button class="button primary liked-play-all" id="likedPlayAll" type="button"><svg><use href="#i-play"/></svg><span>Включить всё</span></button><button class="button quiet" id="likedLibraryRefresh" type="button"><svg><use href="#i-refresh"/></svg><span>Синхронизировать</span></button></div>
+            </div>
+            <div class="liked-hero-art" aria-hidden="true"><div class="liked-orbit liked-orbit-one"></div><div class="liked-orbit liked-orbit-two"></div><div class="liked-vinyl"><span>♥</span></div><i class="liked-spark liked-spark-one"></i><i class="liked-spark liked-spark-two"></i></div>
+          </div>
+          <div class="liked-quick-stats" aria-label="Состав коллекции">
+            <div class="liked-quick-stat"><span class="liked-stat-icon tracks"><svg><use href="#i-music"/></svg></span><span><strong id="likedQuickTrackCount">0</strong><small>любимых треков</small></span></div>
+            <div class="liked-quick-stat"><span class="liked-stat-icon artists"><svg><use href="#i-artist"/></svg></span><span><strong id="likedQuickArtistCount">0</strong><small>исполнителей</small></span></div>
+            <div class="liked-quick-stat"><span class="liked-stat-icon dislikes"><svg><use href="#i-thumb-down"/></svg></span><span><strong id="likedQuickDislikedCount">0</strong><small>не рекомендовать</small></span></div>
+          </div>
           <div class="liked-library-toolbar" id="likedLibraryHome">
             <div class="liked-library-tabs" role="tablist" aria-label="Разделы коллекции">
               <button class="liked-library-tab is-active" type="button" data-liked-view="tracks" role="tab" aria-selected="true"><svg><use href="#i-music"/></svg><span>Треки</span><b id="likedTabTrackCount">0</b></button>

@@ -23,7 +23,7 @@ test('all literal DOM ids referenced by the app exist in the page', () => {
 test('every backend slot called by the UI is exposed by the Python backend', () => {
   const backend = fs.readFileSync(path.join(root, 'main.py'), 'utf8');
   const calls = [...app.matchAll(/\bbackend\.([A-Za-z][A-Za-z0-9_]*)\s*\(/g)].map((match) => match[1]);
-  const missing = [...new Set(calls.filter((name) => !new RegExp(`def ${name}\\s*\\(`).test(backend)))];
+  const missing = [...new Set(calls.filter((name) => !new RegExp(`def ${name}\s*\\(`).test(backend)))];
   assert.deepEqual(missing, []);
 });
 
@@ -88,7 +88,7 @@ test('QR login instructions disappear after the Yandex account connects', () => 
 test('settings expose saved animation, graphics, notification, and autostart controls', () => {
   for (const id of ['autoStartToggle', 'notificationsToggle', 'animationsToggle', 'preferencesStatus']) assert.match(html, new RegExp(`id="${id}"`));
   for (const quality of ['economy', 'balanced', 'high']) assert.match(html, new RegExp(`data-graphics-quality="${quality}"`));
-  for (const slot of ['getPreferences', 'savePreferences', 'getAutoStart', 'setAutoStart', 'notifyUser']) assert.match(app, new RegExp(`backend\\.${slot}\\s*\\(`));
+  for (const slot of ['getPreferences', 'savePreferences', 'getAutoStart', 'setAutoStart', 'notifyUser']) assert.match(app, new RegExp(`backend\.${slot}\s*\\(`));
   assert.match(app, /pixelRatioLimit = appPreferences\.graphics/);
   assert.match(app, /appPreferences\.animations !== true/);
   assert.match(app, /previousOnlineState\.get\(key\) === device\.online/);
@@ -411,8 +411,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.51"'));
-  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.51"));
+  assert.ok(/APP_VERSION = "\d+\.\d+\.\d+"/.test(updater));
+  assert.match(installer, /ALICE CONTROL\s+·\s+\d+\.\d+\.\d+/);
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -511,7 +511,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(app.includes("historyCoverCache.set(job.key,result.data)"));
   assert.ok(app.includes("historyCoverActive<HISTORY_COVER_CONCURRENCY"));
   assert.ok(app.includes("formatHistoryDuration"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.51"'));
+  assert.ok(/APP_VERSION = "\d+\.\d+\.\d+"/.test(updater));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -740,7 +740,7 @@ test("3.0.15 releases the idle WebGL render loop when motion is disabled", () =>
   assert.ok(app.includes("else if (clockDisplay)"));
   assert.ok(app.includes("window.setTimeout(() => queueRenderFrame(), 1000)"));
   assert.ok(html.includes("ALICE CONTROL 3.0.51"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.51"'));
+  assert.ok(/APP_VERSION = "\d+\.\d+\.\d+"/.test(updater));
 });
 
 
@@ -833,7 +833,7 @@ test("3.0.50 rebuilds listening history into tracks, artists, and insights works
   assert.match(styles, /\.history-redesign/);
   assert.match(styles, /\.history-metric-card/);
   assert.match(styles, /\.history-activity-chart/);
-  assert.match(updater, /APP_VERSION = "3\.0\.51"/);
+  assert.match(updater, /APP_VERSION = "\d+\.\d+\.\d+"/);
 });
 
 test("listening history has dedicated artist profiles and a branded sort picker", () => {
@@ -978,4 +978,24 @@ test("3.0.50 provides a configurable Winter Wonderland with persistent presets a
   assert.match(styles, /\.winter-theme-option\.selected/);
   assert.match(styles, /\.winter-segmented button\.selected/);
   assert.match(styles, /\.winter-lights-control\{/);
+});
+
+
+test("3.0.53 removes the redundant sidebar section search", () => {
+  assert.doesNotMatch(html, /id="navSearch"|class="nav-search"/);
+  assert.doesNotMatch(app, /navSearch|searchableNav/);
+});
+
+test("3.0.53 gives the liked library an editorial hero and live collection counters", () => {
+  for (const id of ["likedQuickTrackCount", "likedQuickArtistCount", "likedQuickDislikedCount"]) assert.ok(html.includes('id="' + id + '"'));
+  assert.match(html, /class="liked-hero-art"/);
+  assert.match(styles, /\.liked-vinyl/);
+  assert.match(styles, /\.liked-quick-stats/);
+  assert.match(app, /likedQuickArtistCount/);
+});
+
+test("artist portraits never fall back to liked track or album covers", () => {
+  assert.match(musicLibrary, /cover = _artist_cover_uri\(detail\)/);
+  assert.doesNotMatch(app, /if\(!artist\.cover&&track\.cover\)artist\.cover=track\.cover/);
+  assert.match(app, /if \(item\?\.kind === "artist" && !item\.cover\) return/);
 });

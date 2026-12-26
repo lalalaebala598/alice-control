@@ -506,29 +506,6 @@ function go(page) {
 
 document.querySelectorAll(".nav-item[data-page]").forEach((button) => button.addEventListener("click", () => go(button.dataset.page)));
 
-const navSearch = el("navSearch");
-if (navSearch) {
-  const searchableNav = [...document.querySelectorAll(".nav-item[data-page]")];
-  navSearch.addEventListener("input", () => {
-    const query = navSearch.value.trim().toLocaleLowerCase("ru-RU");
-    searchableNav.forEach(button => {
-      const match = !query || button.textContent.trim().toLocaleLowerCase("ru-RU").includes(query);
-      button.hidden = !match;
-    });
-  });
-  document.addEventListener("keydown", event => {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-      event.preventDefault();
-      navSearch.focus();
-      navSearch.select();
-    }
-    if (event.key === "Escape" && document.activeElement === navSearch) {
-      navSearch.value = "";
-      navSearch.dispatchEvent(new Event("input"));
-      navSearch.blur();
-    }
-  });
-}
 document.querySelectorAll("[data-open-liked]").forEach((button) => button.addEventListener("click", () => go("liked")));
 
 function setNetworkStatus(message, online = null) {
@@ -1469,6 +1446,7 @@ applyKaraokePreferences();
 function libraryItemCover(item) { return String(item.cover || "").replace(/^http:\/\//i, "https://"); }
 
 function requestLibraryCover(image, item) {
+  if (item?.kind === "artist" && !item.cover) return;
   const requestId = `library-cover-${++libraryCoverSequence}`;
   libraryCoverRequests.set(requestId, { image, item, source: item.cover ? "direct" : "fallback" });
   if (item.cover) {
@@ -1772,7 +1750,7 @@ el("artistProfilePlay")?.addEventListener("click", () => { if (activeArtistProfi
 document.addEventListener("keydown", event => { if (event.key !== "Escape") return; if (!el("artistPickerOverlay").hidden) closeArtistPicker(); else closeArtistProfile(); });
 function createLibraryCover(item,className="library-cover") {
   const box=document.createElement("div");box.className=className+(item.cover?"":" no-cover");
-  if(item.cover||item.kind==="track"||item.kind==="artist"){
+  if(item.cover||item.kind==="track"){
     const img=document.createElement("img");img.loading="lazy";img.decoding="async";img.alt=item.kind==="artist"?(item.name||"Исполнитель"):"";
     img.onerror=()=>{img.remove();box.classList.add("no-cover");};box.append(img);
     const coverItem=item.kind==="artist"?{...item,artist:item.name}:item;
@@ -1830,13 +1808,13 @@ function likedArtistsFromTracks(library) {
       const key=name.toLocaleLowerCase("ru-RU");
       const artist=map.get(key)||{id:String(ids[index]||""),name,cover:"",kind:"artist",trackCount:0};
       if(!artist.id&&ids[index])artist.id=String(ids[index]);
-      artist.trackCount+=1;if(!artist.cover&&track.cover)artist.cover=track.cover;map.set(key,artist);
+      artist.trackCount+=1;map.set(key,artist);
     });
   }
   for(const supplied of Array.isArray(library?.artists)?library.artists:[]){
     const name=String(supplied?.name||"").trim();if(!name)continue;
     const key=name.toLocaleLowerCase("ru-RU"),current=map.get(key);
-    if(current)map.set(key,{...supplied,...current,id:current.id||String(supplied.id||""),cover:current.cover||supplied.cover||"",trackCount:current.trackCount||Number(supplied.trackCount)||0,kind:"artist"});
+    if(current)map.set(key,{...supplied,...current,id:current.id||String(supplied.id||""),cover:supplied.cover||current.cover||"",trackCount:current.trackCount||Number(supplied.trackCount)||0,kind:"artist"});
     else map.set(key,{...supplied,name,id:String(supplied.id||""),kind:"artist",trackCount:Number(supplied.trackCount)||0});
   }
   return [...map.values()].sort((a,b)=>a.name.localeCompare(b.name,"ru"));
@@ -1858,6 +1836,9 @@ function renderLikedPage(){
   if(!musicLibrary)return;
   const tracks=musicLibrary.likedTracks||[],disliked=musicLibrary.dislikedTracks||[],artists=likedArtistsFromTracks(musicLibrary);
   el("likedCount").textContent=String(tracks.length);
+  el("likedQuickTrackCount").textContent=String(tracks.length);
+  el("likedQuickArtistCount").textContent=String(artists.length);
+  el("likedQuickDislikedCount").textContent=String(disliked.length);
   el("likedDislikedCount").textContent=disliked.length+" "+(disliked.length===1?"трек":"треков");
   el("likedSyncStatus").textContent=musicLibrary.cached?"Мгновенно загружено из локального кэша · нажми «Синхронизировать» для обновления":(musicLibrary.user?("Аккаунт: "+musicLibrary.user+" · синхронизировано с Яндекс Музыкой"):"Синхронизировано с Яндекс Музыкой");
   el("likedArtistCount").textContent=artists.length+" "+(artists.length===1?"исполнитель":"исполнителей");
