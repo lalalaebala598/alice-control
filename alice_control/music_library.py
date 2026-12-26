@@ -471,7 +471,7 @@ def _load_user_playlists(client: Any) -> list[dict[str, Any]]:
     """Return the authenticated user's own playlists in a compact UI-safe shape."""
     method = getattr(client, "users_playlists_list", None)
     if not callable(method):
-        raise MusicLibraryError("Текущая версия музыкального модуля не поддерживает загрузку плейлистов.")
+        return []
     try:
         playlists = method() or []
     except Exception as error:
