@@ -282,7 +282,7 @@ def _fill_artist_covers(client: Any, artists: list[dict[str, Any]]) -> None:
             details = fetch_artists(batch_ids) or []
             for detail in details:
                 artist_id = str(_value(detail, "id", default="") or "")
-                cover = _cover_uri(detail)
+                cover = _artist_cover_uri(detail)
                 if artist_id in by_id and cover:
                     by_id[artist_id]["cover"] = cover
         except Exception as error:
