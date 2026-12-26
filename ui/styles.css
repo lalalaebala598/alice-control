@@ -2705,3 +2705,11 @@ html[data-theme="light"] .playlist-picker-add{color:#76529a;border-color:rgba(11
 .smart-home-device-card{transition:transform .22s ease,border-color .22s ease,background .22s ease,box-shadow .22s ease}
 .smart-home-device-card:hover{transform:translateY(-3px);border-color:rgba(198,154,239,.34);box-shadow:0 16px 38px rgba(0,0,0,.2),0 0 24px rgba(168,115,218,.08)}
 @media(prefers-reduced-motion:reduce){.artist-profile-overlay,.artist-picker-overlay,.artist-profile-dialog,.artist-picker-dialog,.smart-home-device-card{animation:none!important;transition:none!important}}
+
+
+/* 5.1.0 interaction polish */
+.sidebar{align-self:start;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(193,151,226,.24) transparent}
+.sidebar::-webkit-scrollbar{width:5px}
+.sidebar::-webkit-scrollbar-thumb{border-radius:8px;background:rgba(193,151,226,.24)}
+.station-primary.is-saving{min-width:132px;opacity:.82;cursor:progress}
+.station-primary[aria-pressed="true"]{border-color:rgba(164,224,190,.34);background:rgba(88,174,124,.12);color:#b9f1ce}
