@@ -509,6 +509,13 @@ class CurrentTrackPlaylistTests(unittest.TestCase):
 
 
 class LikedAlbumCollectionTests(unittest.TestCase):
+    def test_album_like_model_unwraps_album_attribute(self):
+        class AlbumLike:
+            def __init__(self, album):
+                self.album = album
+        album = {"id": 303, "title": "Model Album", "artists": [{"name": "Model Artist"}]}
+        self.assertIs(music_library._like_data(AlbumLike(album)), album)
+
     def test_normalizes_and_deduplicates_liked_albums(self):
         class AlbumClient:
             def users_likes_albums(self):
