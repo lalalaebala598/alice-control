@@ -255,7 +255,7 @@ class MusicLibraryFastSyncTests(unittest.TestCase):
         self.assertEqual(result["artists"][0]["trackCount"], 2)
         self.assertEqual(result["artists"][0]["cover"], "https://artist/cover")
         self.assertEqual(result["likedAlbums"][0]["id"], "101")
-        self.assertTrue(result["likedAlbumsSyncedAt")
+        self.assertTrue(result["likedAlbumsSyncedAt"])
 
 
 class MusicLibraryArtistHydrationTests(unittest.TestCase):
