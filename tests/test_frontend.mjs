@@ -1048,6 +1048,7 @@ test('the current track can be added to a playlist from every player surface', (
   }
   assert.match(app, /function openCurrentTrackPlaylistPicker\(\)/);
   assert.match(app, /backend\.addCurrentTrackToPlaylist\(/);
-  assert.match(main, /def addCurrentTrackToPlaylist\(/);
+  const backendSource = fs.readFileSync(path.join(root, 'main.py'), 'utf8');
+  assert.match(backendSource, /def addCurrentTrackToPlaylist\(/);
   assert.match(musicLibrary, /def add_current_track_to_playlist\(/);
 });
