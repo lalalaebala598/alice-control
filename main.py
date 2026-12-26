@@ -34,7 +34,7 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 from alice_control.artwork import ArtworkEngine
 from alice_control.devices import guess_station_model
 from alice_control.glagol import GlagolClient
-from alice_control.music_library import MusicAuthError, MusicLibraryError, add_track_to_playlist, get_artist_profile, load_library, load_playlist_tracks, prepare_library_playback, set_track_feedback
+from alice_control.music_library import MusicAuthError, MusicLibraryError, add_current_track_to_playlist, add_track_to_playlist, get_artist_profile, load_library, load_playlist_tracks, prepare_library_playback, set_track_feedback
 from alice_control.lyrics import LyricsError, fetch_lyrics, fetch_yandex_lyrics
 from alice_control.desktop_audio import advance_playback_position, clamp_seek_position, resolve_track_stream
 from alice_control.storage import CACHE_DIR, COVER_DIR, app_data_dir, clear_cache, directory_size, load_preferences, load_profiles, save_preferences, save_profiles
@@ -1058,6 +1058,34 @@ class Backend(QObject):
             args=(token, str(playlist_id), str(owner_id), str(track_id), str(album_id)),
             daemon=True,
         ).start()
+
+    @Slot(str, str, str, str, str, str)
+    def addCurrentTrackToPlaylist(self, playlist_id, owner_id, track_id, title, artist, album):
+        with self._lock:
+            token = self.x_token
+        if not token:
+            self.playlistActionFinished.emit(json.dumps({"ok": False, "error": "Подключи аккаунт Яндекса."}, ensure_ascii=False))
+            return
+        threading.Thread(target=self._add_current_track_to_playlist_worker,
+            args=(token, str(playlist_id), str(owner_id), str(track_id or ""), str(title or ""), str(artist or ""), str(album or "")),
+            daemon=True).start()
+
+    def _add_current_track_to_playlist_worker(self, token, playlist_id, owner_id, track_id, title, artist, album):
+        try:
+            with self._feedback_lock:
+                with self._lock:
+                    if token != self.x_token:
+                        raise MusicLibraryError("Аккаунт Яндекса изменился. Повтори действие.")
+                result = add_current_track_to_playlist(token, playlist_id, owner_id, track_id, title, artist, album)
+                with self._lock:
+                    if token != self.x_token:
+                        raise MusicLibraryError("Аккаунт Яндекса изменился во время запроса. Повтори действие.")
+        except MusicLibraryError as error:
+            result = {"ok": False, "error": str(error)}
+        except Exception as error:
+            logger.info("Не удалось сопоставить текущий трек с каталогом: %s", type(error).__name__)
+            result = {"ok": False, "error": "Не удалось добавить текущий трек в плейлист Яндекс Музыки."}
+        self.playlistActionFinished.emit(json.dumps(result, ensure_ascii=False))
 
     def _add_track_to_playlist_worker(self, token, playlist_id, owner_id, track_id, album_id):
         try:
