@@ -1902,8 +1902,8 @@ function setLikedView(mode){
   });
   document.querySelectorAll("[data-liked-panel]").forEach(panel=>{panel.hidden=panel.dataset.likedPanel!==mode;});
   const search=el("likedSearch"),sort=el("likedSort");
-  if(search)search.hidden=mode==="disliked";
-  if(sort)sort.closest(".liked-sort-label").hidden=mode==="disliked"||mode==="artists";
+  if(search)search.hidden=mode==="disliked"||mode==="playlists";
+  if(sort)sort.closest(".liked-sort-label").hidden=mode==="disliked"||mode==="artists"||mode==="playlists";
 }
 function renderLikedPage(){
   if(!musicLibrary)return;
