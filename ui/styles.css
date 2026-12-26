@@ -2390,3 +2390,58 @@ html.winter-mode[data-winter-theme="aurora"] .winter-tree{color:rgba(81,205,158,
 @media(max-width:700px){.history-hero{align-items:flex-start;flex-direction:column;min-height:0;padding:4px 2px 20px}.history-hero-actions{align-self:flex-start}.history-hero-orb{right:0;top:-35px;width:150px;height:150px;opacity:.32}.history-section-bar{align-items:flex-start;flex-direction:column}.history-toolbar{grid-template-columns:minmax(0,1fr)}.history-sort-control{justify-content:space-between}.history-period-switch{width:100%;justify-content:space-between}.history-period-switch button{flex:1;padding-inline:5px}.history-artist-grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
 @media(max-width:480px){.history-overview-metrics{gap:7px}.history-metric-card{min-height:104px;padding:11px}.history-metric-icon{top:10px;right:10px;width:25px;height:25px}.history-metric-card>strong{font-size:22px}.history-local-badge{display:none}.history-view-tab{flex:1;padding-inline:9px}.history-view-tabs{width:100%}.history-view-tab span{font-size:9px}.history-card{grid-template-columns:48px minmax(0,1fr) 22px;gap:10px;padding:9px}.history-art{width:48px;height:48px}.history-artist-hero{align-items:flex-start;padding:13px;gap:12px}.history-artist-hero-cover{width:65px;height:65px;flex-basis:65px}.history-activity-card{padding:13px}.history-activity-chart{gap:6px}}
 @media(prefers-reduced-motion:reduce){.history-redesign *{animation:none!important;transition:none!important}}
+
+
+/* History Studio 3.1: editorial music experience */
+.history-redesign{position:relative;isolation:isolate;overflow:hidden}
+.history-redesign::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 82% 4%,rgba(173,104,224,.17),transparent 34%),radial-gradient(ellipse at 8% 62%,rgba(90,111,205,.10),transparent 36%)}
+.history-hero{min-height:224px;padding:34px 38px 30px;position:relative;overflow:hidden;border-radius:24px;background:linear-gradient(112deg,rgba(41,29,55,.94),rgba(25,21,39,.84) 58%,rgba(57,34,72,.72));border:1px solid rgba(220,184,255,.13);box-shadow:inset 0 1px rgba(255,255,255,.045),0 22px 65px rgba(0,0,0,.18)}
+.history-hero::after{content:"";position:absolute;inset:auto -12% -90% 34%;height:280px;background:radial-gradient(ellipse,rgba(175,117,231,.22),transparent 68%);filter:blur(16px);pointer-events:none;animation:historyGlow 9s ease-in-out infinite alternate}
+.history-hero-copy{position:relative;z-index:2;max-width:62%}
+.history-hero h2{font-size:clamp(38px,4.2vw,58px);letter-spacing:-.055em;line-height:1.04;margin:18px 0 10px}
+.history-hero-copy>p{font-size:14px;max-width:540px;line-height:1.65;color:rgba(239,225,249,.72)}
+.history-hero-caption{margin-top:22px;font-size:11px;letter-spacing:.025em;color:rgba(224,199,244,.68)}
+.history-hero-actions{z-index:3}
+.history-hero-orb{width:280px;height:220px;right:5%;top:0;display:grid;place-items:center;opacity:.92;transform:rotate(-9deg)}
+.history-hero-orb span{font-size:78px;color:rgba(225,193,255,.75);text-shadow:0 0 34px rgba(193,135,255,.55);animation:historyNoteFloat 5s ease-in-out infinite}
+.history-hero-orb i,.history-hero-orb b{position:absolute;inset:20% 5%;border:1px solid rgba(218,175,255,.18);border-radius:50%;transform:rotateX(62deg);animation:historyOrbit 12s linear infinite}
+.history-hero-orb b{inset:9% 0;border-color:rgba(154,125,225,.2);animation-duration:17s;animation-direction:reverse}
+.history-overview-metrics{gap:12px;margin:18px 0 28px}
+.history-metric-card{position:relative;min-height:116px;padding:20px 22px;border-radius:19px;background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018));border:1px solid rgba(230,205,255,.09);transition:transform .28s ease,border-color .28s ease,background .28s ease}
+.history-metric-card:hover{transform:translateY(-4px);border-color:rgba(211,170,255,.3);background:linear-gradient(145deg,rgba(183,129,231,.12),rgba(255,255,255,.025))}
+.history-metric-card strong{font-size:29px;letter-spacing:-.045em}
+.history-section-bar{margin-top:10px}
+.history-view-tabs{padding:5px;border-radius:15px;background:rgba(8,7,13,.44);border:1px solid rgba(226,196,255,.09)}
+.history-view-tabs button{transition:background .25s ease,color .25s ease,transform .25s ease}
+.history-view-tabs button.is-active{box-shadow:0 5px 22px rgba(166,104,216,.2)}
+.history-artist-grid{gap:13px}
+.history-artist-card{position:relative;min-height:112px;padding:10px 13px 10px 10px;border-radius:19px;overflow:hidden;background:linear-gradient(135deg,rgba(255,255,255,.055),rgba(255,255,255,.018));border:1px solid rgba(228,202,255,.09);animation:historyCardIn .48s both;animation-delay:calc(var(--artist-order,0)*24ms);transition:transform .28s cubic-bezier(.2,.8,.2,1),border-color .28s ease,box-shadow .28s ease}
+.history-artist-card:hover{transform:translateY(-5px) scale(1.012);border-color:rgba(210,165,255,.36);box-shadow:0 16px 36px rgba(0,0,0,.24),0 0 28px rgba(164,103,219,.1)}
+.history-artist-cover{width:76px;height:76px;flex:0 0 76px;border-radius:15px;overflow:hidden;background:linear-gradient(145deg,#49365d,#211b2c);box-shadow:0 5px 18px rgba(0,0,0,.24)}
+.history-artist-cover img{width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.06);transition:opacity .35s ease,transform .55s cubic-bezier(.2,.8,.2,1)}
+.history-artist-cover.has-cover img{opacity:1;transform:scale(1)}
+.history-artist-cover.no-cover::after{content:"♫";font-size:26px;color:rgba(230,204,255,.72);position:absolute;inset:0;display:grid;place-items:center}
+.history-artist-sheen{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 25%,rgba(255,255,255,.11) 48%,transparent 68%);transform:translateX(-130%);transition:transform .7s ease}
+.history-artist-card:hover .history-artist-sheen{transform:translateX(130%)}
+.history-artist-initial{display:none!important}
+.history-artist-copy strong{font-size:14px;letter-spacing:-.015em}
+.history-artist-copy small{color:rgba(232,215,244,.65)}
+.history-artist-copy em{color:#cba5ef}
+.history-artist-arrow{transition:transform .25s ease,color .25s ease}
+.history-artist-card:hover .history-artist-arrow{transform:translate(3px,-3px);color:#e5c4ff}
+.history-artist-detail-hero{overflow:hidden}
+.history-artist-detail-hero img{width:100%;height:100%;object-fit:cover;filter:saturate(.92);transition:opacity .4s ease}
+.history-artist-detail-hero.no-cover{background:radial-gradient(circle at 50% 35%,rgba(163,111,209,.35),transparent 58%),linear-gradient(135deg,#21192d,#100e17)}
+.history-activity-day{transition:transform .25s ease}
+.history-activity-day:hover{transform:translateY(-5px)}
+.history-activity-bar i{transform-origin:bottom;animation:historyBarRise .8s cubic-bezier(.2,.8,.2,1) both}
+.history-card{transition:transform .22s ease,border-color .22s ease,background .22s ease}
+.history-card:hover{transform:translateX(4px);border-color:rgba(211,170,255,.24)}
+.history-art{box-shadow:0 7px 22px rgba(0,0,0,.2)}
+@keyframes historyGlow{from{transform:translate3d(-2%,0,0) scale(.9);opacity:.65}to{transform:translate3d(5%,-8%,0) scale(1.15);opacity:1}}
+@keyframes historyNoteFloat{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-13px) rotate(5deg)}}
+@keyframes historyOrbit{to{transform:rotateX(62deg) rotateZ(360deg)}}
+@keyframes historyCardIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes historyBarRise{from{transform:scaleY(.04);opacity:.3}to{transform:scaleY(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.history-redesign *,.history-redesign *::before,.history-redesign *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media(max-width:1050px){.history-hero{padding:28px}.history-hero-orb{right:-2%;opacity:.55}.history-hero-copy{max-width:75%}.history-artist-cover{width:64px;height:64px;flex-basis:64px}}
