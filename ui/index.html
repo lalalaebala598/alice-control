@@ -665,5 +665,24 @@
   <script src="app.js"></script>
   <script src="ambient.js"></script>
   <script src="audio-sphere.js"></script>
+
+      <div class="album-detail-overlay" id="likedAlbumDetailOverlay" hidden aria-hidden="true">
+        <section class="album-detail-dialog" role="dialog" aria-modal="true" aria-labelledby="likedAlbumDetailTitle">
+          <header class="album-detail-header">
+            <button type="button" class="album-detail-back" id="likedAlbumDetailBack" aria-label="Закрыть альбом">‹</button>
+            <div class="album-detail-heading">
+              <span class="eyebrow">АЛЬБОМ</span>
+              <h2 id="likedAlbumDetailTitle">Альбом</h2>
+              <div id="likedAlbumDetailArtist" class="album-detail-artist"></div>
+              <small id="likedAlbumDetailMeta"></small>
+            </div>
+            <div id="likedAlbumDetailCover" class="album-detail-hero-cover"></div>
+          </header>
+          <div id="likedAlbumTracksGrid" class="album-detail-tracks">
+            <div class="empty-state">Загружаем треки альбома…</div>
+          </div>
+        </section>
+      </div>
+
 </body>
 </html>
