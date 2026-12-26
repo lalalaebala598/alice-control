@@ -23,7 +23,7 @@ test('all literal DOM ids referenced by the app exist in the page', () => {
 test('every backend slot called by the UI is exposed by the Python backend', () => {
   const backend = fs.readFileSync(path.join(root, 'main.py'), 'utf8');
   const calls = [...app.matchAll(/\bbackend\.([A-Za-z][A-Za-z0-9_]*)\s*\(/g)].map((match) => match[1]);
-  const missing = [...new Set(calls.filter((name) => !new RegExp(`def ${name}\\s*\\(`).test(backend)))];
+  const missing = [...new Set(calls.filter((name) => !new RegExp(`def ${name}\s*\\(`).test(backend)))];
   assert.deepEqual(missing, []);
 });
 
@@ -88,7 +88,7 @@ test('QR login instructions disappear after the Yandex account connects', () => 
 test('settings expose saved animation, graphics, notification, and autostart controls', () => {
   for (const id of ['autoStartToggle', 'notificationsToggle', 'animationsToggle', 'preferencesStatus']) assert.match(html, new RegExp(`id="${id}"`));
   for (const quality of ['economy', 'balanced', 'high']) assert.match(html, new RegExp(`data-graphics-quality="${quality}"`));
-  for (const slot of ['getPreferences', 'savePreferences', 'getAutoStart', 'setAutoStart', 'notifyUser']) assert.match(app, new RegExp(`backend\.${slot}\\s*\\(`));
+  for (const slot of ['getPreferences', 'savePreferences', 'getAutoStart', 'setAutoStart', 'notifyUser']) assert.match(app, new RegExp(`backend\.${slot}\s*\\(`));
   assert.match(app, /pixelRatioLimit = appPreferences\.graphics/);
   assert.match(app, /appPreferences\.animations !== true/);
   assert.match(app, /previousOnlineState\.get\(key\) === device\.online/);
@@ -412,7 +412,7 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
   assert.ok(/APP_VERSION = "\d+\.\d+\.\d+"/.test(updater));
-  assert.match(installer, /ALICE CONTROL\\s+·\\s+\\d+\\.\\d+\\.\\d+/);
+  assert.match(installer, /ALICE CONTROL\s+·\s+\d+\.\d+\.\d+/);
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
