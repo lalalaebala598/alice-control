@@ -540,7 +540,6 @@ function scan() {
 
 el("scanButton").addEventListener("click", scan);
 el("scanAgain").addEventListener("click", scan);
-el("settingsScan").addEventListener("click", scan);
 el("refreshButton").addEventListener("click", refresh);
 el("musicRefresh").addEventListener("click", refresh);
 el("loginButton").addEventListener("click", () => backend && backend.startQrLogin());
@@ -2859,14 +2858,22 @@ document.querySelectorAll("[data-command]").forEach((button) => button.addEventL
 
 function previewVolume() {
   const slider = el("volume");
-  const step = 5;
-  const value = Math.round(Number(slider.value) / step) * step;
+  const step = pcPlaybackMode ? 1 : 5;
+  const value = pcPlaybackMode ? Math.max(0,Math.min(100,Math.round(Number(slider.value)))) : Math.round(Number(slider.value) / step) * step;
   slider.value = String(value);
   el("volumeValue").textContent = `${value}%`;
-  el("volumeHint").textContent = "Новое значение отправится после короткой паузы.";
+  el("volumeHint").textContent = pcPlaybackMode ? "Громкость наушников изменяется сразу." : "Новое значение отправится после короткой паузы.";
   volumeDragging = true;
   updateVolumeControls();
   if (volumeTimer !== null) window.clearTimeout(volumeTimer);
+  if (pcPlaybackMode) {
+    volumeTimer = null;
+    volumeDragging = false;
+    backend?.setPcVolume(value);
+    volumePending = false;
+    mirrorVolumeSlider(slider);
+    return;
+  }
   volumeTimer = window.setTimeout(sendVolume, 160);
 }
 
@@ -2874,8 +2881,8 @@ function sendVolume() {
   if (volumeTimer !== null) window.clearTimeout(volumeTimer);
   volumeTimer = null;
   volumeDragging = false;
-  const step = 5;
-  const value = Math.round(Number(el("volume").value) / step) * step;
+  const step = pcPlaybackMode ? 1 : 5;
+  const value = pcPlaybackMode ? Math.max(0,Math.min(100,Math.round(Number(el("volume").value)))) : Math.round(Number(el("volume").value) / step) * step;
   if (pcPlaybackMode) {
     backend.setPcVolume(value);
     volumePending = false;
@@ -3327,7 +3334,9 @@ function renderPcPlayback(raw) {
     statePosition = currentState.position; stateDuration = currentState.duration; stateReceivedAt = performance.now(); renderStateObject(currentState);
     if (backend) backend.pcVolume(value => {
       const pcValue = Math.max(0, Math.min(100, Number(value) || 0));
-      for (const id of ["volume", "musicVolume", "miniVolume"]) { const slider = el(id); if (slider) slider.value = String(pcValue); }
+      for (const id of ["volume", "musicVolume", "miniVolume", "expandedVolume", "lyricsVolume"]) {
+        const slider = el(id); if (slider) { slider.value = String(pcValue); slider.step = "1"; }
+      }
       mirrorVolumeSlider(el("volume"));
       updateVolumeControls();
     });
@@ -3335,6 +3344,7 @@ function renderPcPlayback(raw) {
     el('volumeHint').textContent = 'Громкость аудиоустройства регулируется плавно, без шагов.';
   } else {
     document.documentElement.classList.remove('pc-audio-mode');
+    for (const id of ["volume","musicVolume","miniVolume","expandedVolume","lyricsVolume"]) { const slider=el(id); if(slider) slider.step="5"; }
     refresh();
   }
   updateVolumeControls(); updatePlayButtons(pcPlaying);
