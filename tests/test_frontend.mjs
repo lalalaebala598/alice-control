@@ -1018,5 +1018,5 @@ test("3.0.54 avoids rebuilding stable artist links and playback controls on ever
   assert.match(app, /if \(artistLinkRenderCache\.get\(element\) === renderKey\) return/);
   assert.match(app, /if \(renderKey === lastPlayButtonRenderKey\) return/);
   assert.match(app, /if \(lastCoverPlaying !== playing\)/);
-  assert.match(app, /if \(animationKey === lastModelAnimationKey\) return/);
+  assert.match(app, /if \(animationKey === lastModelAnimationKey && renderer\) return/);
 });
