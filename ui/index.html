@@ -59,7 +59,7 @@
     <aside class="sidebar">
       <a class="brand" href="#overview" aria-label="Alice Control — обзор">
         <span class="brand-mark"><img src="../assets/alice-control-icon.png" alt=""></span>
-        <span class="brand-name">ALICE<br><b>CONTROL</b></span><span class="version-pill">3.0</span>
+        <span class="brand-name">ALICE<br><b>CONTROL</b></span><span class="version-pill">4.0</span>
       </a>
       <div class="sidebar-menu-heading"><span class="rail-label">РАЗДЕЛЫ</span><span class="sidebar-menu-hint">БЫСТРЫЙ ДОСТУП</span></div>
       <nav class="main-nav" aria-label="Основная навигация">
@@ -75,7 +75,7 @@
         <button class="nav-item" data-page="liked"><svg><use href="#i-heart"/></svg><span>Моё</span></button>
         <button class="nav-item" data-page="history"><svg><use href="#i-history"/></svg><span>История</span></button>
         <button class="nav-item" data-page="settings"><svg><use href="#i-settings"/></svg><span>Настройки</span></button>
-        <p>Локальное управление колонками в домашней сети.</p><div class="app-version" id="appVersionLabel">3.0.57</div>
+        <p>Локальное управление колонками в домашней сети.</p>
       </div>
     </aside>
 
@@ -204,7 +204,7 @@
 
       <section class="page" id="page-music" data-title="Музыка" data-crumb="ПЛЕЕР">
         <section class="surface music-page-surface">
-          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 3.0.57</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
+          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 4.0.0</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
           <div class="music-karaoke-layout" id="musicKaraokeLayout">
           <div class="music-hero">
             <div class="music-cover cover-art"><img id="musicCover" alt="Обложка текущего трека"><div class="cover-placeholder"><span class="cover-wave"><i></i><i></i><i></i><i></i><i></i></span><strong class="cover-fallback-title"></strong><small class="cover-fallback-artist">ALICE CONTROL</small></div></div>
@@ -252,6 +252,7 @@
           <div class="liked-library-toolbar" id="likedLibraryHome">
             <div class="liked-library-tabs" role="tablist" aria-label="Разделы коллекции">
               <button class="liked-library-tab is-active" type="button" data-liked-view="tracks" role="tab" aria-selected="true"><svg><use href="#i-music"/></svg><span>Треки</span><b id="likedTabTrackCount">0</b></button>
+              <button class="liked-library-tab" type="button" data-liked-view="albums" role="tab" aria-selected="false"><svg><use href="#i-disc"/></svg><span>Альбомы</span><b id="likedTabAlbumCount">0</b></button>
               <button class="liked-library-tab" type="button" data-liked-view="artists" role="tab" aria-selected="false"><svg><use href="#i-artist"/></svg><span>Исполнители</span><b id="likedTabArtistCount">0</b></button>
               <button class="liked-library-tab" type="button" data-liked-view="disliked" role="tab" aria-selected="false"><svg><use href="#i-thumb-down"/></svg><span>Дизлайк</span><b id="likedTabDislikedCount">0</b></button>
               <button class="liked-library-tab" type="button" data-liked-view="playlists" role="tab" aria-selected="false"><svg><use href="#i-layers"/></svg><span>Плейлисты</span><b id="likedTabPlaylistCount">0</b></button>
@@ -468,11 +469,10 @@
           <div class="eyebrow">ПРИЛОЖЕНИЕ</div><h2>Настройки</h2>
           <div class="settings-row"><div><strong>Тема оформления</strong><p>Три согласованные палитры. Выбор сохраняется на этом компьютере.</p></div><div class="theme-options" role="group" aria-label="Тема оформления"><button class="theme-option" type="button" data-theme-choice="main" aria-pressed="true"><i class="theme-swatch main"></i>Основная</button><button class="theme-option" type="button" data-theme-choice="dark" aria-pressed="false"><i class="theme-swatch dark"></i>Тёмная</button><button class="theme-option" type="button" data-theme-choice="light" aria-pressed="false"><i class="theme-swatch light"></i>Светлая</button></div></div>
           <div class="settings-row"><div><strong>Аккаунт Яндекса</strong><p id="authText">Проверяем статус авторизации…</p></div><div class="settings-buttons"><button class="button primary" id="loginButton">Войти по QR-коду</button><button class="button quiet" id="logoutButton" hidden>Отключить аккаунт</button></div></div>
-          <div class="settings-row"><div><strong>Локальная сеть</strong><p>Станции ищутся по сервису _yandexio._tcp.local. в текущей сети.</p></div><button class="button quiet" id="settingsScan"><svg><use href="#i-search"/></svg><span>Найти станции</span></button></div>
           <div class="settings-row"><div><strong>Запуск вместе с Windows</strong><p id="autoStartHint">Приложение запускается только по твоему выбору.</p></div><button class="switch-button" id="autoStartToggle" type="button" role="switch" aria-checked="false" aria-label="Запускать Alice Control вместе с Windows" disabled><span></span></button></div>
           <div class="settings-row"><div><strong>Уведомления</strong><p>Сообщать о новых версиях и потере связи со станцией.</p></div><button class="switch-button" id="notificationsToggle" type="button" role="switch" aria-checked="true" aria-label="Системные уведомления"><span></span></button></div>
           <div class="settings-row"><div><strong>Анимации</strong><p>Можно отключить движение и свечение для спокойного режима.</p></div><button class="switch-button" id="animationsToggle" type="button" role="switch" aria-checked="true" aria-label="Анимации интерфейса и станции"><span></span></button></div>
-          <section class="winter-settings-panel" aria-label="Настройки зимнего оформления">
+          <section class="winter-settings-panel" id="winterSettingsPanel" aria-label="Настройки зимнего оформления">
             <div class="winter-settings-heading"><div><span class="winter-kicker">WINTER EDITION · 2026</span><strong>Новогоднее оформление</strong><p>Преобрази Alice Control в зимнюю сказку. Все эффекты можно настроить отдельно.</p></div><button class="switch-button" id="winterModeToggle" type="button" role="switch" aria-checked="false" aria-label="Новогоднее оформление"><span></span></button></div>
             <div class="winter-option-group"><span class="winter-option-label">Атмосфера</span><div class="winter-theme-options" role="group" aria-label="Стиль зимнего оформления">
               <button type="button" class="winter-theme-option" data-winter-theme="frost" aria-pressed="true"><i class="winter-theme-preview frost"></i><span>Морозная ночь</span></button>
@@ -487,7 +487,7 @@
           </section>
           <div class="settings-row"><div><strong>Качество визуализации</strong><p>Более высокое качество делает сферу детальнее, но использует больше ресурсов видеокарты.</p></div><div class="quality-options" role="group" aria-label="Качество визуализации"><button class="quality-option" type="button" data-graphics-quality="economy">Эконом</button><button class="quality-option" type="button" data-graphics-quality="balanced">Баланс</button><button class="quality-option" type="button" data-graphics-quality="high">Высокое</button></div></div>
           <p class="settings-feedback" id="preferencesStatus" role="status" aria-live="polite"></p>
-          <div class="settings-row update-settings-row"><div><strong>Обновления <span class="version-tag">3.0.57</span></strong><p id="updateStatus">Версия приложения: проверяем…</p></div><div class="update-settings-actions"><small id="updateCheckStatus">Проверка при запуске включена</small><button class="button quiet refresh-animated" id="updateCheckButton"><svg><use href="#i-refresh"/></svg><span>Проверить обновления</span></button></div></div>
+          <div class="settings-row update-settings-row"><div><strong>Обновления <span class="version-tag">4.0.0</span></strong><p id="updateStatus">Версия приложения: проверяем…</p></div><div class="update-settings-actions"><small id="updateCheckStatus">Проверка при запуске включена</small><button class="button quiet refresh-animated" id="updateCheckButton"><svg><use href="#i-refresh"/></svg><span>Проверить обновления</span></button></div></div>
           <div class="settings-row qr-row" id="qrRow" hidden><div><strong>QR-код авторизации</strong><p>Отсканируй код приложением Яндекса и подтверди вход.</p></div><img id="qr" alt="QR-код авторизации Яндекса"></div>
           
           <div class="settings-row app-storage-row"><div><strong>Данные приложения</strong><p>Установленные файлы, пользовательские данные и временный кэш. Размеры считаются отдельно.</p><div class="storage-metrics"><span>Файлы программы <b id="appSizeValue">Считаем…</b></span><span>Настройки и данные <b id="dataSizeValue">Считаем…</b></span><span>Кэш <b id="cacheSizeValue">Считаем…</b></span><span>Всего <b id="totalSizeValue">Считаем…</b></span></div></div><button class="button quiet" id="clearCacheButton" type="button">Очистить кэш</button></div>
