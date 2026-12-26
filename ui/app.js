@@ -1795,7 +1795,7 @@ function createLibraryFeedbackButton(item, kind) {
   const selected = active.some(entry => feedbackTrackMatches(entry, item));
   button.classList.toggle("selected", selected);
   button.setAttribute("aria-pressed", String(selected));
-  button.setAttribute("aria-label", kind === "like" ? (selected ? "Убрать лайк" : "Поставить лайк") : (selected ? "Снять дизлайк" : "Не рекомендовать"));
+  button.setAttribute("aria-label", kind === "like" ? (selected ? "Убрать лайк" : "Поставить лайк") : (selected ? "Снять дизлайк" : "Дизлайк"));
   button.title = button.getAttribute("aria-label");
   button.innerHTML = kind === "like"
     ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>'
