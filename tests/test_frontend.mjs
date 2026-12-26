@@ -1101,3 +1101,11 @@ test('primary station action provides an explicit saving and confirmed state', (
   assert.match(app, /Основная станция сохранена и будет выбрана при следующем запуске/);
   assert.match(styles, /\\.station-primary\\[aria-pressed="true"\\]/);
 });
+
+
+test('artist and history artwork derive their glow from the loaded portrait', () => {
+  assert.match(app, /function applyArtworkAccent\(image\)/);
+  assert.match(app, /getImageData\(0,0,12,12\)/);
+  assert.match(app, /--artist-accent/);
+  assert.match(styles, /\.artist-card-cover\.has-artwork-accent/);
+});
