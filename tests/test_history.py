@@ -98,11 +98,6 @@ class ListeningHistoryTests(unittest.TestCase):
             self.assertIsNone(store.record_station_state("device-1", "Station", {"title": "  "}))
             self.assertFalse(store.path.exists())
 
-
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_preserves_legacy_history_during_default_store_migration(self):
         from alice_control import listening_history
         with tempfile.TemporaryDirectory() as directory:
@@ -126,3 +121,7 @@ if __name__ == "__main__":
             })
             self.assertEqual(record["trackId"], "123:456")
             self.assertEqual(store.list()[0]["trackId"], "123:456")
+
+
+if __name__ == "__main__":
+    unittest.main()
