@@ -485,6 +485,48 @@ def _load_user_playlists(client: Any) -> list[dict[str, Any]]:
     return result
 
 
+def load_playlist_tracks(x_token: str, playlist_id: str, owner_id: str) -> dict[str, Any]:
+    """Fetch and normalize the actual tracks belonging to one owned playlist."""
+    if not str(playlist_id or "").isdigit() or not str(owner_id or "").isdigit():
+        raise MusicLibraryError("Некорректный идентификатор плейлиста.")
+    client = _client(x_token, timeout=18)
+    account = _value(getattr(client, "me", None), "account", default=None)
+    current_uid = str(_value(account, "uid", "user_id", default="") or "")
+    if current_uid and current_uid != str(owner_id):
+        raise MusicLibraryError("Плейлист принадлежит другому аккаунту.")
+    try:
+        playlist = client.users_playlists(int(playlist_id), user_id=int(owner_id))
+        if playlist is None:
+            raise MusicLibraryError("Плейлист не найден или недоступен.")
+        shorts = _track_list(_value(playlist, "tracks", default=[]))
+        hydrated = []
+        unresolved = []
+        for short in shorts:
+            track = _value(short, "track", default=None)
+            if track is not None and not isinstance(track, (str, int)):
+                hydrated.append(track)
+            else:
+                track_id = str(_value(short, "id", "track_id", default=track or "") or "")
+                if track_id.isdigit():
+                    unresolved.append(track_id)
+        if unresolved:
+            for offset in range(0, len(unresolved), 100):
+                hydrated.extend(client.tracks(unresolved[offset:offset + 100]) or [])
+        items = []
+        seen = set()
+        for track in hydrated:
+            item = _track_item(_hydrate_track(client, track))
+            if item["id"] and item["id"] not in seen:
+                seen.add(item["id"])
+                items.append(item)
+        return {"ok": True, "playlist": _playlist_item(playlist), "tracks": items}
+    except MusicLibraryError:
+        raise
+    except Exception as error:
+        logger.info("Loading Yandex playlist tracks failed: %s", type(error).__name__)
+        raise MusicLibraryError("Не удалось загрузить треки этого плейлиста.") from error
+
+
 def add_track_to_playlist(x_token: str, playlist_id: str, owner_id: str,
                           track_id: str, album_id: str) -> dict[str, Any]:
     """Insert a catalog track into one of the authenticated user's playlists."""
