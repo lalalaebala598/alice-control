@@ -1032,3 +1032,10 @@ test('My library exposes Yandex playlists and per-track add-to-playlist actions'
   assert.match(musicLibrary, /users_playlists_insert_track/);
   assert.match(styles, /\.playlist-picker-dialog/);
 });
+
+test('playlist cards open their contents and load tracks through the backend', () => {
+  assert.match(html, /id="likedPlaylistDetail"/);
+  assert.match(app, /function renderPlaylistTracksResult\(raw\)/);
+  assert.match(app, /backend\.loadPlaylistTracks\(/);
+  assert.match(app, /backend\.playlistTracksReady\.connect\(renderPlaylistTracksResult\)/);
+});
