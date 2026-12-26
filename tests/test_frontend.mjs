@@ -33,14 +33,16 @@ test('major 4.0 UI exposes liked albums and primary station selection', () => {
   assert.match(html, /id="winterSettingsPanel"/);
   assert.match(app, /function renderLikedAlbums\(/);
   assert.match(app, /setPrimaryStation\(key\)/);
-  assert.match(main, /def setPrimaryStation\(/);
+  const backendSource = fs.readFileSync(path.join(root, 'main.py'), 'utf8');
+  assert.match(backendSource, /def setPrimaryStation\(/);
 });
 
 test('headphone volume uses one-percent immediate control and persists on the backend', () => {
   assert.match(app, /const step = pcPlaybackMode \? 1 : 5/);
   assert.match(app, /backend\?\.setPcVolume\(value\)/);
-  assert.match(main, /"headphone_volume": headphone_volume/);
-  assert.match(main, /save_preferences\(self\.preferences\)/);
+  const backendSource = fs.readFileSync(path.join(root, 'main.py'), 'utf8');
+  assert.match(backendSource, /"headphone_volume": headphone_volume/);
+  assert.match(backendSource, /save_preferences\(self\.preferences\)/);
 });
 
 test('music UI uses the custom picker and exposes conditional station seeking', () => {
@@ -321,7 +323,7 @@ test("Overview and Music share the same visible five-step volume fader", () => {
   assert.match(html, /id="volume" class="range volume-range"/);
   assert.match(html, /class="volume-slider-wrap"/);
   assert.match(html, /id="musicVolume" class="range volume-range"/);
-  assert.match(app, /const step = 5/);
+  assert.match(app, /const step = pcPlaybackMode \? 1 : 5/);
   assert.match(app, /slider\.step = "5"/);
   assert.match(app, /function syncEqualizerBars\(\)/);
 });
@@ -755,7 +757,7 @@ test("3.0.15 releases the idle WebGL render loop when motion is disabled", () =>
   assert.match(app, /refresh\(\); \}, 4000\)/);
   assert.ok(app.includes("else if (clockDisplay)"));
   assert.ok(app.includes("window.setTimeout(() => queueRenderFrame(), 1000)"));
-  assert.match(html, /ALICE CONTROL 3\.0\.\d+/);
+  assert.match(html, /ALICE CONTROL 4\.0\.0/);
   assert.ok(/APP_VERSION = "\d+\.\d+\.\d+"/.test(updater));
 });
 
@@ -806,7 +808,7 @@ test("installer redirects drive-root installs and migrates Windows autostart", (
 });
 
 test("3.0.23 redesigns the liked library into searchable tabs with sorting", () => {
-  assert.match(html, /ALICE CONTROL 3\.0\.\d+/);
+  assert.match(html, /ALICE CONTROL 4\.0\.0/);
   assert.match(html, /data-liked-view="tracks"/);
   assert.match(html, /data-liked-view="artists"/);
   assert.match(html, /data-liked-view="disliked"/);
