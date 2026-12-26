@@ -2183,7 +2183,7 @@ function renderTrackFeedbackResult(raw) {
     return;
   }
   feedbackBusy = false;
-  if (!result.ok && activePlaylistContext && activePlaylistDetail) {
+  if (activePlaylistContext && activePlaylistDetail) {
     backend.loadPlaylistTracks(String(activePlaylistContext.id), String(activePlaylistContext.ownerId));
   }
   const hadError = feedbackHadError;
