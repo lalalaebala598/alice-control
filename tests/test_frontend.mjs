@@ -1052,3 +1052,16 @@ test('the current track can be added to a playlist from every player surface', (
   assert.match(backendSource, /def addCurrentTrackToPlaylist\(/);
   assert.match(musicLibrary, /def add_current_track_to_playlist\(/);
 });
+
+
+test('music transport keeps all eight actions aligned in one desktop row', () => {
+  assert.match(styles, /grid-template-areas:"wave dislike previous play next like lyrics playlist"/);
+  assert.match(styles, /#page-music \.player-transport-unified>#musicAddPlaylistButton\{grid-area:playlist/);
+  assert.match(styles, /grid-template-areas:"previous play next dislike like" "wave wave lyrics playlist playlist"/);
+});
+
+test('playlist picker rows use a fixed centered add-action column', () => {
+  assert.match(styles, /\.playlist-picker-item\{display:grid;grid-template-columns:48px minmax\(0,1fr\) 36px;align-items:center/);
+  assert.match(styles, /\.playlist-picker-add\{display:flex;align-items:center;justify-content:center;justify-self:center;align-self:center/);
+  assert.match(styles, /\.playlist-picker-add\{[^}]*box-sizing:border-box;[^}]*padding:0;[^}]*line-height:1/);
+});
