@@ -477,3 +477,24 @@ class PlaylistTrackLoadingTests(unittest.TestCase):
         self.assertEqual(result["playlist"]["title"], "Road mix")
         self.assertEqual(result["tracks"][0]["id"], "123")
         self.assertEqual(result["tracks"][0]["albumId"], "456")
+
+
+
+class CurrentTrackPlaylistTests(unittest.TestCase):
+    def test_current_station_track_is_resolved_and_added_with_catalog_album_id(self):
+        class Client:
+            def tracks(self, ids):
+                self.requested = ids
+                return [{"id": 555, "album_id": 777, "title": "Current Track"}]
+        client = Client()
+        with patch.object(music_library, "_client", return_value=client), \
+             patch.object(music_library, "_resolve_track_id", return_value="555") as resolve, \
+             patch.object(music_library, "_hydrate_track", side_effect=lambda _client, track: track), \
+             patch.object(music_library, "add_track_to_playlist", return_value={"ok": True, "playlistId": "17"}) as add:
+            result = music_library.add_current_track_to_playlist(
+                "token", "17", "42", "opaque-session-id", "Current Track", "Artist", "Album"
+            )
+        self.assertTrue(result["ok"])
+        self.assertEqual(client.requested, ["555"])
+        resolve.assert_called_once_with(client, "opaque-session-id", "Current Track", "Artist", "Album")
+        add.assert_called_once_with("token", "17", "42", "555", "777")
