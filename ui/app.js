@@ -7,6 +7,7 @@ let selected = null;
 let currentModel = "";
 let currentColor = "Серый";
 let currentState = null;
+let lastCoverPlaying = null;
 let actualVolume = null;
 let volumeTimer = null;
 let volumePending = false;
@@ -997,7 +998,10 @@ function renderStateObject(state) {
   renderLyricsAtPosition(position);
   el("durationText").textContent = duration === null ? "—:—" : formatTime(duration);
   el("musicDuration").textContent = duration === null ? "—:—" : formatTime(duration);
-  document.querySelectorAll(".cover-art").forEach((cover) => cover.classList.toggle("is-playing", playing === true && !cover.classList.contains("has-image")));
+  if (lastCoverPlaying !== playing) {
+    document.querySelectorAll(".cover-art").forEach((cover) => cover.classList.toggle("is-playing", playing === true && !cover.classList.contains("has-image")));
+    lastCoverPlaying = playing;
+  }
   setModelAnimation(state);
   updatePlayButtons(playing);
   setAliceStateFromStation(state.alice_state);
@@ -1330,10 +1334,9 @@ function renderHistoryArtistGrid(){
   const artists=historyArtists();const count=el("historyArtistCount");if(count)count.textContent=artists.length+" "+(artists.length===1?"артист":artists.length<5?"артиста":"артистов");
   if(!artists.length){const empty=document.createElement("div");empty.className="history-empty";empty.innerHTML='<span class="history-empty-icon">♫</span><strong>Исполнители появятся здесь</strong><small>Когда в истории накопятся прослушивания, здесь появятся отдельные карточки артистов.</small>';grid.append(empty);return;}
   const fragment=document.createDocumentFragment();
-  artists.forEach((artist,index)=>{const card=document.createElement("button");card.type="button";card.className="history-artist-card";card.style.setProperty("--artist-order",String(Math.min(index,18)));card.setAttribute("aria-label","Открыть профиль исполнителя "+artist.name);
-    const cover=document.createElement("span");cover.className="history-artist-cover no-cover";const img=document.createElement("img");img.alt=artist.name;img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";cover.append(img);
-    const sheen=document.createElement("span");sheen.className="history-artist-sheen";cover.append(sheen);
-    const copy=document.createElement("span");copy.className="history-artist-copy";const name=document.createElement("strong");name.textContent=artist.name;const count=document.createElement("small");count.textContent=artist.count+" "+(artist.count===1?"прослушивание":artist.count<5?"прослушивания":"прослушиваний");const top=document.createElement("em");top.textContent=index===0?"Твой фаворит":"В твоей истории";copy.append(name,count,top);const arrow=document.createElement("span");arrow.className="history-artist-arrow";arrow.textContent="↗";card.append(cover,copy,arrow);card.addEventListener("click",()=>openHistoryArtist(artist.name));fragment.append(card);
+  artists.forEach((artist,index)=>{const card=document.createElement("button");card.type="button";card.className="artist-card history-artist-card";card.style.setProperty("--liked-order",String(Math.min(index,18)));card.dataset.artistName=artist.name;card.setAttribute("aria-label","Открыть профиль исполнителя "+artist.name);
+    const cover=document.createElement("span");cover.className="artist-card-cover history-artist-cover no-cover";const img=document.createElement("img");img.alt=artist.name;img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";cover.append(img);
+    const copy=document.createElement("span");copy.className="artist-card-copy history-artist-copy";const name=document.createElement("strong");name.textContent=artist.name;const count=document.createElement("small");count.textContent=artist.count+" "+(artist.count===1?"прослушивание":artist.count<5?"прослушивания":"прослушиваний");copy.append(name,count);card.append(cover,copy);card.addEventListener("click",()=>openHistoryArtist(artist.name));fragment.append(card);
     const profile=artistByName(artist.name);const cached=artistProfileCache.get(artistIdentity(profile));const imageItem={...(cached||profile||{}),name:artist.name,artist:artist.name,kind:"artist"};requestLibraryCover(img,imageItem);
   });
   grid.append(fragment);
@@ -1529,9 +1532,13 @@ function renderArtistProfileResult(raw) {
     if (image && profile.cover) requestLibraryCover(image, profile);
   });
 }
+const artistLinkRenderCache = new WeakMap();
 function makeArtistLinks(element, value, track = null) {
   if (!element) return;
   const raw = String(value || "").trim();
+  const renderKey = raw + "\\u0000" + (track ? trackSignature(track) : "");
+  if (artistLinkRenderCache.get(element) === renderKey) return;
+  artistLinkRenderCache.set(element, renderKey);
   if (!raw || /^(исполнитель не указан|исполнитель не передан станцией|яндекс станция|попроси алису|можно попросить алису)/i.test(raw)) {
     element.textContent = raw;
     return;
@@ -2122,12 +2129,16 @@ function formatTime(seconds) {
   return `${String(minutes).padStart(2, "0")}:${String(value % 60).padStart(2, "0")}`;
 }
 
+let lastPlayButtonRenderKey = "";
 function updatePlayButtons(playing) {
   if (pcPlaybackMode) playing = pcPlaying;
   const hasTrack = stateHasTrack(currentState);
+  const device = selectedDevice();
+  const renderKey = [playing,hasTrack,pcPlaybackMode,device?.key||device?.id||"",device?.online,authConnected].join("|");
+  if (renderKey === lastPlayButtonRenderKey) return;
+  lastPlayButtonRenderKey = renderKey;
   const label = playing === true ? "Пауза" : hasTrack ? "Продолжить" : "Включить музыку";
   const icon = playing === true ? "#i-pause" : "#i-play";
-  const device = selectedDevice();
   for (const button of [el("playPause"), el("miniPlayPause"), el("lyricsToggle"), ...document.querySelectorAll("[data-music-toggle]")].filter(Boolean)) {
     const iconOnly = ["playPause", "miniPlayPause", "lyricsToggle"].includes(button.id) || button.hasAttribute("data-music-toggle");
     button.innerHTML = iconOnly ? `<svg><use href="${icon}"/></svg>` : `<svg><use href="${icon}"/></svg><span>${label}</span>`;
@@ -2140,8 +2151,12 @@ function updatePlayButtons(playing) {
   });
 }
 
+let lastModelAnimationKey = "";
 function setModelAnimation(state) {
   const alice = (state.alice_state || "").toUpperCase();
+  const animationKey = alice + "|" + String(state.playing === true);
+  if (animationKey === lastModelAnimationKey) return;
+  lastModelAnimationKey = animationKey;
   const listening = ["LISTENING", "RECOGNIZING", "LISTEN"].includes(alice);
   const processing = ["THINKING", "PROCESSING", "COMPUTING"].includes(alice);
   const speaking = ["SPEAKING", "RESPONDING", "TALKING"].includes(alice);
