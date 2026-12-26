@@ -2569,3 +2569,17 @@ html.winter-mode[data-winter-theme="aurora"] .winter-tree{color:rgba(81,205,158,
 @media(max-width:700px){.history-artist-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.history-artist-card.artist-card{padding:7px}.history-artist-card .history-artist-copy{padding:9px 3px 4px}}
 @media(max-width:430px){.karaoke-footer{grid-template-columns:minmax(0,1fr) auto;gap:7px}.karaoke-footer-note{font-size:9px}.karaoke-volume-heading{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.history-artist-card.artist-card{animation:none!important}}
+
+@media(max-width:720px){
+  .karaoke-footer{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"timeline controls" "note note" "volume volume";gap:9px 14px;padding:10px 12px}
+  .karaoke-footer-note{justify-content:center}
+  .karaoke-controls{gap:17px}
+  .karaoke-play{width:46px;height:46px}
+  .karaoke-transport{width:35px;height:35px}
+  .karaoke-lines{padding:clamp(56px,9vh,100px) 0}
+}
+@media(max-height:620px){
+  .karaoke-lines{padding:clamp(42px,8vh,76px) 0}
+  .karaoke-footer{gap:7px;padding:8px 10px}
+  .karaoke-volume{padding:5px 9px}
+}
