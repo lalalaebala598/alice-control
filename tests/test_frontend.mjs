@@ -411,7 +411,7 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.49"'));
+  assert.ok(updater.includes('APP_VERSION = "3.0.50"'));
   assert.ok(installer.includes("ALICE CONTROL  ·  3.0.49"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
@@ -820,6 +820,20 @@ test('liked navigation and category tabs use dedicated heart, artist, and dislik
   assert.match(html, /data-liked-view="artists"[^>]*><svg><use href="#i-artist"\/>/);
   assert.match(html, /data-liked-view="disliked"[^>]*><svg><use href="#i-thumb-down"\/>/);
   assert.match(styles, /\.nav-item\[data-page="liked"\] svg\{color:#ff5578/);
+});
+
+test("3.0.50 rebuilds listening history into tracks, artists, and insights workspaces", () => {
+  for (const id of ["historyTracksView", "historyArtistsView", "historyInsightsPanel", "historyActivityChart", "historyPeriodSwitch", "historyArtistCount", "historyActivityTotal"]) assert.ok(html.includes('id="' + id + '"'));
+  assert.match(html, /data-history-view="insights"/);
+  assert.match(html, /data-history-period="week"/);
+  assert.match(app, /function historyPeriodMatches\(item\)/);
+  assert.match(app, /function filteredHistoryItems\(\)/);
+  assert.match(app, /function renderHistoryActivity\(\)/);
+  assert.match(app, /listeningHistoryView=\["tracks","artists","insights"\]/);
+  assert.match(styles, /\.history-redesign/);
+  assert.match(styles, /\.history-metric-card/);
+  assert.match(styles, /\.history-activity-chart/);
+  assert.match(updater, /APP_VERSION = "3\.0\.50"/);
 });
 
 test("listening history has dedicated artist profiles and a branded sort picker", () => {
