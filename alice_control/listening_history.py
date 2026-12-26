@@ -40,13 +40,14 @@ class ListeningHistoryStore:
     def __init__(self, path: Path | None = None):
         self.path = Path(path) if path is not None else HISTORY_FILE
         self._lock = threading.RLock()
-        # The previous history pipeline could persist records that the UI could
-        # never read correctly. Start with a genuinely clean v2 store and remove
-        # that obsolete file once when the application starts.
-        if path is None:
+        # Migrate legacy listening history instead of deleting it. Keep the
+        # original file as a recovery copy; the new store is written atomically.
+        if path is None and not self.path.exists():
             try:
-                LEGACY_HISTORY_FILE.unlink(missing_ok=True)
-            except OSError:
+                legacy = json.loads(LEGACY_HISTORY_FILE.read_text(encoding="utf-8"))
+                if isinstance(legacy, list):
+                    self._write([item for item in legacy if isinstance(item, dict)][:MAX_HISTORY_ITEMS])
+            except (OSError, ValueError, TypeError):
                 pass
 
     def list(self) -> list[dict[str, Any]]:
@@ -71,6 +72,8 @@ class ListeningHistoryStore:
                     "artist": _clean(item.get("artist")) or "Неизвестный исполнитель",
                     "album": _clean(item.get("album")),
                     "trackKey": _clean(item.get("trackKey"), 700),
+                    "trackId": _clean(item.get("trackId"), 160),
+                    "cover": _clean(item.get("cover"), 2048),
                     "deviceKey": _clean(item.get("deviceKey"), 160),
                     "station": _clean(item.get("station"), 120) or "Неизвестное устройство",
                     "playedAt": _clean(item.get("playedAt"), 40),
@@ -97,6 +100,8 @@ class ListeningHistoryStore:
             "artist": artist,
             "album": album,
             "trackKey": identity,
+            "trackId": source_id,
+            "cover": _clean(state.get("cover") or state.get("cover_url") or state.get("coverUrl"), 2048),
             "deviceKey": device_id,
             "station": station_name,
             "playedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),

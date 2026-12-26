@@ -1,14 +1,14 @@
 
-name: Build and publish Alice Control 3.0.57
+name: Build and publish Alice Control 4.0.0
 on:
   push:
-    branches: [main, release/3.0.57]
+    branches: [main, release/4.0.0]
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-alice-control-3.0.57-stable
+  group: release-alice-control-4.0.0-stable
   cancel-in-progress: false
 
 jobs:
@@ -65,7 +65,7 @@ jobs:
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AliceControlSetup-3.0.57
+          name: AliceControlSetup-4.0.0
           path: |
             artifacts/AliceControlSetup.exe
             artifacts/AliceControlSetup.exe.sha256
@@ -74,10 +74,10 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.0.57
+          tag_name: v4.0.0
           target_commitish: main
-          name: Alice Control 3.0.57
-          body_path: RELEASE_NOTES_3.0.57.md
+          name: Alice Control 4.0.0
+          body_path: RELEASE_NOTES_4.0.0.md
           prerelease: false
           files: |
             artifacts/AliceControlSetup.exe

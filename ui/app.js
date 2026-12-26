@@ -4,6 +4,7 @@ let backend = null;
 let stations = [];
 let catalog = [];
 let selected = null;
+let primaryStationKey = "";
 let currentModel = "";
 let currentColor = "Серый";
 let currentState = null;
@@ -178,6 +179,11 @@ function renderPreferences() {
   root.classList.toggle("winter-lights-on", winterEnabled && appPreferences.winterLights);
   root.dataset.winterTheme = appPreferences.winterTheme;
   root.dataset.winterSnow = appPreferences.winterSnowIntensity;
+  const winterPanel = el("winterSettingsPanel");
+  if (winterPanel) {
+    winterPanel.classList.toggle("is-enabled", winterEnabled);
+    winterPanel.setAttribute("aria-expanded", String(winterEnabled));
+  }
   const winterToggle = el("winterModeToggle");
   if (winterToggle) {
     winterToggle.classList.toggle("enabled", winterEnabled);
@@ -521,7 +527,7 @@ function setNetworkStatus(message, online = null) {
 
 function scan() {
   if (!backend) return;
-  const controls = [el("scanButton"), el("scanAgain"), el("settingsScan")];
+  const controls = [el("scanButton"), el("scanAgain")].filter(Boolean);
   controls.forEach((button) => {
     button.classList.add("scan-button", "is-loading");
     window.clearTimeout(button._scanAnimationTimer);
@@ -534,7 +540,6 @@ function scan() {
 
 el("scanButton").addEventListener("click", scan);
 el("scanAgain").addEventListener("click", scan);
-el("settingsScan").addEventListener("click", scan);
 el("refreshButton").addEventListener("click", refresh);
 el("musicRefresh").addEventListener("click", refresh);
 el("loginButton").addEventListener("click", () => backend && backend.startQrLogin());
@@ -675,8 +680,10 @@ function renderDevices(raw) {
   renderStationLists();
   window.clearTimeout(scanTimer);
   document.querySelectorAll(".scan-button").forEach((button) => button.classList.remove("is-loading"));
+  if (!primaryStationKey && backend) primaryStationKey = String(backend.getPrimaryStation() || "");
   if (!selected || !stations.some((device) => stationKey(device) === selected)) {
-    const first = stations.find((device) => device.online) || stations[0];
+    const primary = stations.find(device => stationKey(device) === primaryStationKey);
+    const first = primary || stations.find((device) => device.online) || stations[0];
     if (first) selectDevice(stationKey(first), false);
   } else {
     updateStationSelection();
@@ -740,7 +747,18 @@ function renderStationLists() {
     choose.setAttribute("aria-pressed", String(selected === key));
     choose.textContent = selected === key ? "Выбрана" : "Выбрать";
     choose.addEventListener("click", () => selectDevice(key));
-    row.append(main, status, choose);
+    const primary = document.createElement("button");
+    primary.type = "button";
+    primary.className = "button quiet station-primary";
+    primary.textContent = primaryStationKey === key ? "Основная" : "Сделать основной";
+    primary.setAttribute("aria-pressed", String(primaryStationKey === key));
+    primary.disabled = primaryStationKey === key;
+    primary.addEventListener("click", () => {
+      const result = JSON.parse(backend.setPrimaryStation(key));
+      if (!result.ok) { toast(result.error || "Не удалось сохранить основную станцию."); return; }
+      primaryStationKey = key; renderStationLists(); toast("Основная станция сохранена.");
+    });
+    row.append(main, status, choose, primary);
     list.append(row);
   }
 }
@@ -1275,7 +1293,7 @@ function pumpHistoryCoverQueue(){
     historyCoverActive++;
     job.active=true;
     libraryCoverRequests.set(job.id,{image:job.targets[0].image,item:job.item,source:"history",job});
-    backend.resolveCover(job.id,String(job.item.title||""),String(job.item.artist||""),String(job.item.album||""),"","","");
+    backend.resolveCover(job.id,String(job.item.title||""),String(job.item.artist||""),String(job.item.album||""),"","",String(job.item.cover||""));
   }
 }
 function queueHistoryCover(image,item){
@@ -1286,7 +1304,7 @@ function queueHistoryCover(image,item){
   const target={image,requestId:image.dataset.historyCoverRequest};
   const existing=historyCoverInFlight.get(key);
   if(existing){existing.targets.push(target);return;}
-  const job={id:"history-cover-"+(++historyCoverSequence),key,item:{title:item.title||"",artist:item.artist||"",album:item.album||""},targets:[target],active:false};
+  const job={id:"history-cover-"+(++historyCoverSequence),key,item:{title:item.title||"",artist:item.artist||"",album:item.album||"",cover:item.cover||""},targets:[target],active:false};
   historyCoverInFlight.set(key,job);
   historyCoverQueue.push(job);
   pumpHistoryCoverQueue();
@@ -1297,7 +1315,7 @@ function historyCover(image,item,kind="track"){
   if(!backend||!image||!item)return;
   const requestId="history-cover-target-"+(++historyCoverSequence);
   image.dataset.historyCoverRequest=requestId;
-  const coverItem={title:item.title||"",artist:item.artist||"",album:item.album||""};
+  const coverItem={title:item.title||"",artist:item.artist||"",album:item.album||"",cover:item.cover||""};
   historyCoverItems.set(image,coverItem);
   if(historyCoverObserver)historyCoverObserver.observe(image);
   else queueHistoryCover(image,coverItem);
@@ -1777,7 +1795,7 @@ function createLibraryFeedbackButton(item, kind) {
   const selected = active.some(entry => feedbackTrackMatches(entry, item));
   button.classList.toggle("selected", selected);
   button.setAttribute("aria-pressed", String(selected));
-  button.setAttribute("aria-label", kind === "like" ? (selected ? "Убрать лайк" : "Поставить лайк") : (selected ? "Снять дизлайк" : "Не рекомендовать"));
+  button.setAttribute("aria-label", kind === "like" ? (selected ? "Убрать лайк" : "Поставить лайк") : (selected ? "Снять дизлайк" : "Дизлайк"));
   button.title = button.getAttribute("aria-label");
   button.innerHTML = kind === "like"
     ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>'
@@ -1791,6 +1809,7 @@ function createLibraryFeedbackButton(item, kind) {
 }
 function openArtistFromTrack(name,track){const artist=artistByName(name,track);if(artist)openArtistProfile(artist);}
 let activePlaylistDetail=false;
+let activePlaylistContext=null;
 function renderLikedPlaylists(playlists){
   const grid=el("likedPlaylistsGrid"),detail=el("likedPlaylistDetail");if(!grid)return;
   grid.hidden=activePlaylistDetail;if(detail)detail.hidden=!activePlaylistDetail;
@@ -1804,6 +1823,7 @@ function renderLikedPlaylists(playlists){
     const subtitle=document.createElement("small");subtitle.textContent=(Number(item.trackCount)||0)+" треков";
     copy.append(title,subtitle);card.append(cover,copy);
     card.addEventListener("click",()=>{
+      activePlaylistContext=item;
       activePlaylistDetail=true;grid.hidden=true;if(el("likedPlaylistDetail"))el("likedPlaylistDetail").hidden=false;
       el("likedPlaylistDetailTitle").textContent=item.title||"Плейлист";
       el("likedPlaylistTracksGrid").innerHTML='<div class="empty-state">Загружаем треки плейлиста…</div>';
@@ -1852,6 +1872,7 @@ function renderPlaylistTracksResult(raw){
   renderLikedTrackList(grid,result.tracks||[],"В этом плейлисте пока нет треков.");
 }
 el("likedPlaylistBack")?.addEventListener("click",()=>{
+  activePlaylistContext=null;
   activePlaylistDetail=false;el("likedPlaylistsGrid").hidden=false;el("likedPlaylistDetail").hidden=true;
 });
 
@@ -1928,8 +1949,26 @@ function likedArtistsFromTracks(library) {
   }
   return [...map.values()].sort((a,b)=>a.name.localeCompare(b.name,"ru"));
 }
+
+function renderLikedAlbums(albums){
+  const grid=el("likedAlbumsGrid");if(!grid)return;grid.replaceChildren();
+  if(!albums.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="Понравившиеся альбомы появятся здесь после синхронизации с Яндекс Музыкой.";grid.append(empty);return;}
+  const fragment=document.createDocumentFragment();
+  albums.forEach(album=>{
+    const card=document.createElement("button");card.type="button";card.className="liked-album-card";
+    const cover=createLibraryCover({...album,kind:"album"},"liked-album-cover");
+    const copy=document.createElement("span");copy.className="liked-album-copy";
+    const title=document.createElement("strong");title.textContent=album.title||"Без названия";
+    const artist=document.createElement("small");artist.textContent=album.artist||"Исполнитель не указан";
+    const meta=document.createElement("small");meta.textContent=album.year?String(album.year):"Альбом";
+    copy.append(title,artist,meta);card.append(cover,copy);
+    card.addEventListener("click",()=>{if(!backend||!selected||!authConnected||!selectedDevice()?.online){toast("Выбери станцию и подключи аккаунт Яндекса.");return;}backend.playLibraryItem(selected,"album",String(album.id||""),String(album.title||""),String(album.artist||""));});
+    fragment.append(card);
+  });
+  grid.append(fragment);
+}
 function setLikedView(mode){
-  if(!["tracks","artists","disliked","playlists"].includes(mode))return;
+  if(!["tracks","albums","artists","disliked","playlists"].includes(mode))return;
   likedViewMode=mode;
   document.querySelectorAll("[data-liked-view]").forEach(button=>{
     const active=button.dataset.likedView===mode;
@@ -1939,11 +1978,11 @@ function setLikedView(mode){
   document.querySelectorAll("[data-liked-panel]").forEach(panel=>{panel.hidden=panel.dataset.likedPanel!==mode;});
   const search=el("likedSearch"),sort=el("likedSort");
   if(search)search.hidden=mode==="disliked"||mode==="playlists";
-  if(sort)sort.closest(".liked-sort-label").hidden=mode==="disliked"||mode==="artists"||mode==="playlists";
+  if(sort)sort.closest(".liked-sort-label").hidden=mode==="disliked"||mode==="artists"||mode==="albums"||mode==="playlists";
 }
 function renderLikedPage(){
   if(!musicLibrary)return;
-  const tracks=musicLibrary.likedTracks||[],disliked=musicLibrary.dislikedTracks||[],artists=likedArtistsFromTracks(musicLibrary);
+  const tracks=musicLibrary.likedTracks||[],disliked=musicLibrary.dislikedTracks||[],albums=musicLibrary.likedAlbums||[],artists=likedArtistsFromTracks(musicLibrary);
   el("likedCount").textContent=String(tracks.length);
   el("likedQuickTrackCount").textContent=String(tracks.length);
   el("likedQuickArtistCount").textContent=String(artists.length);
@@ -1952,6 +1991,8 @@ function renderLikedPage(){
   el("likedSyncStatus").textContent=musicLibrary.cached?"Мгновенно загружено из локального кэша · нажми «Синхронизировать» для обновления":(musicLibrary.user?("Аккаунт: "+musicLibrary.user+" · синхронизировано с Яндекс Музыкой"):"Синхронизировано с Яндекс Музыкой");
   el("likedArtistCount").textContent=artists.length+" "+(artists.length===1?"исполнитель":"исполнителей");
   el("likedTabTrackCount").textContent=String(tracks.length);
+  if(el("likedTabAlbumCount"))el("likedTabAlbumCount").textContent=String(albums.length);
+  if(el("likedAlbumCount"))el("likedAlbumCount").textContent=albums.length+" "+(albums.length===1?"альбом":"альбомов");
   el("likedTabArtistCount").textContent=String(artists.length);
   el("likedTabDislikedCount").textContent=String(disliked.length);
   const playlists=Array.isArray(musicLibrary.playlists)?musicLibrary.playlists:[];
@@ -1976,6 +2017,7 @@ function renderLikedPage(){
   else if(likedSortMode==="artist")filtered.sort((a,b)=>String(a.artist||"").localeCompare(String(b.artist||""),"ru")||String(a.title||"").localeCompare(String(b.title||""),"ru"));
   renderLikedTrackList(el("likedTracksGrid"),filtered);
   renderLikedTrackList(el("likedDislikedTracksGrid"),disliked,"Пока нет треков с дизлайком.");
+  renderLikedAlbums(albums);
   const summary=el("likedTrackSummary");if(summary)summary.textContent=query?("Найдено: "+filtered.length+" из "+tracks.length):("Всего: "+tracks.length);
   if(likedViewMode==="artists"&&query){
     const cards=[...grid.querySelectorAll(".artist-card")];
@@ -2141,6 +2183,9 @@ function renderTrackFeedbackResult(raw) {
     return;
   }
   feedbackBusy = false;
+  if (activePlaylistContext && activePlaylistDetail) {
+    backend.loadPlaylistTracks(String(activePlaylistContext.id), String(activePlaylistContext.ownerId));
+  }
   const hadError = feedbackHadError;
   feedbackHadError = false;
   backend.loadMusicLibrary(true);
@@ -2820,14 +2865,22 @@ document.querySelectorAll("[data-command]").forEach((button) => button.addEventL
 
 function previewVolume() {
   const slider = el("volume");
-  const step = 5;
-  const value = Math.round(Number(slider.value) / step) * step;
+  const step = pcPlaybackMode ? 1 : 5;
+  const value = pcPlaybackMode ? Math.max(0,Math.min(100,Math.round(Number(slider.value)))) : Math.round(Number(slider.value) / step) * step;
   slider.value = String(value);
   el("volumeValue").textContent = `${value}%`;
-  el("volumeHint").textContent = "Новое значение отправится после короткой паузы.";
+  el("volumeHint").textContent = pcPlaybackMode ? "Громкость наушников изменяется сразу." : "Новое значение отправится после короткой паузы.";
   volumeDragging = true;
   updateVolumeControls();
   if (volumeTimer !== null) window.clearTimeout(volumeTimer);
+  if (pcPlaybackMode) {
+    volumeTimer = null;
+    volumeDragging = false;
+    backend?.setPcVolume(value);
+    volumePending = false;
+    mirrorVolumeSlider(slider);
+    return;
+  }
   volumeTimer = window.setTimeout(sendVolume, 160);
 }
 
@@ -2835,8 +2888,8 @@ function sendVolume() {
   if (volumeTimer !== null) window.clearTimeout(volumeTimer);
   volumeTimer = null;
   volumeDragging = false;
-  const step = 5;
-  const value = Math.round(Number(el("volume").value) / step) * step;
+  const step = pcPlaybackMode ? 1 : 5;
+  const value = pcPlaybackMode ? Math.max(0,Math.min(100,Math.round(Number(el("volume").value)))) : Math.round(Number(el("volume").value) / step) * step;
   if (pcPlaybackMode) {
     backend.setPcVolume(value);
     volumePending = false;
@@ -3032,6 +3085,7 @@ function renderAuthStatus(message) {
   el("authText").textContent = message;
   const wasConnected = authConnected;
   authConnected = /аккаунт яндекса подключён/i.test(message) && !/не подключён|отключён/i.test(message);
+  if (authConnected && el("qrRow")) el("qrRow").hidden = true;
   const authChecking = /проверяем|создаём QR-код|авторизация уже запущена/i.test(message);
   el("loginButton").hidden = authConnected || authChecking;
   el("logoutButton").hidden = !authConnected;
@@ -3287,7 +3341,9 @@ function renderPcPlayback(raw) {
     statePosition = currentState.position; stateDuration = currentState.duration; stateReceivedAt = performance.now(); renderStateObject(currentState);
     if (backend) backend.pcVolume(value => {
       const pcValue = Math.max(0, Math.min(100, Number(value) || 0));
-      for (const id of ["volume", "musicVolume", "miniVolume"]) { const slider = el(id); if (slider) slider.value = String(pcValue); }
+      for (const id of ["volume", "musicVolume", "miniVolume", "expandedVolume", "lyricsVolume"]) {
+        const slider = el(id); if (slider) { slider.value = String(pcValue); slider.step = "1"; }
+      }
       mirrorVolumeSlider(el("volume"));
       updateVolumeControls();
     });
@@ -3295,6 +3351,7 @@ function renderPcPlayback(raw) {
     el('volumeHint').textContent = 'Громкость аудиоустройства регулируется плавно, без шагов.';
   } else {
     document.documentElement.classList.remove('pc-audio-mode');
+    for (const id of ["volume","musicVolume","miniVolume","expandedVolume","lyricsVolume"]) { const slider=el(id); if(slider) slider.step="5"; }
     refresh();
   }
   updateVolumeControls(); updatePlayButtons(pcPlaying);
@@ -3666,7 +3723,7 @@ function initializeBackend() {
     backend.deviceError.connect(handleDeviceError);
     backend.getCatalog(fillCatalog);
     initializeDesktopOutput();
-    backend.appVersion((version) => { const label = String(version || "3.0.0").replace(/\.0$/, "").toUpperCase(); el("appVersionLabel").textContent = label; el("updateStatus").textContent = `Установлена ${label}`; });
+    backend.appVersion((version) => { const label = String(version || "4.0.0").replace(/\.0$/, "").toUpperCase(); el("updateStatus").textContent = `Установлена ${label}`; });
     const formatBytes = (bytes) => { const value = Math.max(0, Number(bytes) || 0); if (value < 1024) return value + " Б"; const units = ["КБ","МБ","ГБ","ТБ"]; let size = value / 1024, index = 0; while (size >= 1024 && index < units.length - 1) { size /= 1024; index++; } return size.toFixed(1).replace(".", ",") + " " + units[index]; };
     const renderStorageInfo = (raw) => { try { const info = typeof raw === "string" ? JSON.parse(raw) : raw; if (!info || info.error || !["appBytes","dataBytes","cacheBytes","totalBytes"].every((key) => Number.isFinite(Number(info[key])) && Number(info[key]) >= 0)) throw new Error(info?.error || "Некорректный ответ"); el("appSizeValue").textContent = formatBytes(info.appBytes); el("dataSizeValue").textContent = formatBytes(info.dataBytes); el("cacheSizeValue").textContent = formatBytes(info.cacheBytes); el("totalSizeValue").textContent = formatBytes(info.totalBytes); } catch (error) { for (const id of ["appSizeValue","dataSizeValue","cacheSizeValue","totalSizeValue"]) el(id).textContent = "Недоступно"; console.warn("Не удалось получить размер данных приложения", error); } };
     const refreshStorageInfo = () => backend.requestStorageInfo();

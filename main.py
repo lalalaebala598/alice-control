@@ -161,6 +161,11 @@ class Backend(QObject):
         self._downloaded_update: str | None = None
         self._lock = threading.RLock()
         self._pc_audio = QAudioOutput(self)
+        try:
+            initial_headphone_volume = max(0, min(100, int(self.preferences.get("headphone_volume", 50))))
+        except (TypeError, ValueError):
+            initial_headphone_volume = 50
+        self._pc_audio.setVolume(initial_headphone_volume / 100.0)
         self._pc_player = QMediaPlayer(self)
         self._pc_player.setAudioOutput(self._pc_audio)
         self._pc_player.playbackStateChanged.connect(self._on_pc_playback_state)
@@ -1258,7 +1263,7 @@ class Backend(QObject):
 
     @Slot(str, int)
     def setVolume(self, device_key, volume):
-        requested = max(0, min(100, int(round(int(volume) / 5) * 5)))
+        requested = max(0, min(100, int(volume)))
         device = self._device(device_key)
         if not device:
             self.controlError.emit("Станция не найдена.")
@@ -1313,6 +1318,23 @@ class Backend(QObject):
             self.deviceError.emit(key, "Не удалось изменить громкость. Проверь сеть и повтори попытку.")
 
     @Slot(result=str)
+    def getPrimaryStation(self):
+        return str(self.preferences.get("primary_station_key") or "")
+
+    @Slot(str, result=str)
+    def setPrimaryStation(self, device_key):
+        key = str(device_key or "").strip()
+        if key and key not in self.devices:
+            return json.dumps({"ok": False, "error": "Станция не найдена."}, ensure_ascii=False)
+        self.preferences = {**self.preferences, "primary_station_key": key}
+        try:
+            self.preferences = save_preferences(self.preferences)
+            return json.dumps({"ok": True, "device_key": key}, ensure_ascii=False)
+        except Exception as error:
+            logger.info("Не удалось сохранить основную станцию: %s", type(error).__name__)
+            return json.dumps({"ok": False, "error": "Не удалось сохранить основную станцию."}, ensure_ascii=False)
+
+    @Slot(result=str)
     def getAudioOutputs(self):
         devices = []
         for device in QMediaDevices.audioOutputs():
@@ -1355,6 +1377,7 @@ class Backend(QObject):
         was_playing, paused_for_transfer = True, False
         position = max(0, int(requested_position))
         position_captured_at = time.monotonic()
+        station_volume = None
         try:
             if not device:
                 raise MusicLibraryError("Станция, с которой началось воспроизведение, не найдена.")
@@ -1366,6 +1389,11 @@ class Backend(QObject):
                 title = str(state.get("title") or title or "")
                 artist = str(state.get("artist") or artist or "")
                 position = max(0, int(float(state.get("position") or position)))
+                try:
+                    raw_volume = state.get("volume")
+                    station_volume = max(0, min(100, int(round(float(raw_volume))))) if raw_volume is not None else None
+                except (TypeError, ValueError, OverflowError):
+                    station_volume = None
                 if was_playing:
                     asyncio.run(self.glagol.control(device, "pause"))
                     paused_for_transfer = True
@@ -1374,7 +1402,12 @@ class Backend(QObject):
                 paused_for_transfer = True
             result = resolve_track_stream(self.x_token, track_id, title, artist)
             position = advance_playback_position(position, position_captured_at, was_playing)
-            result.update({"device_key": device_key, "ok": True, "start_position": position, "resume_playing": was_playing})
+            try:
+                headphone_volume = max(0, min(100, int(self.preferences["headphone_volume"])))
+            except (KeyError, TypeError, ValueError):
+                headphone_volume = station_volume if station_volume is not None else 50
+            result.update({"device_key": device_key, "ok": True, "start_position": position,
+                           "resume_playing": was_playing, "headphone_volume": headphone_volume})
         except Exception as error:
             logger.info("Desktop stream handoff failed (%s): %s", type(error).__name__, str(error)[:200])
             if paused_for_transfer and was_playing and device:
@@ -1404,6 +1437,11 @@ class Backend(QObject):
         self._pc_pending_position_ms = max(0, int(float(result.get("start_position") or 0) * 1000))
         self._pc_pending_playing = bool(result.get("resume_playing", True))
         self._pc_mode = True
+        try:
+            headphone_volume = max(0, min(100, int(result.get("headphone_volume", self.preferences.get("headphone_volume", 50)))))
+        except (TypeError, ValueError):
+            headphone_volume = 50
+        self._pc_audio.setVolume(headphone_volume / 100.0)
         # Local headphone playback is still a listening event. The Station is
         # paused during handoff, so relying only on Station polling loses tracks.
         station_device = self._device(self._pc_station_key)
@@ -1574,7 +1612,13 @@ class Backend(QObject):
 
     @Slot(int)
     def setPcVolume(self, value):
-        self._pc_audio.setVolume(max(0, min(100, int(value))) / 100.0)
+        requested = max(0, min(100, int(value)))
+        self._pc_audio.setVolume(requested / 100.0)
+        self.preferences = {**self.preferences, "headphone_volume": requested}
+        try:
+            save_preferences(self.preferences)
+        except Exception as error:
+            logger.info("Не удалось сохранить громкость наушников: %s", type(error).__name__)
 
     @Slot(result=int)
     def pcVolume(self):

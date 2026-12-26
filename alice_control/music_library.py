@@ -185,8 +185,30 @@ def _album_item(album: Any) -> dict[str, Any]:
         "title": str(_value(album, "title", default="Без названия") or "Без названия"),
         "artist": _artists(album),
         "cover": _cover_uri(album),
+        "year": _value(album, "year", default=None),
+        "trackCount": max(0, int(_value(album, "track_count", "trackCount", default=0) or 0)),
         "kind": "album",
     }
+
+
+def _load_liked_albums(client: Any) -> list[dict[str, Any]]:
+    method = getattr(client, "users_likes_albums", None)
+    if not callable(method):
+        return []
+    try:
+        values = method() or []
+    except Exception as error:
+        logger.info("Yandex liked albums request failed: %s", type(error).__name__)
+        return []
+    result = []
+    seen = set()
+    for like in values:
+        album = _like_data(like)
+        item = _album_item(album)
+        if item["id"] and item["id"] not in seen:
+            seen.add(item["id"])
+            result.append(item)
+    return result
 
 
 def _playlist_item(playlist: Any) -> dict[str, Any]:
@@ -590,7 +612,9 @@ def load_library(x_token: str, force_refresh: bool = False) -> dict[str, Any]:
     """Return a local snapshot instantly; refresh from Yandex only on first load or explicit sync."""
     if not force_refresh:
         cached = _read_library_cache(x_token)
-        if cached:
+        # 4.0 introduces liked albums. Refresh pre-4.0 snapshots once so the
+        # new tab does not look empty until the user manually syncs.
+        if cached and "likedAlbums" in cached:
             return cached
     client = _client(x_token)
     try:
@@ -612,12 +636,13 @@ def load_library(x_token: str, force_refresh: bool = False) -> dict[str, Any]:
                     current["cover"] = item["cover"]
         artists = sorted(artist_map.values(), key=lambda item: item["name"].casefold())
         _fill_artist_covers(client, artists)
+        liked_albums = _load_liked_albums(client)
         result = {
             "ok": True,
             "user": str(_value(_value(client.me, "account", default=None), "display_name", "first_name", default="Яндекс Музыка") or "Яндекс Музыка"),
-            "likedTracks": liked_tracks, "dislikedTracks": disliked_tracks, "artists": artists,
+            "likedTracks": liked_tracks, "dislikedTracks": disliked_tracks, "likedAlbums": liked_albums, "artists": artists,
             "playlists": _load_user_playlists(client),
-            "counts": {"likedTracks": len(liked_tracks), "dislikedTracks": len(disliked_tracks), "artists": len(artists)},
+            "counts": {"likedTracks": len(liked_tracks), "dislikedTracks": len(disliked_tracks), "likedAlbums": len(liked_albums), "artists": len(artists)},
             "cached": False, "syncedAt": int(time.time()),
         }
         _write_library_cache(x_token, result)

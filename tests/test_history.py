@@ -3,6 +3,7 @@ import json
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from alice_control.listening_history import ListeningHistoryStore
@@ -96,6 +97,30 @@ class ListeningHistoryTests(unittest.TestCase):
             self.assertIsNone(store.record_station_state("device-1", "Station", {}))
             self.assertIsNone(store.record_station_state("device-1", "Station", {"title": "  "}))
             self.assertFalse(store.path.exists())
+
+    def test_preserves_legacy_history_during_default_store_migration(self):
+        from alice_control import listening_history
+        with tempfile.TemporaryDirectory() as directory:
+            legacy = Path(directory) / "listening_history.json"
+            current = Path(directory) / "listening_history_v2.json"
+            legacy.write_text(json.dumps([{
+                "title": "Old Track", "artist": "Old Artist", "album": "Old Album",
+                "trackKey": "old-key", "deviceKey": "station", "station": "Station",
+                "playedAt": "2026-01-01T00:00:00+00:00", "duration": 180
+            }]), encoding="utf-8")
+            with patch.object(listening_history, "HISTORY_FILE", current), patch.object(listening_history, "LEGACY_HISTORY_FILE", legacy):
+                store = ListeningHistoryStore()
+            self.assertEqual(store.list()[0]["title"], "Old Track")
+            self.assertTrue(legacy.exists(), "migration must keep the original as a recovery copy")
+
+    def test_persists_catalog_track_id_for_artwork_lookup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = ListeningHistoryStore(Path(directory) / "history.json")
+            record = store.record_station_state("device-1", "Station", {
+                "title": "Track", "artist": "Artist", "track_id": "123:456"
+            })
+            self.assertEqual(record["trackId"], "123:456")
+            self.assertEqual(store.list()[0]["trackId"], "123:456")
 
 
 if __name__ == "__main__":
