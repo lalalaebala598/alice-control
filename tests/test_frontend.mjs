@@ -757,7 +757,7 @@ test("3.0.15 releases the idle WebGL render loop when motion is disabled", () =>
   assert.match(app, /refresh\(\); \}, 4000\)/);
   assert.ok(app.includes("else if (clockDisplay)"));
   assert.ok(app.includes("window.setTimeout(() => queueRenderFrame(), 1000)"));
-  assert.match(html, /ALICE CONTROL 5\.0\.0/);
+  assert.match(html, /ALICE CONTROL 5\.1\.0/);
   assert.ok(/APP_VERSION = "\d+\.\d+\.\d+"/.test(updater));
 });
 
@@ -808,7 +808,7 @@ test("installer redirects drive-root installs and migrates Windows autostart", (
 });
 
 test("3.0.23 redesigns the liked library into searchable tabs with sorting", () => {
-  assert.match(html, /ALICE CONTROL 5\.0\.0/);
+  assert.match(html, /ALICE CONTROL 5\.1\.0/);
   assert.match(html, /data-liked-view="tracks"/);
   assert.match(html, /data-liked-view="artists"/);
   assert.match(html, /data-liked-view="disliked"/);
@@ -1083,3 +1083,31 @@ test('playlist picker rows use a fixed centered add-action column', () => {
   assert.match(styles, /\.playlist-picker-add\{display:flex;align-items:center;justify-content:center;justify-self:center;align-self:center/);
   assert.match(styles, /\.playlist-picker-add\{[^}]*box-sizing:border-box;[^}]*padding:0;[^}]*line-height:1/);
 });
+
+
+test('5.1 returns audio to the already-paused Station session without restarting the track', () => {
+  const backendSource = fs.readFileSync(path.join(root, 'main.py'), 'utf8');
+  const start = backendSource.indexOf('def _pc_return_worker(self, device_key, position, playing):');
+  const end = backendSource.indexOf('def _apply_pc_return', start);
+  assert.ok(start >= 0 && end > start);
+  const worker = backendSource.slice(start, end);
+  assert.ok(worker.includes('self.glagol.control(device, "seek", target_position)'));
+  assert.ok(worker.includes('self.glagol.control(device, "play")'));
+  assert.ok(!worker.includes('prepare_library_playback'));
+  assert.ok(!worker.includes('_send_and_verify_library_playback'));
+  assert.ok(!worker.includes('send_text'));
+});
+
+test('primary station action provides an explicit saving and confirmed state', () => {
+  assert.ok(app.includes('primary.classList.add("is-saving")'));
+  assert.ok(app.includes('Основная станция сохранена и будет выбрана при следующем запуске'));
+  assert.ok(styles.includes('.station-primary[aria-pressed="true"]'));
+});
+
+test('artist and history artwork derive their glow from the loaded portrait', () => {
+  assert.ok(app.includes('function applyArtworkAccent(image)'));
+  assert.ok(app.includes('getImageData(0,0,12,12)'));
+  assert.ok(app.includes('--artist-accent'));
+  assert.ok(styles.includes('.artist-card-cover.has-artwork-accent'));
+});
+

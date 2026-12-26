@@ -239,21 +239,23 @@ if __name__ == "__main__":
     unittest.main()
 
 class MusicLibraryFastSyncTests(unittest.TestCase):
-    def test_load_library_skips_albums_and_builds_artist_collection(self):
+    def test_load_library_includes_liked_albums_and_artist_collection(self):
         class LibraryClient(FakeClient):
             me = {"account": {"display_name": "Nikita"}}
             def users_likes_tracks(self):
                 return [{"id": 11, "title": "Track A", "artists": [{"id": 7, "name": "Artist A", "cover": {"uri": "artist/cover"}}]},
                         {"id": 12, "title": "Track B", "artists": [{"id": 7, "name": "Artist A"}]}]
             def users_dislikes_tracks(self): return []
-            def users_likes_albums(self): raise AssertionError("Album endpoint must not be called")
+            def users_likes_albums(self):
+                return [{"album": {"id": 101, "title": "Album A", "artists": [{"name": "Artist A"}], "cover_uri": "albums/cover"}}]
         with patch.object(music_library, "_client", return_value=LibraryClient()):
-            result = music_library.load_library("x-token")
+            result = music_library.load_library("x-token", force_refresh=True)
         self.assertEqual(len(result["likedTracks"]), 2)
         self.assertEqual(result["artists"][0]["id"], "7")
         self.assertEqual(result["artists"][0]["trackCount"], 2)
         self.assertEqual(result["artists"][0]["cover"], "https://artist/cover")
-        self.assertNotIn("albums", result)
+        self.assertEqual(result["likedAlbums"][0]["id"], "101")
+        self.assertTrue(result["likedAlbumsSyncedAt"])
 
 
 class MusicLibraryArtistHydrationTests(unittest.TestCase):
@@ -418,17 +420,25 @@ class PlaylistLibraryTests(unittest.TestCase):
         class Playlist:
             revision = 9
             tracks = []
+        class PlaylistWithTracks:
+            revision = 9
+            def __init__(self, tracks):
+                self.tracks = list(tracks)
         class Client:
             me = {"account": {"uid": 42}}
+            inserted_tracks = []
             def users_playlists(self, kind, user_id=None):
                 self.assertions = (kind, user_id)
-                return Playlist()
+                return PlaylistWithTracks(self.inserted_tracks)
             def users_playlists_insert_track(self, kind, track_id, album_id, at=0, revision=1, user_id=None):
                 self.inserted = (kind, track_id, album_id, at, revision, user_id)
+                self.inserted_tracks.append({"id": track_id})
                 return {"kind": kind}
+
         client = Client()
         with patch.object(music_library, "_client", return_value=client), \
-             patch.object(music_library, "_invalidate_library_cache") as invalidate:
+             patch.object(music_library, "_invalidate_library_cache") as invalidate, \
+             patch.object(music_library.time, "sleep"):
             result = music_library.add_track_to_playlist("token", "17", "42", "123", "456")
         self.assertTrue(result["ok"])
         self.assertEqual(client.assertions, (17, 42))
@@ -501,13 +511,20 @@ class CurrentTrackPlaylistTests(unittest.TestCase):
 
 
 class LikedAlbumCollectionTests(unittest.TestCase):
+    def test_album_like_model_unwraps_album_attribute(self):
+        class AlbumLike:
+            def __init__(self, album):
+                self.album = album
+        album = {"id": 303, "title": "Model Album", "artists": [{"name": "Model Artist"}]}
+        self.assertIs(music_library._like_data(AlbumLike(album)), album)
+
     def test_normalizes_and_deduplicates_liked_albums(self):
         class AlbumClient:
             def users_likes_albums(self):
                 return [
-                    {"data": {"id": 101, "title": "First Album", "artists": [{"name": "Artist"}], "year": 2024}},
-                    {"data": {"id": 101, "title": "First Album", "artists": [{"name": "Artist"}], "year": 2024}},
-                    {"data": {"id": 202, "title": "Second Album", "artists": [{"name": "Other"}]}},
+                    {"album": {"id": 101, "title": "First Album", "artists": [{"name": "Artist"}], "year": 2024}},
+                    {"album": {"id": 101, "title": "First Album", "artists": [{"name": "Artist"}], "year": 2024}},
+                    {"album": {"id": 202, "title": "Second Album", "artists": [{"name": "Other"}]}},
                 ]
         result = music_library._load_liked_albums(AlbumClient())
         self.assertEqual([item["id"] for item in result], ["101", "202"])

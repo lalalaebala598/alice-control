@@ -754,9 +754,22 @@ function renderStationLists() {
     primary.setAttribute("aria-pressed", String(primaryStationKey === key));
     primary.disabled = primaryStationKey === key;
     primary.addEventListener("click", () => {
-      const result = JSON.parse(backend.setPrimaryStation(key));
-      if (!result.ok) { toast(result.error || "Не удалось сохранить основную станцию."); return; }
-      primaryStationKey = key; renderStationLists(); toast("Основная станция сохранена.");
+      if (primary.disabled || primary.classList.contains("is-saving")) return;
+      primary.disabled = true;
+      primary.classList.add("is-saving");
+      primary.textContent = "Сохраняем…";
+      try {
+        const result = JSON.parse(backend.setPrimaryStation(key));
+        if (!result.ok) throw new Error(result.error || "Не удалось сохранить основную станцию.");
+        primaryStationKey = key;
+        renderStationLists();
+        toast("Основная станция сохранена и будет выбрана при следующем запуске.");
+      } catch (error) {
+        primary.disabled = false;
+        primary.classList.remove("is-saving");
+        primary.textContent = "Сделать основной";
+        toast(error.message || "Не удалось сохранить основную станцию.");
+      }
     });
     row.append(main, status, choose, primary);
     list.append(row);
@@ -1277,10 +1290,29 @@ const historyCoverObserver=typeof IntersectionObserver!=="undefined"?new Interse
     if(item)queueHistoryCover(entry.target,item);
   });
 },{rootMargin:"320px 0px",threshold:0.01}):null;
+function applyArtworkAccent(image){
+  const host=image?.closest?.(".artist-card-cover,.artist-profile-cover,.history-artist-cover");
+  if(!host||!image.complete||!image.naturalWidth)return;
+  try{
+    const canvas=document.createElement("canvas"),context=canvas.getContext("2d",{willReadFrequently:true});
+    canvas.width=12;canvas.height=12;context.drawImage(image,0,0,12,12);
+    const pixels=context.getImageData(0,0,12,12).data;let r=0,g=0,b=0,count=0;
+    for(let i=0;i<pixels.length;i+=16){if(pixels[i+3]<100)continue;r+=pixels[i];g+=pixels[i+1];b+=pixels[i+2];count++;}
+    if(!count)return;
+    r=Math.round(r/count);g=Math.round(g/count);b=Math.round(b/count);
+    host.style.setProperty("--artist-accent",`rgba(${r},${g},${b},.48)`);
+    host.style.setProperty("--artist-accent-soft",`rgba(${r},${g},${b},.20)`);
+    host.classList.add("has-artwork-accent");
+  }catch{}
+}
+document.addEventListener("load",event=>{
+  if(event.target instanceof HTMLImageElement)applyArtworkAccent(event.target);
+},true);
+
 function historyCoverKey(item){return [item.title,item.artist,item.album].map(value=>String(value||"").trim().toLocaleLowerCase("ru-RU")).join("\\u0000");}
 function applyHistoryCover(image,data){
   if(!image?.isConnected||!data)return;
-  image.onload=()=>{if(image.naturalWidth>0){image.parentElement?.classList.remove("no-cover");image.parentElement?.classList.add("has-cover");}};
+  image.onload=()=>{if(image.naturalWidth>0){image.parentElement?.classList.remove("no-cover");image.parentElement?.classList.add("has-cover");applyArtworkAccent(image);}};
   image.onerror=()=>{image.removeAttribute("src");image.parentElement?.classList.add("no-cover");image.parentElement?.classList.remove("has-cover");};
   image.src=data;
 }
@@ -1901,7 +1933,10 @@ function renderPlaylistActionResult(raw){
   if(playlist&&!result.alreadyPresent)playlist.trackCount=(Number(playlist.trackCount)||0)+1;
   el("playlistPickerStatus").textContent=result.alreadyPresent?"Этот трек уже есть в плейлисте.":"Трек добавлен в плейлист.";
   if(playlist)renderLikedPlaylists(musicLibrary.playlists);
-  toast(result.alreadyPresent?"Трек уже находится в этом плейлисте.":"Добавлено в «"+(playlist?.title||"плейлист")+"».");
+  if(activePlaylistDetail&&activePlaylistContext&&String(activePlaylistContext.id)===String(result.playlistId)){
+    backend.loadPlaylistTracks(String(activePlaylistContext.id),String(activePlaylistContext.ownerId));
+  }
+  toast(result.alreadyPresent?"Трек уже находится в этом плейлисте.":"Добавлено в «"+(playlist?.title||"плейлист")+"». Плейлист обновлён.");
 }
 el("playlistPickerClose")?.addEventListener("click",closePlaylistPicker);
 el("playlistPicker")?.addEventListener("click",event=>{if(event.target===el("playlistPicker"))closePlaylistPicker();});
