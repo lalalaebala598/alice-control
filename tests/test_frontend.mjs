@@ -1088,24 +1088,26 @@ test('playlist picker rows use a fixed centered add-action column', () => {
 test('5.1 returns audio to the already-paused Station session without restarting the track', () => {
   const backendSource = fs.readFileSync(path.join(root, 'main.py'), 'utf8');
   const start = backendSource.indexOf('def _pc_return_worker(self, device_key, position, playing):');
-  const end = backendSource.indexOf('    @Slot(str)\n    def _apply_pc_return', start);
+  const end = backendSource.indexOf('    @Slot(str)\\n    def _apply_pc_return', start);
   assert.ok(start >= 0 && end > start);
   const worker = backendSource.slice(start, end);
-  assert.match(worker, /self\.glagol\.control\\(device, "seek", target_position\\)/);
-  assert.match(worker, /self\.glagol\.control\\(device, "play"\\)/);
-  assert.doesNotMatch(worker, /prepare_library_playback|_send_and_verify_library_playback|send_text/);
+  assert.ok(worker.includes('self.glagol.control(device, "seek", target_position)'));
+  assert.ok(worker.includes('self.glagol.control(device, "play")'));
+  assert.ok(!worker.includes('prepare_library_playback'));
+  assert.ok(!worker.includes('_send_and_verify_library_playback'));
+  assert.ok(!worker.includes('send_text'));
 });
 
 test('primary station action provides an explicit saving and confirmed state', () => {
-  assert.match(app, /primary\.classList\.add\\("is-saving"\\)/);
-  assert.match(app, /Основная станция сохранена и будет выбрана при следующем запуске/);
-  assert.match(styles, /\.station-primary\\[aria-pressed="true"\\]/);
+  assert.ok(app.includes('primary.classList.add("is-saving")'));
+  assert.ok(app.includes('Основная станция сохранена и будет выбрана при следующем запуске'));
+  assert.ok(styles.includes('.station-primary[aria-pressed="true"]'));
 });
-
 
 test('artist and history artwork derive their glow from the loaded portrait', () => {
-  assert.match(app, /function applyArtworkAccent\(image\)/);
-  assert.match(app, /getImageData\(0,0,12,12\)/);
-  assert.match(app, /--artist-accent/);
-  assert.match(styles, /\.artist-card-cover\.has-artwork-accent/);
+  assert.ok(app.includes('function applyArtworkAccent(image)'));
+  assert.ok(app.includes('getImageData(0,0,12,12)'));
+  assert.ok(app.includes('--artist-accent'));
+  assert.ok(styles.includes('.artist-card-cover.has-artwork-accent'));
 });
+
