@@ -1233,26 +1233,79 @@ let listeningHistorySort="newest";
 let listeningHistoryView="tracks";
 let selectedHistoryArtist="";
 let historyCoverSequence=0;
+const historyCoverItems=new WeakMap();
+const historyCoverQueue=[];
+const historyCoverInFlight=new Map();
+const historyCoverCache=new Map();
+let historyCoverActive=0;
+const HISTORY_COVER_CONCURRENCY=4;
+const HISTORY_COVER_CACHE_LIMIT=300;
+const historyCoverObserver=typeof IntersectionObserver!=="undefined"?new IntersectionObserver(entries=>{
+  entries.forEach(entry=>{
+    if(!entry.isIntersecting)return;
+    historyCoverObserver.unobserve(entry.target);
+    const item=historyCoverItems.get(entry.target);
+    historyCoverItems.delete(entry.target);
+    if(item)queueHistoryCover(entry.target,item);
+  });
+},{rootMargin:"320px 0px",threshold:0.01}):null;
+function historyCoverKey(item){return [item.title,item.artist,item.album].map(value=>String(value||"").trim().toLocaleLowerCase("ru-RU")).join("\\u0000");}
+function applyHistoryCover(image,data){
+  if(!image?.isConnected||!data)return;
+  image.onload=()=>{if(image.naturalWidth>0){image.parentElement?.classList.remove("no-cover");image.parentElement?.classList.add("has-cover");}};
+  image.onerror=()=>{image.removeAttribute("src");image.parentElement?.classList.add("no-cover");image.parentElement?.classList.remove("has-cover");};
+  image.src=data;
+}
+function pumpHistoryCoverQueue(){
+  while(historyCoverActive<HISTORY_COVER_CONCURRENCY&&historyCoverQueue.length){
+    const job=historyCoverQueue.shift();
+    if(historyCoverInFlight.get(job.key)!==job)continue;
+    job.targets=job.targets.filter(target=>target.image?.isConnected&&target.image.dataset.historyCoverRequest===target.requestId);
+    if(!job.targets.length){historyCoverInFlight.delete(job.key);continue;}
+    historyCoverActive++;
+    job.active=true;
+    libraryCoverRequests.set(job.id,{image:job.targets[0].image,item:job.item,source:"history",job});
+    backend.resolveCover(job.id,String(job.item.title||""),String(job.item.artist||""),String(job.item.album||""),"","","");
+  }
+}
+function queueHistoryCover(image,item){
+  if(!backend||!image?.isConnected||!item)return;
+  const key=historyCoverKey(item);
+  const cached=historyCoverCache.get(key);
+  if(cached){applyHistoryCover(image,cached);return;}
+  const target={image,requestId:image.dataset.historyCoverRequest};
+  const existing=historyCoverInFlight.get(key);
+  if(existing){existing.targets.push(target);return;}
+  const job={id:"history-cover-"+(++historyCoverSequence),key,item:{title:item.title||"",artist:item.artist||"",album:item.album||""},targets:[target],active:false};
+  historyCoverInFlight.set(key,job);
+  historyCoverQueue.push(job);
+  pumpHistoryCoverQueue();
+}
 function formatHistoryDuration(value){const seconds=Math.max(0,Math.floor(Number(value)||0));if(!seconds)return "Длительность неизвестна";return seconds>=3600?Math.floor(seconds/3600)+" ч "+Math.floor(seconds%3600/60)+" мин":Math.floor(seconds/60)+" мин";}
 function historyArtistName(value){return String(value||"").split(/[,;·]/).map(name=>name.trim()).filter(Boolean)[0]||"Неизвестный исполнитель";}
 function historyCover(image,item,kind="track"){
   if(!backend||!image||!item)return;
-  const requestId="history-cover-"+(++historyCoverSequence);
+  const requestId="history-cover-target-"+(++historyCoverSequence);
   image.dataset.historyCoverRequest=requestId;
-  libraryCoverRequests.set(requestId,{image,item:{kind,title:item.title||"",artist:item.artist||"",album:item.album||""},source:"history"});
-  backend.resolveCover(requestId,String(item.title||""),String(item.artist||""),String(item.album||""),"","","");
+  const coverItem={title:item.title||"",artist:item.artist||"",album:item.album||""};
+  historyCoverItems.set(image,coverItem);
+  if(historyCoverObserver)historyCoverObserver.observe(image);
+  else queueHistoryCover(image,coverItem);
 }
 function renderHistoryCoverResult(request,result){
-  const image=request.image;
-  if(!image?.isConnected||image.dataset.historyCoverRequest!==result.id)return;
-  const frame=image.parentElement;
+  const job=request.job;
+  if(!job)return;
   if(result.data){
-    image.onload=()=>{if(image.naturalWidth>0){frame?.classList.remove("no-cover");frame?.classList.add("has-cover");}};
-    image.onerror=()=>{image.removeAttribute("src");frame?.classList.add("no-cover");frame?.classList.remove("has-cover");};
-    image.src=result.data;
+    historyCoverCache.delete(job.key);
+    historyCoverCache.set(job.key,result.data);
+    while(historyCoverCache.size>HISTORY_COVER_CACHE_LIMIT)historyCoverCache.delete(historyCoverCache.keys().next().value);
+    job.targets.forEach(target=>{if(target.image?.dataset.historyCoverRequest===target.requestId)applyHistoryCover(target.image,result.data);});
   }else{
-    image.removeAttribute("src");frame?.classList.add("no-cover");frame?.classList.remove("has-cover");
+    job.targets.forEach(target=>{if(target.image?.dataset.historyCoverRequest===target.requestId){target.image.removeAttribute("src");target.image.parentElement?.classList.add("no-cover");}});
   }
+  historyCoverInFlight.delete(job.key);
+  if(job.active)historyCoverActive=Math.max(0,historyCoverActive-1);
+  pumpHistoryCoverQueue();
 }
 function renderListeningHistory(raw){let result;try{result=typeof raw==="string"?JSON.parse(raw):raw;}catch{result=null;}const list=el("historyList");if(!list)return;const items=result?.ok&&Array.isArray(result.items)?result.items:[];listeningHistoryItems=items;renderListeningStats(items);el("historyCount").textContent=String(items.length);el("historyStatus").textContent=result?.error||(items.length?"История сохраняется локально на этом компьютере · последние "+items.length+" записей.":"Как только начнётся воспроизведение, треки появятся здесь автоматически.");renderFilteredListeningHistory();renderHistoryArtistGrid();if(selectedHistoryArtist){const match=historyArtists().find(item=>item.name.toLocaleLowerCase("ru-RU")===selectedHistoryArtist.toLocaleLowerCase("ru-RU"));if(match)openHistoryArtist(match.name);else closeHistoryArtist();}}
 function historyTrackCard(item,index,container){
