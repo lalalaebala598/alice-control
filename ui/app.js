@@ -754,9 +754,22 @@ function renderStationLists() {
     primary.setAttribute("aria-pressed", String(primaryStationKey === key));
     primary.disabled = primaryStationKey === key;
     primary.addEventListener("click", () => {
-      const result = JSON.parse(backend.setPrimaryStation(key));
-      if (!result.ok) { toast(result.error || "Не удалось сохранить основную станцию."); return; }
-      primaryStationKey = key; renderStationLists(); toast("Основная станция сохранена.");
+      if (primary.disabled || primary.classList.contains("is-saving")) return;
+      primary.disabled = true;
+      primary.classList.add("is-saving");
+      primary.textContent = "Сохраняем…";
+      try {
+        const result = JSON.parse(backend.setPrimaryStation(key));
+        if (!result.ok) throw new Error(result.error || "Не удалось сохранить основную станцию.");
+        primaryStationKey = key;
+        renderStationLists();
+        toast("Основная станция сохранена и будет выбрана при следующем запуске.");
+      } catch (error) {
+        primary.disabled = false;
+        primary.classList.remove("is-saving");
+        primary.textContent = "Сделать основной";
+        toast(error.message || "Не удалось сохранить основную станцию.");
+      }
     });
     row.append(main, status, choose, primary);
     list.append(row);
