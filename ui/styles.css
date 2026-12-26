@@ -44,8 +44,8 @@ button { -webkit-tap-highlight-color: transparent; }
 .button:focus-visible, .icon-button:focus-visible, .nav-item:focus-visible, .quick-action:focus-visible, .station-chip:focus-visible, .swatch:focus-visible, .model-picker-option:focus-visible, .model-picker-trigger:focus-visible { outline: 2px solid #d5b5ff; outline-offset: 3px; }
 .icon-library { position: absolute; width: 0; height: 0; overflow: hidden; }
 .app-shell { position: relative; z-index: 1; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 25px; min-height: 100vh; padding: 18px 22px 24px; }
-.sidebar {
-  position: sticky; top: 18px; height: calc(100vh - 36px); min-height: 620px;
+ .sidebar {
+  position: sticky; top: 18px; z-index: 20; height: calc(100vh - 36px); min-height: 620px;
   display: flex; flex-direction: column; padding: 25px 14px 16px;
   border: 1px solid rgba(241, 226, 255, .08); border-radius: 25px;
   background: linear-gradient(160deg, rgba(28, 22, 38, .92), rgba(15, 13, 21, .94));
@@ -2669,3 +2669,22 @@ html[data-theme="light"] .player-add-playlist{color:#554363;background:linear-gr
 html[data-theme="light"] .playlist-picker-add{color:#76529a;border-color:rgba(110,80,140,.24)}
 @media(max-width:600px){.playlist-picker-dialog{width:min(490px,100%)}.playlist-picker-item{grid-template-columns:44px minmax(0,1fr) 36px;column-gap:10px;padding:8px 9px}.playlist-picker-cover{width:44px;height:44px;min-width:44px}}
 @media(prefers-reduced-motion:reduce){.player-add-playlist,.playlist-picker-item{transition:none!important}}
+
+
+/* Alice Control 4.0 · library, smart-home and global interaction polish */
+.liked-albums-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.liked-album-card{display:flex;align-items:center;gap:12px;min-width:0;min-height:86px;padding:10px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(140deg,rgba(255,255,255,.045),rgba(255,255,255,.015));color:var(--text);text-align:left;cursor:pointer;transition:transform .2s ease,border-color .2s ease,background .2s ease}
+.liked-album-card:hover{transform:translateY(-2px);border-color:var(--line-bright);background:rgba(170,120,215,.09)}
+.liked-album-cover{width:62px;height:62px;flex:0 0 62px;overflow:hidden;border-radius:12px}
+.liked-album-copy{display:grid;gap:5px;min-width:0}
+.liked-album-copy strong,.liked-album-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.liked-album-copy strong{font-size:12px}.liked-album-copy small{font-size:10px;color:var(--muted)}
+.station-row{grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px}
+.station-primary{white-space:nowrap;font-size:10px}
+#winterSettingsPanel{overflow:hidden;transition:border-color .28s ease,box-shadow .28s ease}
+#winterSettingsPanel:not(.is-enabled)>.winter-option-group,#winterSettingsPanel:not(.is-enabled)>.winter-controls-row,#winterSettingsPanel:not(.is-enabled)>.winter-settings-footnote{max-height:0;opacity:0;overflow:hidden;margin-block:0;padding-block:0;pointer-events:none;transition:max-height .32s ease,opacity .22s ease,margin .32s ease,padding .32s ease}
+#winterSettingsPanel.is-enabled>.winter-option-group,#winterSettingsPanel.is-enabled>.winter-controls-row,#winterSettingsPanel.is-enabled>.winter-settings-footnote{max-height:220px;opacity:1;transition:max-height .38s ease,opacity .28s ease,margin .32s ease,padding .32s ease}
+.update-banner{position:fixed!important;top:14px!important;left:50%!important;z-index:5000!important;width:min(760px,calc(100vw - 32px))!important;margin:0!important;transform:translateX(-50%);box-shadow:0 24px 80px rgba(0,0,0,.62),0 0 40px rgba(172,115,221,.2)}
+@keyframes update-banner-in{from{opacity:0;translate:0 -22px;scale:.985;filter:blur(7px)}to{opacity:1;translate:0 0;scale:1;filter:blur(0)}}
+@media(max-width:900px){.station-row{grid-template-columns:minmax(0,1fr) auto}.station-row .station-primary{grid-column:2;grid-row:2}}
+@media(prefers-reduced-motion:reduce){.liked-album-card,#winterSettingsPanel>*{transition:none!important}}
