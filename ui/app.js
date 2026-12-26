@@ -1328,15 +1328,20 @@ function renderHistoryArtistGrid(){
   const grid=el("historyArtistGrid");if(!grid)return;grid.replaceChildren();
   const artists=historyArtists();const count=el("historyArtistCount");if(count)count.textContent=artists.length+" "+(artists.length===1?"артист":artists.length<5?"артиста":"артистов");
   if(!artists.length){const empty=document.createElement("div");empty.className="history-empty";empty.innerHTML='<span class="history-empty-icon">♫</span><strong>Исполнители появятся здесь</strong><small>Когда в истории накопятся прослушивания, здесь появятся отдельные карточки артистов.</small>';grid.append(empty);return;}
-  artists.forEach((artist,index)=>{const card=document.createElement("button");card.type="button";card.className="history-artist-card";
-    const cover=document.createElement("span");cover.className="history-artist-cover no-cover";const img=document.createElement("img");img.alt="";img.loading="lazy";img.decoding="async";cover.append(img);const initial=document.createElement("span");initial.className="history-artist-initial";initial.textContent=artist.name.slice(0,1).toUpperCase();cover.append(initial);
-    const copy=document.createElement("span");copy.className="history-artist-copy";const name=document.createElement("strong");name.textContent=artist.name;const count=document.createElement("small");count.textContent=artist.count+" "+(artist.count===1?"прослушивание":artist.count<5?"прослушивания":"прослушиваний");const top=document.createElement("em");top.textContent=index===0?"Чаще всего":"В твоей истории";copy.append(name,count,top);const arrow=document.createElement("span");arrow.className="history-artist-arrow";arrow.textContent="↗";card.append(cover,copy,arrow);card.addEventListener("click",()=>openHistoryArtist(artist.name));grid.append(card);if(artist.coverTrack)historyCover(img,artist.coverTrack);});
+  const fragment=document.createDocumentFragment();
+  artists.forEach((artist,index)=>{const card=document.createElement("button");card.type="button";card.className="history-artist-card";card.style.setProperty("--artist-order",String(Math.min(index,18)));card.setAttribute("aria-label","Открыть профиль исполнителя "+artist.name);
+    const cover=document.createElement("span");cover.className="history-artist-cover no-cover";const img=document.createElement("img");img.alt=artist.name;img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";cover.append(img);
+    const sheen=document.createElement("span");sheen.className="history-artist-sheen";cover.append(sheen);
+    const copy=document.createElement("span");copy.className="history-artist-copy";const name=document.createElement("strong");name.textContent=artist.name;const count=document.createElement("small");count.textContent=artist.count+" "+(artist.count===1?"прослушивание":artist.count<5?"прослушивания":"прослушиваний");const top=document.createElement("em");top.textContent=index===0?"Твой фаворит":"В твоей истории";copy.append(name,count,top);const arrow=document.createElement("span");arrow.className="history-artist-arrow";arrow.textContent="↗";card.append(cover,copy,arrow);card.addEventListener("click",()=>openHistoryArtist(artist.name));fragment.append(card);
+    const profile=artistByName(artist.name);const cached=artistProfileCache.get(artistIdentity(profile));const imageItem={...(cached||profile||{}),name:artist.name,artist:artist.name,kind:"artist"};requestLibraryCover(img,imageItem);
+  });
+  grid.append(fragment);
 }
 function openHistoryArtist(name){
   selectedHistoryArtist=name;const artist=historyArtists().find(item=>item.name.toLocaleLowerCase("ru-RU")===name.toLocaleLowerCase("ru-RU"));if(!artist)return;
   el("historyArtistDetail").hidden=false;el("historyTracksView").hidden=true;el("historyArtistsView").hidden=true;el("historyInsightsPanel").hidden=true;el("historyViewTabs").hidden=true;
   el("historyArtistName").textContent=artist.name;el("historyArtistMeta").textContent=artist.count+" прослушиваний · "+artist.tracks.length+" записей в истории";
-  const hero=el("historyArtistHero");hero.replaceChildren();hero.classList.add("no-cover");const image=document.createElement("img");image.alt=artist.name;image.loading="eager";hero.append(image);const initial=document.createElement("span");initial.textContent=artist.name.slice(0,1).toUpperCase();hero.append(initial);if(artist.coverTrack)historyCover(image,artist.coverTrack);
+  const hero=el("historyArtistHero");hero.replaceChildren();hero.classList.add("no-cover");const image=document.createElement("img");image.alt=artist.name;image.loading="eager";image.decoding="async";image.referrerPolicy="no-referrer";hero.append(image);const profile=artistByName(artist.name);const cached=artistProfileCache.get(artistIdentity(profile));requestLibraryCover(image,{...(cached||profile||{}),name:artist.name,artist:artist.name,kind:"artist"});
   const tracks=el("historyArtistTracks");tracks.replaceChildren();sortedHistoryItems(artist.tracks).forEach((item,index)=>historyTrackCard(item,index,tracks));
 }
 function historyPeriodMatches(item){
@@ -1683,8 +1688,7 @@ function renderArtistProfile(artist) {
       if (atmosphere && image.currentSrc) atmosphere.src = image.currentSrc;
     };
     image.onerror = () => cover.classList.add("no-cover");
-    const fallback = document.createElement("span"); fallback.textContent = String(artist.name || "♪").slice(0, 1).toUpperCase();
-    cover.append(image, fallback);
+    cover.append(image);
     if (backend) requestLibraryCover(image, { ...artist, kind: "artist", artist: artist.name || "" });
   } else if (existing.complete && existing.naturalWidth) {
     const atmosphere = el("artistProfileAtmosphereImage");
