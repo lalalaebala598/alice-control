@@ -2588,7 +2588,7 @@ html.winter-mode[data-winter-theme="aurora"] .winter-tree{color:rgba(81,205,158,
 /* My library: native Yandex playlists and the compact per-track add action. */
 .liked-library-tabs{flex-wrap:wrap;width:100%}
 .library-card-actions{gap:5px}
-.library-card-more{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border:1px solid rgba(255,255,255,.09);border-radius:50%;background:rgba(255,255,255,.035);color:var(--muted,#aaa);font:700 19px/1 inherit;letter-spacing:1px;cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease,transform .18s ease}
+.library-card-more{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border:1px solid rgba(255,255,255,.09);border-radius:50%;background:rgba(255,255,255,.035);color:var(--muted,#aaa);font-size:19px;line-height:1;font-family:inherit;font-weight:700;letter-spacing:1px;cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease,transform .18s ease}
 .library-card-more:hover:not(:disabled){color:var(--text,#fff);background:rgba(177,126,220,.15);border-color:rgba(190,145,230,.38);transform:translateY(-1px)}
 .library-card-more:disabled{opacity:.35;cursor:not-allowed}
 .liked-playlist-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
