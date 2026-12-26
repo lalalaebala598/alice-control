@@ -1914,7 +1914,10 @@ function renderPlaylistActionResult(raw){
   if(playlist&&!result.alreadyPresent)playlist.trackCount=(Number(playlist.trackCount)||0)+1;
   el("playlistPickerStatus").textContent=result.alreadyPresent?"Этот трек уже есть в плейлисте.":"Трек добавлен в плейлист.";
   if(playlist)renderLikedPlaylists(musicLibrary.playlists);
-  toast(result.alreadyPresent?"Трек уже находится в этом плейлисте.":"Добавлено в «"+(playlist?.title||"плейлист")+"».");
+  if(activePlaylistDetail&&activePlaylistContext&&String(activePlaylistContext.id)===String(result.playlistId)){
+    backend.loadPlaylistTracks(String(activePlaylistContext.id),String(activePlaylistContext.ownerId));
+  }
+  toast(result.alreadyPresent?"Трек уже находится в этом плейлисте.":"Добавлено в «"+(playlist?.title||"плейлист")+"». Плейлист обновлён.");
 }
 el("playlistPickerClose")?.addEventListener("click",closePlaylistPicker);
 el("playlistPicker")?.addEventListener("click",event=>{if(event.target===el("playlistPicker"))closePlaylistPicker();});
