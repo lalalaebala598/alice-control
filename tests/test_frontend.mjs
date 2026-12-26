@@ -739,7 +739,7 @@ test("3.0.15 releases the idle WebGL render loop when motion is disabled", () =>
   assert.match(app, /refresh\(\); \}, 4000\)/);
   assert.ok(app.includes("else if (clockDisplay)"));
   assert.ok(app.includes("window.setTimeout(() => queueRenderFrame(), 1000)"));
-  assert.match(html, /ALICE CONTROL 3\\.0\\.\\d+/);
+  assert.match(html, /ALICE CONTROL 3\.0\.\d+/);
   assert.ok(/APP_VERSION = "\d+\.\d+\.\d+"/.test(updater));
 });
 
@@ -790,7 +790,7 @@ test("installer redirects drive-root installs and migrates Windows autostart", (
 });
 
 test("3.0.23 redesigns the liked library into searchable tabs with sorting", () => {
-  assert.ok(html.includes("ALICE CONTROL 3.0.51"));
+  assert.match(html, /ALICE CONTROL 3\.0\.\d+/);
   assert.match(html, /data-liked-view="tracks"/);
   assert.match(html, /data-liked-view="artists"/);
   assert.match(html, /data-liked-view="disliked"/);
