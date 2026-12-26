@@ -72,7 +72,7 @@
       <div class="sidebar-bottom">
         <div class="sidebar-divider"><span>ТВОЯ БИБЛИОТЕКА</span></div>
         <div class="network-indicator" hidden aria-hidden="true"></div>
-        <button class="nav-item" data-page="liked"><svg><use href="#i-heart"/></svg><span>Мне нравится</span></button>
+        <button class="nav-item" data-page="liked"><svg><use href="#i-heart"/></svg><span>Моё</span></button>
         <button class="nav-item" data-page="history"><svg><use href="#i-history"/></svg><span>История</span></button>
         <button class="nav-item" data-page="settings"><svg><use href="#i-settings"/></svg><span>Настройки</span></button>
         <p>Локальное управление колонками в домашней сети.</p><div class="app-version" id="appVersionLabel">3.0.54</div>
@@ -227,16 +227,16 @@
           <div class="music-volume-block player-volume"><div class="volume-heading"><div><svg><use href="#i-volume"/></svg><b>Громкость</b></div><strong id="musicVolumeValue">—</strong></div><div class="volume-slider-wrap"><input id="musicVolume" class="range volume-range" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled></div></div>
           <details class="output-disclosure music-output-card"><summary class="output-disclosure-trigger"><svg><use href="#i-headphones"/></svg><span>Слушать в наушниках</span><svg class="output-chevron"><use href="#i-chevron"/></svg></summary><div class="desktop-output-card"><div class="desktop-output-copy"><span class="eyebrow">ВЫХОД ЗВУКА</span><strong class="desktop-output-title">Слушать на компьютере</strong><small class="desktop-output-hint">Перенеси музыку со станции на выбранное устройство.</small></div><div class="desktop-output-actions"><select class="desktop-audio-output" aria-label="Устройство вывода звука"><option value="">Системное устройство по умолчанию</option></select><button class="button quiet desktop-output-toggle" type="button"><svg><use href="#i-volume"/></svg><span>На наушники</span></button></div></div></details>
           <div class="track-feedback-hint" id="trackFeedbackHint" aria-live="polite">Отметки синхронизируются с Яндекс Музыкой.</div>
-          <div class="music-library-shortcut"><svg><use href="#i-heart"/></svg><div><strong>Твоя музыкальная коллекция</strong><small>Любимые треки и исполнители теперь собраны в отдельном разделе.</small></div><button class="shortcut-open" type="button" data-open-liked aria-label="Открыть раздел Мне нравится" title="Открыть Мне нравится"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7"/></svg></button></div>
+          <div class="music-library-shortcut"><svg><use href="#i-heart"/></svg><div><strong>Твоя музыкальная коллекция</strong><small>Любимые треки и исполнители теперь собраны в отдельном разделе.</small></div><button class="shortcut-open" type="button" data-open-liked aria-label="Открыть раздел Моё" title="Открыть Моё"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7"/></svg></button></div>
         </section>
       </section>
 
-      <section class="page" id="page-liked" data-title="Мне нравится" data-crumb="МОЯ МУЗЫКА">
+      <section class="page" id="page-liked" data-title="Моё" data-crumb="МОЯ МУЗЫКА">
         <section class="surface liked-page-surface liked-redesign">
           <div class="liked-hero">
             <div class="liked-hero-copy">
-              <div class="eyebrow"><span class="liked-live-dot"></span> ТВОЯ КОЛЛЕКЦИЯ ЯНДЕКС МУЗЫКИ</div>
-              <h2><svg class="liked-title-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>Мне нравится <span class="liked-count" id="likedCount">0</span></h2>
+              <div class="eyebrow"><span class="liked-live-dot"></span> ТВОЯ МУЗЫКА · ЯНДЕКС МУЗЫКА</div>
+              <h2><svg class="liked-title-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>Моё <span class="liked-count" id="likedCount">0</span></h2>
               <p id="likedSyncStatus">Подключаем музыкальную библиотеку…</p>
               <div class="liked-hero-actions"><button class="button primary liked-play-all" id="likedPlayAll" type="button"><svg><use href="#i-play"/></svg><span>Включить всё</span></button><button class="button quiet" id="likedLibraryRefresh" type="button"><svg><use href="#i-refresh"/></svg><span>Синхронизировать</span></button></div>
             </div>
@@ -252,6 +252,7 @@
               <button class="liked-library-tab is-active" type="button" data-liked-view="tracks" role="tab" aria-selected="true"><svg><use href="#i-music"/></svg><span>Треки</span><b id="likedTabTrackCount">0</b></button>
               <button class="liked-library-tab" type="button" data-liked-view="artists" role="tab" aria-selected="false"><svg><use href="#i-artist"/></svg><span>Исполнители</span><b id="likedTabArtistCount">0</b></button>
               <button class="liked-library-tab" type="button" data-liked-view="disliked" role="tab" aria-selected="false"><svg><use href="#i-thumb-down"/></svg><span>Не рекомендовать</span><b id="likedTabDislikedCount">0</b></button>
+              <button class="liked-library-tab" type="button" data-liked-view="playlists" role="tab" aria-selected="false"><svg><use href="#i-layers"/></svg><span>Плейлисты</span><b id="likedTabPlaylistCount">0</b></button>
             </div>
             <div class="liked-library-controls">
               <label class="library-search liked-search"><svg><use href="#i-search"/></svg><input id="likedSearch" type="search" placeholder="Найти трек или исполнителя…" autocomplete="off"></label>
@@ -279,6 +280,10 @@
             <section class="liked-section liked-view-panel" data-liked-panel="disliked" role="tabpanel" hidden>
               <div class="liked-section-heading"><div><div class="eyebrow">ТВОИ ОТМЕТКИ</div><h3>Не рекомендовать</h3></div><small id="likedDislikedCount">0 треков</small></div>
               <div class="library-grid liked-track-grid" id="likedDislikedTracksGrid"><div class="empty-state">Треки с дизлайком появятся здесь.</div></div>
+            </section>
+            <section class="liked-section liked-view-panel" data-liked-panel="playlists" role="tabpanel" hidden>
+              <div class="liked-section-heading"><div><div class="eyebrow">ТВОЯ КОЛЛЕКЦИЯ</div><h3>Мои плейлисты</h3></div><small id="likedPlaylistCount">0 плейлистов</small></div>
+              <div class="library-grid liked-playlist-grid" id="likedPlaylistsGrid"><div class="empty-state">Загружаем твои плейлисты…</div></div>
             </section>
           </div>
           
@@ -636,6 +641,13 @@
       </aside>
         </article>
       </section>
+  <div class="playlist-picker-overlay" id="playlistPicker" hidden aria-hidden="true">
+    <section class="playlist-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="playlistPickerTitle">
+      <header class="playlist-picker-header"><div><span class="eyebrow">ЯНДЕКС МУЗЫКА</span><h2 id="playlistPickerTitle">Добавить в плейлист</h2><p id="playlistPickerTrack"></p></div><button class="icon-button" id="playlistPickerClose" type="button" aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></header>
+      <div class="playlist-picker-list" id="playlistPickerList"><div class="empty-state">Загружаем плейлисты…</div></div>
+      <p class="playlist-picker-status" id="playlistPickerStatus" aria-live="polite"></p>
+    </section>
+  </div>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
     </main>
   </div>
