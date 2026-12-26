@@ -2,7 +2,7 @@
 name: Build and publish Alice Control 5.1.0
 on:
   push:
-    branches: [main, release/alice-control-5.1.0]
+    branches: [release/alice-control-5.1.0]
 
 permissions:
   contents: write

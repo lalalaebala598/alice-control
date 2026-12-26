@@ -186,6 +186,7 @@ def _album_item(album: Any) -> dict[str, Any]:
         "id": str(_value(album, "id", default="") or ""),
         "title": str(_value(album, "title", default="Без названия") or "Без названия"),
         "artist": _artists(album),
+        "artistIds": [str(_value(item, "id", default="") or "") for item in _artist_objects(album) if _value(item, "id", default="")],
         "cover": _cover_uri(album),
         "year": _value(album, "year", default=None),
         "trackCount": max(0, int(_value(album, "track_count", "trackCount", default=0) or 0)),
@@ -552,6 +553,47 @@ def load_playlist_tracks(x_token: str, playlist_id: str, owner_id: str) -> dict[
     except Exception as error:
         logger.info("Loading Yandex playlist tracks failed: %s", type(error).__name__)
         raise MusicLibraryError("Не удалось загрузить треки этого плейлиста.") from error
+
+
+
+def load_album_tracks(x_token: str, album_id: str) -> dict[str, Any]:
+    """Fetch an album's own track listing without starting playback."""
+    if not str(album_id or "").isdigit():
+        raise MusicLibraryError("Некорректный идентификатор альбома.")
+    client = _client(x_token, timeout=18)
+    try:
+        response = client.albums_with_tracks(int(album_id))
+        if response is None:
+            raise MusicLibraryError("Альбом не найден или недоступен.")
+        album = _value(response, "album", default=response)
+        volumes = _value(response, "volumes", default=[]) or []
+        raw_tracks: list[Any] = []
+        for volume in volumes if isinstance(volumes, (list, tuple)) else []:
+            raw_tracks.extend(volume if isinstance(volume, (list, tuple)) else [])
+        if not raw_tracks:
+            raw_tracks = _track_list(_value(album, "tracks", default=[]))
+        tracks: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for raw in raw_tracks:
+            track = _value(raw, "track", default=raw)
+            if isinstance(track, (str, int)):
+                try:
+                    fetched = client.tracks([str(track)])
+                    track = fetched[0] if fetched else None
+                except Exception:
+                    track = None
+            if track is None:
+                continue
+            item = _track_item(_hydrate_track(client, track))
+            if item["id"] and item["id"] not in seen:
+                seen.add(item["id"])
+                tracks.append(item)
+        return {"ok": True, "album": _album_item(album), "tracks": tracks}
+    except MusicLibraryError:
+        raise
+    except Exception as error:
+        logger.info("Loading Yandex album tracks failed: %s", type(error).__name__)
+        raise MusicLibraryError("Не удалось загрузить треки этого альбома.") from error
 
 
 def add_current_track_to_playlist(x_token: str, playlist_id: str, owner_id: str,

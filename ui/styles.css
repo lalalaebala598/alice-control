@@ -2724,3 +2724,26 @@ html[data-theme="light"] .playlist-picker-add{color:#76529a;border-color:rgba(11
   box-shadow:0 0 0 1px var(--artist-accent),0 0 30px var(--artist-accent),0 12px 38px rgba(0,0,0,.3);
   filter:saturate(1.08);
 }
+
+
+/* 5.2.0 · album artwork framing and in-library album detail */
+.liked-album-cover img,.album-detail-cover-image img{object-fit:contain!important;background:rgba(255,255,255,.035)}
+.liked-album-artist{min-width:0}
+.liked-album-artist .artist-name-link,.album-detail-artist .artist-name-link,.album-detail-artist .artist-credit-trigger{padding:0;border:0;background:none;color:var(--muted);font:inherit;text-align:left;text-decoration:none;cursor:pointer}
+.liked-album-artist .artist-name-link:hover,.album-detail-artist .artist-name-link:hover,.album-detail-artist .artist-credit-trigger:hover{color:var(--text);text-decoration:underline}
+.album-detail-overlay{position:fixed;inset:0;z-index:1400;display:grid;place-items:center;padding:22px;background:rgba(5,5,9,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.album-detail-overlay[hidden]{display:none}
+.album-detail-dialog{width:min(820px,100%);max-height:min(850px,calc(100vh - 44px));overflow:auto;padding:24px;border:1px solid rgba(255,255,255,.12);border-radius:26px;background:linear-gradient(150deg,#241d2d,#131219 72%);box-shadow:0 28px 90px rgba(0,0,0,.5)}
+.album-detail-header{display:grid;grid-template-columns:42px minmax(0,1fr) 150px;align-items:center;gap:18px;padding-bottom:20px;border-bottom:1px solid rgba(255,255,255,.09)}
+.album-detail-back{width:38px;height:38px;border:1px solid var(--line);border-radius:50%;background:rgba(255,255,255,.05);color:var(--text);font-size:27px;cursor:pointer}
+.album-detail-heading{display:grid;gap:7px;min-width:0}
+.album-detail-heading h2{margin:0;font-size:clamp(20px,3vw,30px);letter-spacing:-.7px}
+.album-detail-heading small,.album-detail-heading .eyebrow{color:var(--muted);font-size:10px}
+.album-detail-hero-cover{width:150px;height:150px;overflow:hidden;border-radius:17px;background:rgba(255,255,255,.035);box-shadow:0 14px 40px rgba(0,0,0,.28)}
+.album-detail-cover-image{width:100%;height:100%;border-radius:inherit;overflow:hidden}
+.album-detail-cover-image img{width:100%;height:100%;object-fit:contain!important}
+.album-detail-tracks{display:grid;gap:8px;padding-top:18px}
+.album-detail-tracks .library-card{background:rgba(255,255,255,.025)}
+body.album-detail-open{overflow:hidden}
+html[data-theme="light"] .album-detail-dialog{background:linear-gradient(150deg,#fff,#f3f1f7);border-color:rgba(50,40,65,.14)}
+@media(max-width:600px){.album-detail-overlay{padding:10px}.album-detail-dialog{max-height:calc(100vh - 20px);padding:16px;border-radius:20px}.album-detail-header{grid-template-columns:36px minmax(0,1fr) 92px;gap:10px}.album-detail-hero-cover{width:92px;height:92px}.album-detail-back{width:34px;height:34px}}
