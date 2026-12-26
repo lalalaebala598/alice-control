@@ -527,7 +527,7 @@ function setNetworkStatus(message, online = null) {
 
 function scan() {
   if (!backend) return;
-  const controls = [el("scanButton"), el("scanAgain"), el("settingsScan")];
+  const controls = [el("scanButton"), el("scanAgain")].filter(Boolean);
   controls.forEach((button) => {
     button.classList.add("scan-button", "is-loading");
     window.clearTimeout(button._scanAnimationTimer);
@@ -3071,6 +3071,7 @@ function renderAuthStatus(message) {
   el("authText").textContent = message;
   const wasConnected = authConnected;
   authConnected = /аккаунт яндекса подключён/i.test(message) && !/не подключён|отключён/i.test(message);
+  if (authConnected && el("qrRow")) el("qrRow").hidden = true;
   const authChecking = /проверяем|создаём QR-код|авторизация уже запущена/i.test(message);
   el("loginButton").hidden = authConnected || authChecking;
   el("logoutButton").hidden = !authConnected;
