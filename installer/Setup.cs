@@ -152,7 +152,7 @@ namespace AliceControlSetup
             releaseCard.SetBounds(30, 244, 660, 72);
             releaseCard.BackColor = Surface;
             Controls.Add(releaseCard);
-            Label releaseTitle = MakeLabel((updateMode ? "НОВАЯ ВЕРСИЯ  ·  3.0.57" : "ALICE CONTROL  ·  3.0.57"), 20, 14, 340, 20, 9F, TextColor, true);
+            Label releaseTitle = MakeLabel((updateMode ? "НОВАЯ ВЕРСИЯ  ·  4.0.0" : "ALICE CONTROL  ·  4.0.0"), 20, 14, 340, 20, 9F, TextColor, true);
             releaseCard.Controls.Add(releaseTitle);
             Label releaseDescription = MakeLabel((updateMode ? "Обновление компонентов приложения" : "Быстрая установка · Без лишних окон · Тёмная тема"), 18, 40, 610, 18, 8.5F, Muted, false);
             releaseCard.Controls.Add(releaseDescription);
@@ -459,7 +459,7 @@ namespace AliceControlSetup
                 if (key == null) return;
                 string uninstaller = Path.Combine(installDirectory, "Uninstall Alice Control.exe");
                 key.SetValue("DisplayName", "Alice Control", RegistryValueKind.String);
-                key.SetValue("DisplayVersion", "3.0.57", RegistryValueKind.String);
+                key.SetValue("DisplayVersion", "4.0.0", RegistryValueKind.String);
                 key.SetValue("Publisher", "Alice Control", RegistryValueKind.String);
                 key.SetValue("InstallLocation", installDirectory, RegistryValueKind.String);
                 key.SetValue("DisplayIcon", executable, RegistryValueKind.String);
