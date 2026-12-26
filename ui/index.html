@@ -203,7 +203,7 @@
 
       <section class="page" id="page-music" data-title="Музыка" data-crumb="ПЛЕЕР">
         <section class="surface music-page-surface">
-          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 3.0.44</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
+          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 3.0.50</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
           <div class="music-karaoke-layout" id="musicKaraokeLayout">
           <div class="music-hero">
             <div class="music-cover cover-art"><img id="musicCover" alt="Обложка текущего трека"><div class="cover-placeholder"><span class="cover-wave"><i></i><i></i><i></i><i></i><i></i></span><strong class="cover-fallback-title"></strong><small class="cover-fallback-artist">ALICE CONTROL</small></div></div>
@@ -274,19 +274,65 @@
       </section>
 
       <section class="page" id="page-history" data-title="История прослушиваний" data-crumb="МОЯ МУЗЫКА">
-        <section class="surface history-page-surface">
-          <header class="history-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКАЛЬНАЯ ХРОНИКА</div><h2>История прослушиваний <span class="liked-count" id="historyCount">0</span></h2><p id="historyStatus">История появится после начала воспроизведения.</p></div>
-            <div class="history-actions"><button class="button quiet" id="historyRefresh" type="button"><svg><use href="#i-refresh"/></svg><span>Обновить</span></button><button class="button quiet" id="historyClear" type="button"><svg><use href="#i-close"/></svg><span>Очистить</span></button></div></header>
-          <section class="listening-insights" aria-label="Музыкальная статистика">
-            <div class="insights-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКАЛЬНАЯ АНАЛИТИКА</div><h3>Твои итоги</h3></div><span class="insights-period">По сохранённой истории</span></div>
-            <div class="insights-metrics"><article class="insight-card"><small>Прослушиваний</small><strong id="statsTotal">0</strong><span>всего записей</span></article><article class="insight-card"><small>Уникальных треков</small><strong id="statsUnique">0</strong><span>по названию и артисту</span></article><article class="insight-card"><small>Исполнителей</small><strong id="statsArtists">0</strong><span>в истории</span></article><article class="insight-card"><small>Время музыки</small><strong id="statsTime">—</strong><span>оценка по длительности треков</span></article></div>
-            <div class="insights-columns"><section class="insight-ranking"><div class="insight-subheading"><strong>Топ исполнителей</strong><small>по числу записей</small></div><div id="statsTopArtists" class="insight-bars"><p class="insight-empty">Пока недостаточно данных</p></div></section><section class="insight-ranking"><div class="insight-subheading"><strong>Часто звучат</strong><small>любимые повторы</small></div><div id="statsTopTracks" class="insight-bars"><p class="insight-empty">Пока недостаточно данных</p></div></section></div>
+        <section class="surface history-page-surface history-redesign">
+          <header class="history-hero">
+            <div class="history-hero-copy">
+              <div class="eyebrow"><span class="history-live-dot"></span> ALICE CONTROL <span class="history-hero-slash">/</span> ТВОЯ МУЗЫКА</div>
+              <h2>История<span class="history-title-count" id="historyCount">0</span></h2>
+              <p id="historyStatus">Здесь собраны треки, которые звучали на твоих устройствах.</p>
+              <div class="history-hero-caption"><span class="history-hero-spark">✦</span> Каждое прослушивание остаётся в твоей музыкальной хронике</div>
+            </div>
+            <div class="history-hero-actions">
+              <button class="button quiet" id="historyRefresh" type="button"><svg><use href="#i-refresh"/></svg><span>Обновить</span></button>
+              <button class="button quiet history-clear-action" id="historyClear" type="button"><svg><use href="#i-close"/></svg><span>Очистить</span></button>
+            </div>
+            <div class="history-hero-orb" aria-hidden="true"><span>♫</span><i></i><b></b></div>
+          </header>
+
+          <section class="history-overview-metrics" aria-label="Сводка прослушиваний">
+            <article class="history-metric-card history-metric-primary"><span class="history-metric-icon"><svg><use href="#i-music"/></svg></span><small>Прослушиваний</small><strong id="statsTotal">0</strong><span>всего записей</span></article>
+            <article class="history-metric-card"><span class="history-metric-icon"><svg><use href="#i-music"/></svg></span><small>Уникальных треков</small><strong id="statsUnique">0</strong><span>разных композиций</span></article>
+            <article class="history-metric-card"><span class="history-metric-icon"><svg><use href="#i-artist"/></svg></span><small>Исполнителей</small><strong id="statsArtists">0</strong><span>в твоей истории</span></article>
+            <article class="history-metric-card"><span class="history-metric-icon"><svg><use href="#i-clock"/></svg></span><small>Время музыки</small><strong id="statsTime">—</strong><span>по длительности треков</span></article>
           </section>
-          <div class="history-view-tabs" id="historyViewTabs" role="tablist" aria-label="Разделы истории"><button class="history-view-tab is-active" type="button" data-history-view="tracks" role="tab" aria-pressed="true"><span>♫</span> Треки</button><button class="history-view-tab" type="button" data-history-view="artists" role="tab" aria-pressed="false"><span>♬</span> Исполнители</button></div>
-          <div class="history-toolbar" id="historyToolbar"><label class="history-search-wrap"><svg><use href="#i-search"/></svg><input id="historySearch" type="search" placeholder="Найти трек, исполнителя, альбом или устройство…" autocomplete="off"></label><div class="history-sort-control" id="historySortControl"><span>Сортировка</span><div class="history-sort-picker"><button class="history-sort-trigger" id="historySortTrigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span id="historySortLabel">Сначала новые</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="history-sort-menu" id="historySortMenu" role="listbox" aria-label="Сортировка истории" hidden></div></div><span class="history-visible-count" id="historyVisibleCount">0</span></div></div>
-          <div class="history-artist-grid" id="historyArtistGrid" hidden></div>
+
+          <div class="history-section-bar">
+            <div class="history-view-tabs" id="historyViewTabs" role="tablist" aria-label="Разделы истории">
+              <button class="history-view-tab is-active" type="button" data-history-view="tracks" role="tab" aria-pressed="true"><svg><use href="#i-music"/></svg><span>Треки</span></button>
+              <button class="history-view-tab" type="button" data-history-view="artists" role="tab" aria-pressed="false"><svg><use href="#i-artist"/></svg><span>Исполнители</span></button>
+              <button class="history-view-tab" type="button" data-history-view="insights" role="tab" aria-pressed="false"><svg><use href="#i-history"/></svg><span>Статистика</span></button>
+            </div>
+            <span class="history-local-badge"><i></i> Хранится на этом компьютере</span>
+          </div>
+
+          <section class="history-tracks-view" id="historyTracksView">
+            <div class="history-filter-row">
+              <div class="history-period-switch" id="historyPeriodSwitch" role="group" aria-label="Период истории">
+                <button type="button" data-history-period="all" class="is-active" aria-pressed="true">Всё время</button>
+                <button type="button" data-history-period="today" aria-pressed="false">Сегодня</button>
+                <button type="button" data-history-period="week" aria-pressed="false">7 дней</button>
+                <button type="button" data-history-period="month" aria-pressed="false">30 дней</button>
+              </div>
+            </div>
+            <div class="history-toolbar" id="historyToolbar">
+              <label class="history-search-wrap"><svg><use href="#i-search"/></svg><input id="historySearch" type="search" placeholder="Найти трек, исполнителя, альбом или устройство…" autocomplete="off"></label>
+              <div class="history-sort-control" id="historySortControl"><span>Сортировка</span><div class="history-sort-picker"><button class="history-sort-trigger" id="historySortTrigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span id="historySortLabel">Сначала новые</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="history-sort-menu" id="historySortMenu" role="listbox" aria-label="Сортировка истории" hidden></div></div><span class="history-visible-count" id="historyVisibleCount">0</span></div>
+            </div>
+            <div class="history-list" id="historyList"><div class="history-empty"><span class="history-empty-icon">◷</span><strong>История пока пуста</strong><small>Включи музыку на станции или переключи вывод на наушники. Новые треки будут записываться автоматически.</small></div></div>
+          </section>
+
+          <section class="history-artists-view" id="historyArtistsView" hidden>
+            <div class="history-view-intro"><div><div class="eyebrow">ТВОИ ЛЮБИМЫЕ ГОЛОСА</div><h3>Исполнители</h3><p>Кто чаще всего звучит в твоей истории.</p></div><span class="history-view-count" id="historyArtistCount">0 артистов</span></div>
+            <div class="history-artist-grid" id="historyArtistGrid"></div>
+          </section>
+
+          <section class="history-insights-view" id="historyInsightsPanel" hidden>
+            <div class="history-view-intro"><div><div class="eyebrow">ТВОЯ МУЗЫКАЛЬНАЯ АНАЛИТИКА</div><h3>Музыкальные привычки</h3><p>Небольшой срез того, что звучало у тебя последнее время.</p></div><span class="history-view-count">По всей истории</span></div>
+            <section class="history-activity-card"><div class="history-activity-heading"><div><strong>Активность за неделю</strong><small>Количество записанных прослушиваний по дням</small></div><span class="history-activity-total" id="historyActivityTotal">0 за 7 дней</span></div><div class="history-activity-chart" id="historyActivityChart" role="img" aria-label="График прослушиваний за последние семь дней"></div></section>
+            <div class="insights-columns history-insights-columns"><section class="insight-ranking"><div class="insight-subheading"><strong>Топ исполнителей</strong><small>по числу записей</small></div><div id="statsTopArtists" class="insight-bars"><p class="insight-empty">Пока недостаточно данных</p></div></section><section class="insight-ranking"><div class="insight-subheading"><strong>Часто звучат</strong><small>любимые повторы</small></div><div id="statsTopTracks" class="insight-bars"><p class="insight-empty">Пока недостаточно данных</p></div></section></div>
+          </section>
+
           <section class="history-artist-detail" id="historyArtistDetail" hidden><button class="history-back-button" id="historyArtistBack" type="button">‹ Назад к исполнителям</button><div class="history-artist-hero"><div class="history-artist-hero-cover no-cover" id="historyArtistHero"><span></span></div><div><div class="eyebrow">ИСПОЛНИТЕЛЬ ИЗ ТВОЕЙ ИСТОРИИ</div><h3 id="historyArtistName">Исполнитель</h3><p id="historyArtistMeta"></p></div></div><div class="history-artist-track-list" id="historyArtistTracks"></div></section>
-          <div class="history-list" id="historyList"><div class="history-empty"><span class="history-empty-icon">◷</span><strong>История пока пуста</strong><small>Включи музыку на станции или переключи вывод на наушники. Новые треки будут записываться автоматически.</small></div></div>
         </section>
       </section>
 

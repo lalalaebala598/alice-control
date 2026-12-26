@@ -411,8 +411,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.49"'));
-  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.49"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.50"'));
+  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.50"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -511,7 +511,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(app.includes("historyCoverCache.set(job.key,result.data)"));
   assert.ok(app.includes("historyCoverActive<HISTORY_COVER_CONCURRENCY"));
   assert.ok(app.includes("formatHistoryDuration"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.49"'));
+  assert.ok(updater.includes('APP_VERSION = "3.0.50"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -739,8 +739,8 @@ test("3.0.15 releases the idle WebGL render loop when motion is disabled", () =>
   assert.match(app, /refresh\(\); \}, 4000\)/);
   assert.ok(app.includes("else if (clockDisplay)"));
   assert.ok(app.includes("window.setTimeout(() => queueRenderFrame(), 1000)"));
-  assert.ok(html.includes("ALICE CONTROL 3.0.44"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.49"'));
+  assert.ok(html.includes("ALICE CONTROL 3.0.50"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.50"'));
 });
 
 
@@ -790,7 +790,7 @@ test("installer redirects drive-root installs and migrates Windows autostart", (
 });
 
 test("3.0.23 redesigns the liked library into searchable tabs with sorting", () => {
-  assert.ok(html.includes("ALICE CONTROL 3.0.44"));
+  assert.ok(html.includes("ALICE CONTROL 3.0.50"));
   assert.match(html, /data-liked-view="tracks"/);
   assert.match(html, /data-liked-view="artists"/);
   assert.match(html, /data-liked-view="disliked"/);
@@ -820,6 +820,20 @@ test('liked navigation and category tabs use dedicated heart, artist, and dislik
   assert.match(html, /data-liked-view="artists"[^>]*><svg><use href="#i-artist"\/>/);
   assert.match(html, /data-liked-view="disliked"[^>]*><svg><use href="#i-thumb-down"\/>/);
   assert.match(styles, /\.nav-item\[data-page="liked"\] svg\{color:#ff5578/);
+});
+
+test("3.0.50 rebuilds listening history into tracks, artists, and insights workspaces", () => {
+  for (const id of ["historyTracksView", "historyArtistsView", "historyInsightsPanel", "historyActivityChart", "historyPeriodSwitch", "historyArtistCount", "historyActivityTotal"]) assert.ok(html.includes('id="' + id + '"'));
+  assert.match(html, /data-history-view="insights"/);
+  assert.match(html, /data-history-period="week"/);
+  assert.match(app, /function historyPeriodMatches\(item\)/);
+  assert.match(app, /function filteredHistoryItems\(\)/);
+  assert.match(app, /function renderHistoryActivity\(\)/);
+  assert.match(app, /listeningHistoryView=\["tracks","artists","insights"\]/);
+  assert.match(styles, /\.history-redesign/);
+  assert.match(styles, /\.history-metric-card/);
+  assert.match(styles, /\.history-activity-chart/);
+  assert.match(updater, /APP_VERSION = "3\.0\.50"/);
 });
 
 test("listening history has dedicated artist profiles and a branded sort picker", () => {
@@ -864,7 +878,7 @@ test("artist profiles expose the full catalog, genres, biography and playable to
   assert.match(app, /profileTopTracks/);
   assert.match(app, /profileAlbums/);
   assert.match(app, /backend\.playLibraryItem\(selected,\s*"album"/);
-  assert.match(app, /openArtistFromTrack\(artist\.name,null\)/);
+  assert.match(app, /openHistoryArtist\(artist\.name\)/);
   assert.match(styles, /\.artist-profile-bio/);
   assert.match(styles, /\.artist-profile-genre/);
 });
@@ -926,7 +940,7 @@ test("3.0.44 Smart Home actions update controls in place and never refresh the w
   assert.doesNotMatch(app.match(/function smartHomeActionResult\(raw\) \{[\s\S]*?\n\}/)?.[0] || "", /refreshSmartHome/);
 });
 
-test("3.0.49 provides a configurable Winter Wonderland with persistent presets and safe effects", () => {
+test("3.0.50 provides a configurable Winter Wonderland with persistent presets and safe effects", () => {
   assert.match(html, /id="winterModeToggle"/);
   assert.match(html, /data-winter-theme="frost"/);
   assert.match(html, /data-winter-theme="cozy"/);
