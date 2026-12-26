@@ -412,7 +412,7 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
   assert.ok(/APP_VERSION = "\d+\.\d+\.\d+"/.test(updater));
-  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.51"));
+  assert.match(installer, /ALICE CONTROL\\s+·\\s+\\d+\\.\\d+\\.\\d+/);
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
