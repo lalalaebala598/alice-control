@@ -612,7 +612,9 @@ def load_library(x_token: str, force_refresh: bool = False) -> dict[str, Any]:
     """Return a local snapshot instantly; refresh from Yandex only on first load or explicit sync."""
     if not force_refresh:
         cached = _read_library_cache(x_token)
-        if cached:
+        # 4.0 introduces liked albums. Refresh pre-4.0 snapshots once so the
+        # new tab does not look empty until the user manually syncs.
+        if cached and "likedAlbums" in cached:
             return cached
     client = _client(x_token)
     try:
