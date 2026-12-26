@@ -27,6 +27,22 @@ test('every backend slot called by the UI is exposed by the Python backend', () 
   assert.deepEqual(missing, []);
 });
 
+test('major 4.0 UI exposes liked albums and primary station selection', () => {
+  assert.match(html, /data-liked-view="albums"/);
+  assert.match(html, /id="likedAlbumsGrid"/);
+  assert.match(html, /id="winterSettingsPanel"/);
+  assert.match(app, /function renderLikedAlbums\(/);
+  assert.match(app, /setPrimaryStation\(key\)/);
+  assert.match(main, /def setPrimaryStation\(/);
+});
+
+test('headphone volume uses one-percent immediate control and persists on the backend', () => {
+  assert.match(app, /const step = pcPlaybackMode \? 1 : 5/);
+  assert.match(app, /backend\?\.setPcVolume\(value\)/);
+  assert.match(main, /"headphone_volume": headphone_volume/);
+  assert.match(main, /save_preferences\(self\.preferences\)/);
+});
+
 test('music UI uses the custom picker and exposes conditional station seeking', () => {
   assert.match(html, /id="modelPickerMenu"/);
   assert.doesNotMatch(html, /<select[^>]*id="modelSelect"/);
