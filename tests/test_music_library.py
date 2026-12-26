@@ -389,3 +389,70 @@ class MusicLibraryArtistProfileFallbackTests(unittest.TestCase):
         self.assertEqual(result["albums"][0]["id"], "601")
         self.assertEqual(result["topTracks"][0]["id"], "901")
         self.assertEqual(result["topTracks"][0]["title"], "Fallback Track")
+
+
+class PlaylistLibraryTests(unittest.TestCase):
+    def test_playlist_item_keeps_owner_kind_and_revision(self):
+        item = music_library._playlist_item({
+            "kind": 17, "title": "Road mix", "track_count": 8, "revision": 4,
+            "owner": {"uid": 42}, "cover_uri": "https://example.test/cover",
+        })
+        self.assertEqual(item["id"], "17")
+        self.assertEqual(item["ownerId"], "42")
+        self.assertEqual(item["trackCount"], 8)
+        self.assertEqual(item["revision"], 4)
+
+    def test_load_user_playlists_returns_only_owned_playlists(self):
+        class Client:
+            def users_playlists_list(self):
+                return [
+                    {"kind": 1, "title": "One", "owner": {"uid": 42}, "track_count": 2},
+                    {"kind": 2, "title": "No owner", "track_count": 1},
+                ]
+        result = music_library._load_user_playlists(Client())
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["title"], "One")
+        self.assertEqual(result[0]["ownerId"], "42")
+
+    def test_add_track_uses_account_owner_and_playlist_revision(self):
+        class Playlist:
+            revision = 9
+            tracks = []
+        class Client:
+            me = {"account": {"uid": 42}}
+            def users_playlists(self, kind, user_id=None):
+                self.assertions = (kind, user_id)
+                return Playlist()
+            def users_playlists_insert_track(self, kind, track_id, album_id, at=0, revision=1, user_id=None):
+                self.inserted = (kind, track_id, album_id, at, revision, user_id)
+                return {"kind": kind}
+        client = Client()
+        with patch.object(music_library, "_client", return_value=client), \
+             patch.object(music_library, "_invalidate_library_cache") as invalidate:
+            result = music_library.add_track_to_playlist("token", "17", "42", "123", "456")
+        self.assertTrue(result["ok"])
+        self.assertEqual(client.assertions, (17, 42))
+        self.assertEqual(client.inserted, (17, 123, 456, 0, 9, 42))
+        invalidate.assert_called_once_with("token")
+
+    def test_add_track_does_not_duplicate_existing_track(self):
+        class Playlist:
+            revision = 3
+            tracks = [{"id": 123}]
+        class Client:
+            me = {"account": {"uid": 42}}
+            def users_playlists(self, kind, user_id=None):
+                return Playlist()
+            def users_playlists_insert_track(self, *args, **kwargs):
+                raise AssertionError("duplicate must not be inserted")
+        with patch.object(music_library, "_client", return_value=Client()), \
+             patch.object(music_library, "_invalidate_library_cache"):
+            result = music_library.add_track_to_playlist("token", "17", "42", "123", "456")
+        self.assertTrue(result["alreadyPresent"])
+
+    def test_add_track_rejects_playlist_from_another_account(self):
+        class Client:
+            me = {"account": {"uid": 99}}
+        with patch.object(music_library, "_client", return_value=Client()):
+            with self.assertRaises(music_library.MusicLibraryError):
+                music_library.add_track_to_playlist("token", "17", "42", "123", "456")
