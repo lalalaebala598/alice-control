@@ -425,7 +425,9 @@ class PlaylistLibraryTests(unittest.TestCase):
                 return Playlist()
             def users_playlists_insert_track(self, kind, track_id, album_id, at=0, revision=1, user_id=None):
                 self.inserted = (kind, track_id, album_id, at, revision, user_id)
+                self.inserted_track = {"id": track_id}
                 return {"kind": kind}
+
         client = Client()
         with patch.object(music_library, "_client", return_value=client), \
              patch.object(music_library, "_invalidate_library_cache") as invalidate:
@@ -505,9 +507,9 @@ class LikedAlbumCollectionTests(unittest.TestCase):
         class AlbumClient:
             def users_likes_albums(self):
                 return [
-                    {"data": {"id": 101, "title": "First Album", "artists": [{"name": "Artist"}], "year": 2024}},
-                    {"data": {"id": 101, "title": "First Album", "artists": [{"name": "Artist"}], "year": 2024}},
-                    {"data": {"id": 202, "title": "Second Album", "artists": [{"name": "Other"}]}},
+                    {"album": {"id": 101, "title": "First Album", "artists": [{"name": "Artist"}], "year": 2024}},
+                    {"album": {"id": 101, "title": "First Album", "artists": [{"name": "Artist"}], "year": 2024}},
+                    {"album": {"id": 202, "title": "Second Album", "artists": [{"name": "Other"}]}},
                 ]
         result = music_library._load_liked_albums(AlbumClient())
         self.assertEqual([item["id"] for item in result], ["101", "202"])
