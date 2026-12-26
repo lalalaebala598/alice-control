@@ -833,7 +833,7 @@ test("3.0.50 rebuilds listening history into tracks, artists, and insights works
   assert.match(styles, /\.history-redesign/);
   assert.match(styles, /\.history-metric-card/);
   assert.match(styles, /\.history-activity-chart/);
-  assert.match(updater, /APP_VERSION = "3\.0\.50"/);
+  assert.match(updater, /APP_VERSION = "3\.0\.51"/);
 });
 
 test("listening history has dedicated artist profiles and a branded sort picker", () => {
