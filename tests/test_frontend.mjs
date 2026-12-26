@@ -1039,3 +1039,15 @@ test('playlist cards open their contents and load tracks through the backend', (
   assert.match(app, /backend\.loadPlaylistTracks\(/);
   assert.match(app, /backend\.playlistTracksReady\.connect\(renderPlaylistTracksResult\)/);
 });
+
+
+
+test('the current track can be added to a playlist from every player surface', () => {
+  for (const id of ['overviewAddPlaylistButton', 'musicAddPlaylistButton', 'expandedAddPlaylist', 'miniPlayerAddPlaylist']) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(app, /function openCurrentTrackPlaylistPicker\(\)/);
+  assert.match(app, /backend\.addCurrentTrackToPlaylist\(/);
+  assert.match(main, /def addCurrentTrackToPlaylist\(/);
+  assert.match(musicLibrary, /def add_current_track_to_playlist\(/);
+});
