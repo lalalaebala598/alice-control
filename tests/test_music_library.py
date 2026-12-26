@@ -419,7 +419,7 @@ class PlaylistLibraryTests(unittest.TestCase):
             revision = 9
             tracks = []
         class PlaylistWithTracks:
-            revision = 10
+            revision = 9
             def __init__(self, tracks):
                 self.tracks = list(tracks)
         class Client:
