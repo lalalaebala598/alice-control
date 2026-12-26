@@ -1313,6 +1313,23 @@ class Backend(QObject):
             self.deviceError.emit(key, "Не удалось изменить громкость. Проверь сеть и повтори попытку.")
 
     @Slot(result=str)
+    def getPrimaryStation(self):
+        return str(self.preferences.get("primary_station_key") or "")
+
+    @Slot(str, result=str)
+    def setPrimaryStation(self, device_key):
+        key = str(device_key or "").strip()
+        if key and key not in self.devices:
+            return json.dumps({"ok": False, "error": "Станция не найдена."}, ensure_ascii=False)
+        self.preferences = {**self.preferences, "primary_station_key": key}
+        try:
+            self.preferences = save_preferences(self.preferences)
+            return json.dumps({"ok": True, "device_key": key}, ensure_ascii=False)
+        except Exception as error:
+            logger.info("Не удалось сохранить основную станцию: %s", type(error).__name__)
+            return json.dumps({"ok": False, "error": "Не удалось сохранить основную станцию."}, ensure_ascii=False)
+
+    @Slot(result=str)
     def getAudioOutputs(self):
         devices = []
         for device in QMediaDevices.audioOutputs():
