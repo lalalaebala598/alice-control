@@ -2618,3 +2618,9 @@ html[data-theme="light"] .playlist-picker-dialog{background:linear-gradient(155d
 html[data-theme="light"] .playlist-picker-item{color:#292333;border-color:rgba(50,40,65,.1);background:rgba(50,40,65,.025)}
 html[data-theme="light"] .playlist-picker-header p,html[data-theme="light"] .playlist-picker-copy small{color:#777083}
 @media(max-width:600px){.playlist-picker-overlay{padding:10px}.playlist-picker-dialog{max-height:calc(100vh - 20px);padding:17px;border-radius:20px}.liked-library-tabs{gap:4px}.liked-library-tab{padding:0 9px;font-size:11px}.liked-playlist-grid{grid-template-columns:1fr}}
+
+
+.liked-playlist-detail{margin-top:8px;animation:liked-panel-in .22s ease both}
+.liked-playlist-detail .liked-section-heading{align-items:center}
+.liked-playlist-detail .liked-section-heading button svg{width:14px;height:14px;transform:rotate(90deg)}
+.playlist-library-card:hover{border-color:rgba(193,139,234,.42);background:rgba(174,123,220,.075);box-shadow:0 10px 24px rgba(0,0,0,.14)}
