@@ -2155,7 +2155,7 @@ let lastModelAnimationKey = "";
 function setModelAnimation(state) {
   const alice = (state.alice_state || "").toUpperCase();
   const animationKey = alice + "|" + String(state.playing === true);
-  if (animationKey === lastModelAnimationKey) return;
+  if (animationKey === lastModelAnimationKey && renderer) return;
   lastModelAnimationKey = animationKey;
   const listening = ["LISTENING", "RECOGNIZING", "LISTEN"].includes(alice);
   const processing = ["THINKING", "PROCESSING", "COMPUTING"].includes(alice);
