@@ -480,7 +480,7 @@ test("1.6.9 has dedicated liked tracks, artist details and sequential play-all",
   assert.match(html, /id="likedArtistsGrid"/);
   assert.match(html, /id="artistProfileOverlay"/);
   assert.match(app, /function startLikedQueue\(tracks\)/);
-  assert.match(app, /liked: \["Мне нравится", "МОЯ МУЗЫКА"\]/);
+  assert.match(app, /liked: \["Моё", "МОЯ МУЗЫКА"\]/);
   assert.match(app, /button\.addEventListener\("click", \(\) => go\("liked"\)\)/);
   assert.match(app, /if \(page === "liked" && backend && authConnected && !musicLibrary\)/);
   assert.match(app, /function openArtistProfile\(artist/);
