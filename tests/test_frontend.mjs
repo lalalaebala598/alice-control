@@ -411,8 +411,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.48"'));
-  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.48"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.49"'));
+  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.49"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -503,8 +503,15 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(html.includes('id="historyArtistGrid"'));
   assert.ok(!html.includes('id="historyExport"'));
   assert.ok(app.includes("function renderFilteredListeningHistory()"));
+  assert.ok(app.includes("const HISTORY_COVER_CONCURRENCY=4"));
+  assert.ok(app.includes("function pumpHistoryCoverQueue()"));
+  assert.ok(app.includes("function queueHistoryCover(image,item)"));
+  assert.ok(app.includes("const historyCoverObserver=typeof IntersectionObserver"));
+  assert.ok(app.includes("const HISTORY_COVER_CACHE_LIMIT=300"));
+  assert.ok(app.includes("historyCoverCache.set(job.key,result.data)"));
+  assert.ok(app.includes("historyCoverActive<HISTORY_COVER_CONCURRENCY"));
   assert.ok(app.includes("formatHistoryDuration"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.48"'));
+  assert.ok(updater.includes('APP_VERSION = "3.0.49"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -733,7 +740,7 @@ test("3.0.15 releases the idle WebGL render loop when motion is disabled", () =>
   assert.ok(app.includes("else if (clockDisplay)"));
   assert.ok(app.includes("window.setTimeout(() => queueRenderFrame(), 1000)"));
   assert.ok(html.includes("ALICE CONTROL 3.0.44"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.48"'));
+  assert.ok(updater.includes('APP_VERSION = "3.0.49"'));
 });
 
 
@@ -919,7 +926,7 @@ test("3.0.44 Smart Home actions update controls in place and never refresh the w
   assert.doesNotMatch(app.match(/function smartHomeActionResult\(raw\) \{[\s\S]*?\n\}/)?.[0] || "", /refreshSmartHome/);
 });
 
-test("3.0.48 provides a configurable Winter Wonderland with persistent presets and safe effects", () => {
+test("3.0.49 provides a configurable Winter Wonderland with persistent presets and safe effects", () => {
   assert.match(html, /id="winterModeToggle"/);
   assert.match(html, /data-winter-theme="frost"/);
   assert.match(html, /data-winter-theme="cozy"/);
