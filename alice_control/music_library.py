@@ -530,6 +530,27 @@ def load_playlist_tracks(x_token: str, playlist_id: str, owner_id: str) -> dict[
         raise MusicLibraryError("Не удалось загрузить треки этого плейлиста.") from error
 
 
+def add_current_track_to_playlist(x_token: str, playlist_id: str, owner_id: str,
+                                  raw_track_id: str, title: str, artist: str, album: str = "") -> dict[str, Any]:
+    """Resolve the current station track against the Yandex catalog before inserting it."""
+    if not str(title or "").strip():
+        raise MusicLibraryError("Станция не передала название текущего трека.")
+    client = _client(x_token, timeout=15)
+    resolved_id = _resolve_track_id(client, str(raw_track_id or ""), title, artist, album)
+    try:
+        tracks = client.tracks([resolved_id])
+        track = _hydrate_track(client, tracks[0]) if tracks else None
+    except Exception as error:
+        logger.info("Could not load current track metadata for playlist: %s", type(error).__name__)
+        track = None
+    album_id = str((_track_item(track).get("albumId") if track else "") or "")
+    if not album_id:
+        raise MusicLibraryError("Не удалось определить альбом текущего трека в каталоге Яндекс Музыки.")
+    result = add_track_to_playlist(x_token, playlist_id, owner_id, resolved_id, album_id)
+    result["trackId"] = resolved_id
+    return result
+
+
 def add_track_to_playlist(x_token: str, playlist_id: str, owner_id: str,
                           track_id: str, album_id: str) -> dict[str, Any]:
     """Insert a catalog track into one of the authenticated user's playlists."""
