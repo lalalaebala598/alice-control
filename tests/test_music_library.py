@@ -239,21 +239,23 @@ if __name__ == "__main__":
     unittest.main()
 
 class MusicLibraryFastSyncTests(unittest.TestCase):
-    def test_load_library_skips_albums_and_builds_artist_collection(self):
+    def test_load_library_includes_liked_albums_and_artist_collection(self):
         class LibraryClient(FakeClient):
             me = {"account": {"display_name": "Nikita"}}
             def users_likes_tracks(self):
                 return [{"id": 11, "title": "Track A", "artists": [{"id": 7, "name": "Artist A", "cover": {"uri": "artist/cover"}}]},
                         {"id": 12, "title": "Track B", "artists": [{"id": 7, "name": "Artist A"}]}]
             def users_dislikes_tracks(self): return []
-            def users_likes_albums(self): raise AssertionError("Album endpoint must not be called")
+            def users_likes_albums(self):
+                return [{"album": {"id": 101, "title": "Album A", "artists": [{"name": "Artist A"}], "cover_uri": "albums/cover"}}]
         with patch.object(music_library, "_client", return_value=LibraryClient()):
-            result = music_library.load_library("x-token")
+            result = music_library.load_library("x-token", force_refresh=True)
         self.assertEqual(len(result["likedTracks"]), 2)
         self.assertEqual(result["artists"][0]["id"], "7")
         self.assertEqual(result["artists"][0]["trackCount"], 2)
         self.assertEqual(result["artists"][0]["cover"], "https://artist/cover")
-        self.assertNotIn("albums", result)
+        self.assertEqual(result["likedAlbums"][0]["id"], "101")
+        self.assertTrue(result["likedAlbumsSyncedAt")
 
 
 class MusicLibraryArtistHydrationTests(unittest.TestCase):
