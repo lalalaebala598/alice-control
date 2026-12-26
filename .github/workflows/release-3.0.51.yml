@@ -1,8 +1,7 @@
 name: Build and publish Alice Control 3.0.51
 on:
   push:
-    tags: [v3.0.51]
-  workflow_dispatch:
+    branches: [main, release/3.0.51]
 
 permissions:
   contents: write
@@ -71,7 +70,7 @@ jobs:
             artifacts/AliceControlSetup.exe.sha256
           if-no-files-found: error
       - name: Publish stable GitHub Release
-        if: github.ref == 'refs/tags/v3.0.51'
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v3.0.51
