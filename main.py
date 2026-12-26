@@ -1633,48 +1633,42 @@ class Backend(QObject):
         threading.Thread(target=self._pc_return_worker, args=(self._pc_station_key, position, playing), daemon=True).start()
 
     def _pc_return_worker(self, device_key, position, playing):
+        """Resume the already-paused Station track at the live local-player position.
+
+        Do not issue a catalogue play command here: that makes Alice announce the
+        track and starts it from zero. The Station has deliberately been paused,
+        not stopped, when audio was handed to the PC, so seek + play is the
+        seamless handoff path.
+        """
         try:
             device = self._device(device_key)
             if not device:
                 raise MusicLibraryError("Станция, на которую нужно вернуть звук, не найдена.")
 
-            # The Station was paused when the PC stream started. It may now be
-            # holding a completely different track, so seeking it would resume
-            # stale audio. Re-select the exact track currently heard locally,
-            # verify the Station accepted it, and only then restore its position.
-            track = dict(getattr(self, "_pc_track", {}) or {})
-            track_id = str(track.get("trackId") or "").split(":", 1)[0].strip()
-            title = str(track.get("title") or "").strip()
-            artist = str(track.get("artist") or "").strip()
-            if not track_id or not title:
-                raise MusicLibraryError("Не удалось определить текущий трек в наушниках.")
-
-            target = prepare_library_playback(self.x_token, "track", track_id, title, artist)
-            result = asyncio.run(self._send_and_verify_library_playback(device, target))
-            if not result.get("ok"):
-                raise MusicLibraryError(result.get("error") or "Станция не подтвердила запуск текущего трека.")
-
-            seek_result = asyncio.run(asyncio.wait_for(
-                self.glagol.control(device, "seek", max(0, int(position))), timeout=7.0
+            target_position = max(0, int(position))
+            # The Station still owns the original playback session. Seek it in
+            # place, then resume only if the local player was actually playing.
+            asyncio.run(asyncio.wait_for(
+                self.glagol.control(device, "seek", target_position), timeout=5.0
             ))
             if playing:
-                asyncio.run(asyncio.wait_for(self.glagol.control(device, "play"), timeout=8.0))
+                asyncio.run(asyncio.wait_for(self.glagol.control(device, "play"), timeout=5.0))
             else:
-                asyncio.run(asyncio.wait_for(self.glagol.control(device, "pause"), timeout=5.0))
+                asyncio.run(asyncio.wait_for(self.glagol.control(device, "pause"), timeout=4.0))
 
-            state = asyncio.run(self.glagol.read_state(device, timeout_seconds=1.2))
+            state = asyncio.run(self.glagol.read_state(device, timeout_seconds=1.0))
             if state:
                 self._record_playing_state(device_key, device, state)
                 self.stateUpdated.emit(json.dumps(state, ensure_ascii=False))
             self.pcReturnReady.emit(json.dumps({
                 "ok": True, "device_key": device_key, "playing": bool(playing),
-                "position": max(0, int(position)), "track_id": track_id,
+                "position": target_position,
             }, ensure_ascii=False))
         except Exception as error:
             logger.info("Station return failed (%s): %s", type(error).__name__, str(error)[:180])
             self.pcReturnReady.emit(json.dumps({
                 "ok": False,
-                "error": "Не удалось вернуть текущий трек на станцию. Воспроизведение в наушниках продолжено.",
+                "error": "Не удалось вернуть звук на станцию. Воспроизведение в наушниках продолжено.",
             }, ensure_ascii=False))
 
     @Slot(str)
