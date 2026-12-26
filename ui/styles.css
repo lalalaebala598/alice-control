@@ -2713,3 +2713,14 @@ html[data-theme="light"] .playlist-picker-add{color:#76529a;border-color:rgba(11
 .sidebar::-webkit-scrollbar-thumb{border-radius:8px;background:rgba(193,151,226,.24)}
 .station-primary.is-saving{min-width:132px;opacity:.82;cursor:progress}
 .station-primary[aria-pressed="true"]{border-color:rgba(164,224,190,.34);background:rgba(88,174,124,.12);color:#b9f1ce}
+
+
+/* Dynamic artwork-derived light for artist portraits and history cards */
+.artist-card-cover.has-artwork-accent,.artist-profile-cover.has-artwork-accent,.history-artist-cover.has-artwork-accent{
+  box-shadow:0 0 0 1px var(--artist-accent-soft),0 0 22px var(--artist-accent),0 10px 32px rgba(0,0,0,.24);
+  transition:box-shadow .35s ease,filter .35s ease;
+}
+.artist-card:hover .artist-card-cover.has-artwork-accent,.history-artist-card:hover .history-artist-cover.has-artwork-accent{
+  box-shadow:0 0 0 1px var(--artist-accent),0 0 30px var(--artist-accent),0 12px 38px rgba(0,0,0,.3);
+  filter:saturate(1.08);
+}
