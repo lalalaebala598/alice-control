@@ -1989,24 +1989,47 @@ function likedArtistsFromTracks(library) {
 let activeAlbumContext = null;
 function ensureAlbumDetailDialog(){
   let overlay=el("likedAlbumDetailOverlay");
-  if(overlay)return overlay;
-  overlay=document.createElement("div");overlay.id="likedAlbumDetailOverlay";overlay.className="album-detail-overlay";overlay.hidden=true;
-  overlay.innerHTML='<section class="album-detail-dialog" role="dialog" aria-modal="true" aria-labelledby="likedAlbumDetailTitle"><header class="album-detail-header"><button type="button" class="album-detail-back" id="likedAlbumDetailBack" aria-label="Закрыть альбом">‹</button><div class="album-detail-heading"><span class="eyebrow">АЛЬБОМ</span><h2 id="likedAlbumDetailTitle">Альбом</h2><div id="likedAlbumDetailArtist" class="album-detail-artist"></div><small id="likedAlbumDetailMeta"></small></div><div id="likedAlbumDetailCover" class="album-detail-hero-cover"></div></header><div id="likedAlbumTracksGrid" class="album-detail-tracks"><div class="empty-state">Загружаем треки альбома…</div></div></section>';
-  document.body.append(overlay);
-  overlay.addEventListener("click",event=>{if(event.target===overlay)closeAlbumDetail();});
-  overlay.querySelector("#likedAlbumDetailBack").addEventListener("click",closeAlbumDetail);
+  if(!overlay){
+    overlay=document.createElement("div");overlay.id="likedAlbumDetailOverlay";overlay.className="album-detail-overlay";overlay.hidden=true;
+    overlay.innerHTML='<section class="album-detail-dialog" role="dialog" aria-modal="true" aria-labelledby="likedAlbumDetailTitle"><header class="album-detail-header"><button type="button" class="album-detail-back" id="likedAlbumDetailBack" aria-label="Назад к альбомам">‹</button><div class="album-detail-heading"><span class="eyebrow">АЛЬБОМ</span><h2 id="likedAlbumDetailTitle">Альбом</h2><div id="likedAlbumDetailArtist" class="album-detail-artist"></div><small id="likedAlbumDetailMeta"></small></div><div id="likedAlbumDetailCover" class="album-detail-hero-cover"></div></header><div id="likedAlbumTracksGrid" class="album-detail-tracks"><div class="empty-state">Загружаем треки альбома…</div></div></section>';
+    document.body.append(overlay);
+  }
+  // The dialog is also rendered statically in index.html. Bind handlers in both
+  // cases instead of returning early and leaving the visible back button inert.
+  if(!overlay.dataset.albumDetailHandlersBound){
+    overlay.addEventListener("click",event=>{if(event.target===overlay)closeAlbumDetail();});
+    overlay.querySelector("#likedAlbumDetailBack")?.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();closeAlbumDetail();});
+    overlay.dataset.albumDetailHandlersBound="true";
+  }
   return overlay;
 }
-function closeAlbumDetail(){const overlay=el("likedAlbumDetailOverlay");if(!overlay)return;overlay.hidden=true;document.body.classList.remove("album-detail-open");activeAlbumContext=null;}
+function setAlbumDetailCover(album,fallbackTrack=null){
+  const cover=el("likedAlbumDetailCover");if(!cover)return;
+  const source=album?.cover?album:(fallbackTrack?.cover?{...album,cover:fallbackTrack.cover}:null);
+  if(!source){cover.replaceChildren();cover.classList.add("is-empty");return;}
+  cover.classList.remove("is-empty");
+  const current=cover.querySelector("img");
+  const wanted=String(source.cover||"");
+  if(current?.dataset.coverSource===wanted)return;
+  cover.replaceChildren();
+  const image=createLibraryCover({...source,kind:"album"},"album-detail-cover-image");
+  const img=image.querySelector("img");if(img)img.dataset.coverSource=wanted;
+  cover.append(image);
+}
+function closeAlbumDetail(){
+  const overlay=el("likedAlbumDetailOverlay");if(!overlay||overlay.hidden)return;
+  overlay.hidden=true;overlay.setAttribute("aria-hidden","true");
+  document.body.classList.remove("album-detail-open");activeAlbumContext=null;
+}
 function openAlbumDetail(album){
   if(!authConnected){toast("Сначала подключи аккаунт Яндекса.");return;}
-  activeAlbumContext=album;const overlay=ensureAlbumDetailDialog();
+  activeAlbumContext={...album};const overlay=ensureAlbumDetailDialog();
   el("likedAlbumDetailTitle").textContent=album.title||"Альбом";
   el("likedAlbumDetailMeta").textContent=[album.year,album.trackCount?album.trackCount+" треков":""].filter(Boolean).join(" · ")||"Альбом";
   const artist=el("likedAlbumDetailArtist");makeArtistLinks(artist,album.artist||"Исполнитель не указан",{artistIds:album.artistIds||[]});
-  const cover=el("likedAlbumDetailCover");cover.replaceChildren();const image=createLibraryCover({...album,kind:"album"},"album-detail-cover-image");cover.append(image);
+  setAlbumDetailCover(activeAlbumContext);
   el("likedAlbumTracksGrid").innerHTML='<div class="empty-state">Загружаем треки альбома…</div>';
-  overlay.hidden=false;document.body.classList.add("album-detail-open");
+  overlay.hidden=false;overlay.setAttribute("aria-hidden","false");document.body.classList.add("album-detail-open");
   if(backend?.loadAlbumTracks)backend.loadAlbumTracks(String(album.id||""));
   else el("likedAlbumTracksGrid").innerHTML='<div class="empty-state">Эта версия приложения не поддерживает просмотр треков альбома.</div>';
 }
@@ -2014,12 +2037,18 @@ function renderAlbumTracksResult(raw){
   let result;try{result=JSON.parse(raw);}catch{result={ok:false,error:"Не удалось прочитать ответ Яндекс Музыки."};}
   const grid=el("likedAlbumTracksGrid");if(!grid)return;
   if(!result.ok){grid.innerHTML="";const empty=document.createElement("div");empty.className="empty-state";empty.textContent=result.error||"Не удалось загрузить треки альбома.";grid.append(empty);return;}
-  const album=result.album||activeAlbumContext||{};
+  const responseAlbum=result.album||{};
+  const album={...(activeAlbumContext||{}),...responseAlbum,cover:responseAlbum.cover||activeAlbumContext?.cover||""};
+  activeAlbumContext=album;
   el("likedAlbumDetailTitle").textContent=album.title||"Альбом";
+  el("likedAlbumDetailMeta").textContent=[album.year,album.trackCount?album.trackCount+" треков":""].filter(Boolean).join(" · ")||"Альбом";
   const artist=el("likedAlbumDetailArtist");makeArtistLinks(artist,album.artist||"Исполнитель не указан",{artistIds:album.artistIds||[]});
+  setAlbumDetailCover(album,(result.tracks||[]).find(track=>track.cover));
   renderLikedTrackList(grid,result.tracks||[],"В этом альбоме пока нет доступных треков.");
 }
-document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!el("likedAlbumDetailOverlay")?.hidden)closeAlbumDetail();});
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&!el("likedAlbumDetailOverlay")?.hidden){event.preventDefault();closeAlbumDetail();}
+});
 
 function renderLikedAlbums(albums){
   const grid=el("likedAlbumsGrid");if(!grid)return;grid.replaceChildren();
