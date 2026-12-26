@@ -176,7 +176,9 @@ def _track_item(track: Any, feedback: str = "") -> dict[str, Any]:
 
 
 def _like_data(like: Any) -> Any:
-    return _value(like, "data", default=like)
+    # yandex-music returns AlbumLike(album=Album, timestamp=...), while
+    # lightweight adapters and older cache fixtures may expose data instead.
+    return _value(like, "album", "data", default=like)
 
 
 def _album_item(album: Any) -> dict[str, Any]:
@@ -597,8 +599,26 @@ def add_track_to_playlist(x_token: str, playlist_id: str, owner_id: str,
             at=len(existing), revision=int(_value(playlist, "revision", default=1) or 1),
             user_id=int(owner_id),
         )
-        if updated is None:
+        if updated is None or updated is False:
             raise MusicLibraryError("Яндекс Музыка не подтвердила добавление трека.")
+
+        # The API response can be a generic success object and does not always
+        # mean the playlist was changed. Read the playlist back and confirm the
+        # exact catalogue track before reporting success to the UI.
+        verified = False
+        for attempt in range(3):
+            refreshed = client.users_playlists(int(playlist_id), user_id=int(owner_id))
+            refreshed_tracks = _track_list(_value(refreshed, "tracks", default=[])) if refreshed else []
+            if any(
+                str(_value(_value(short, "track", default=short), "id", "track_id", default="")) == str(track_id)
+                for short in refreshed_tracks
+            ):
+                verified = True
+                break
+            if attempt < 2:
+                time.sleep(0.35)
+        if not verified:
+            raise MusicLibraryError("Яндекс Музыка не подтвердила появление трека в плейлисте. Обнови плейлист и проверь его содержимое.")
         _invalidate_library_cache(x_token)
         return {"ok": True, "alreadyPresent": False, "playlistId": str(playlist_id)}
     except MusicLibraryError:
