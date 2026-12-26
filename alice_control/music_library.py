@@ -111,10 +111,22 @@ def _artists(obj: Any) -> str:
     return ", ".join(name for name in names if name)
 
 
+def _artist_cover_uri(artist: Any) -> str:
+    """Return only artwork explicitly attached to the artist, never an album cover."""
+    uri = _value(artist, "cover_uri", "coverUri", "og_image", "ogImage", default="") or ""
+    if not uri:
+        cover = _value(artist, "cover", default=None)
+        uri = _value(cover, "uri", default="") or ""
+    if not uri:
+        return ""
+    uri = str(uri).replace("%%", "400x400")
+    return uri if uri.startswith("http") else "https://" + uri.lstrip("/")
+
+
 def _artist_item(artist: Any) -> dict[str, Any]:
     return {"id": str(_value(artist, "id", default="") or ""),
             "name": str(_value(artist, "name", default="Исполнитель") or "Исполнитель"),
-            "cover": _cover_uri(artist), "kind": "artist"}
+            "cover": _artist_cover_uri(artist), "kind": "artist"}
 
 
 def _hydrate_track(client: Any, track: Any) -> Any:
@@ -445,8 +457,6 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
                 section_errors.append("artists_track_ids")
                 logger.info("Artist track ID lookup failed: %s", type(error).__name__)
 
-    if not item["cover"]:
-        item["cover"] = next((album["cover"] for album in albums + also_albums if album.get("cover")), "")
     return {
         "ok": True,
         "artist": item,
