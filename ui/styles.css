@@ -2624,3 +2624,21 @@ html[data-theme="light"] .playlist-picker-header p,html[data-theme="light"] .pla
 .liked-playlist-detail .liked-section-heading{align-items:center}
 .liked-playlist-detail .liked-section-heading button svg{width:14px;height:14px;transform:rotate(90deg)}
 .playlist-library-card:hover{border-color:rgba(193,139,234,.42);background:rgba(174,123,220,.075);box-shadow:0 10px 24px rgba(0,0,0,.14)}
+
+
+/* 3.0.56 · add the playing track to a Yandex playlist from every player surface */
+.player-add-playlist{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:8px 13px;border:1px solid rgba(198,158,232,.23);border-radius:12px;background:linear-gradient(120deg,rgba(165,112,210,.16),rgba(112,151,190,.09));color:#e8d8f6;font-size:11px;font-weight:650;letter-spacing:.01em;white-space:nowrap;cursor:pointer;transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease}
+.player-add-playlist svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.player-add-playlist:hover:not(:disabled){transform:translateY(-1px);border-color:rgba(207,166,244,.5);background:linear-gradient(120deg,rgba(165,112,210,.26),rgba(112,151,190,.16));box-shadow:0 7px 22px rgba(131,83,173,.16)}
+.player-add-playlist:disabled{opacity:.38;cursor:not-allowed}
+#page-overview .overview-feedback-pill{flex-wrap:wrap}
+#page-overview .player-add-playlist{margin-left:7px}
+#page-music .player-transport-unified>#musicAddPlaylistButton{grid-area:playlist;justify-self:stretch;width:100%;min-width:0;max-width:190px}
+#page-music .player-transport-unified{grid-template-areas:"previous play next dislike like" "wave wave lyrics lyrics playlist";grid-template-columns:repeat(5,minmax(46px,1fr))}
+.expanded-player-extras{flex-wrap:wrap;gap:9px}
+.mini-player-controls .mini-player-add{width:32px;height:32px;border-radius:11px}
+.mini-player-controls .mini-player-add svg{width:14px;height:14px}
+.mini-player-controls .mini-player-add:disabled{opacity:.3;cursor:not-allowed}
+html[data-theme="light"] .player-add-playlist{color:#554363;background:linear-gradient(120deg,rgba(150,105,190,.12),rgba(112,151,190,.08));border-color:rgba(110,80,140,.2)}
+@media(max-width:720px){.mini-player-controls{min-width:0;gap:3px}.mini-player-controls .mini-player-add{width:29px;height:29px}.player-add-playlist{font-size:10px;padding:7px 9px}}
+@media(prefers-reduced-motion:reduce){.player-add-playlist{transition:none}}

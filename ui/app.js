@@ -384,6 +384,7 @@ function updateMiniPlayerVisibility(page) {
   document.body.classList.toggle("mini-player-open", shouldShow);
 }
 el("miniPlayPause")?.addEventListener("click", () => performPlayback("toggle"));
+["miniPlayerAddPlaylist","expandedAddPlaylist","musicAddPlaylistButton","overviewAddPlaylistButton"].forEach(id => el(id)?.addEventListener("click", openCurrentTrackPlaylistPicker));
 function toggleInlineLyrics(context) {
   if (!stateHasTrack(currentState)) { toast("Сначала включи музыку."); return; }
   if (lyricsUnavailableTrackKey === trackSignature(currentState)) { toast("Для этого трека текст песни не найден."); return; }
@@ -966,6 +967,9 @@ function renderStateObject(state) {
   el("musicPlayDot").className = `tiny-dot ${playing === true ? "playing" : playing === false ? "" : "unknown"}`;
   el("miniPlayerTitle").textContent = title || (hasTrack ? "Без названия" : "Сейчас ничего не играет");
   makeArtistLinks(el("miniPlayerArtist"), state.artist || state.album || "Яндекс Станция", state);
+  ["miniPlayerAddPlaylist","expandedAddPlaylist","musicAddPlaylistButton","overviewAddPlaylistButton"].forEach(id => {
+    const button=el(id); if(button) button.disabled=!authConnected||!hasTrack;
+  });
   el("expandedTitle").textContent = title || (hasTrack ? "Без названия" : "Сейчас ничего не играет");
   makeArtistLinks(el("expandedArtist"), state.artist || state.album || "Яндекс Станция", state);
   el("trackTitle").textContent = title || (hasTrack ? "Без названия" : waiting ? "Сейчас ничего не играет" : "Название трека не передано");
@@ -1831,6 +1835,14 @@ function openPlaylistPicker(track){
   overlay.hidden=false;overlay.setAttribute("aria-hidden","false");document.body.classList.add("playlist-picker-open");
   el("playlistPickerClose").focus();
 }
+function openCurrentTrackPlaylistPicker(){
+  if(!stateHasTrack(currentState)){toast("Сейчас нет трека, который можно добавить.");return;}
+  const title=String(currentState.title||"").trim(),artist=String(currentState.artist||"").trim(),album=String(currentState.album||"").trim();
+  const rawId=String(currentState.track_id||"");
+  const known=[...(musicLibrary?.likedTracks||[]),...(musicLibrary?.dislikedTracks||[])]
+    .find(item=>feedbackTrackMatches(item,{title,artist})&&item.id&&item.albumId);
+  openPlaylistPicker({id:known?.id||rawId,albumId:known?.albumId||"",title,artist,album,resolveCurrent:true});
+}
 function renderPlaylistTracksResult(raw){
   let result;try{result=JSON.parse(raw);}catch{result={ok:false,error:"Не удалось прочитать ответ Яндекс Музыки."};}
   const grid=el("likedPlaylistTracksGrid");if(!grid)return;
@@ -1850,10 +1862,14 @@ function closePlaylistPicker(){
 function addTrackToSelectedPlaylist(playlist,button){
   if(!playlistPickerTrack||!backend)return;
   const track=playlistPickerTrack;
-  if(!track.id||!track.albumId){el("playlistPickerStatus").textContent="У этой композиции нет полного идентификатора каталога Яндекс Музыки.";return;}
   document.querySelectorAll(".playlist-picker-item").forEach(item=>item.disabled=true);
   button.classList.add("is-loading");
   el("playlistPickerStatus").textContent="Добавляем трек в «"+(playlist.title||"плейлист")+"»…";
+  if(track.resolveCurrent){
+    backend.addCurrentTrackToPlaylist(String(playlist.id),String(playlist.ownerId),String(track.id||""),String(track.title||""),String(track.artist||""),String(track.album||""));
+    return;
+  }
+  if(!track.id||!track.albumId){el("playlistPickerStatus").textContent="У этой композиции нет полного идентификатора каталога Яндекс Музыки.";document.querySelectorAll(".playlist-picker-item").forEach(item=>item.disabled=false);button.classList.remove("is-loading");return;}
   backend.addTrackToPlaylist(String(playlist.id),String(playlist.ownerId),String(track.id),String(track.albumId));
 }
 function renderPlaylistActionResult(raw){

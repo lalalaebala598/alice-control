@@ -75,7 +75,7 @@
         <button class="nav-item" data-page="liked"><svg><use href="#i-heart"/></svg><span>Моё</span></button>
         <button class="nav-item" data-page="history"><svg><use href="#i-history"/></svg><span>История</span></button>
         <button class="nav-item" data-page="settings"><svg><use href="#i-settings"/></svg><span>Настройки</span></button>
-        <p>Локальное управление колонками в домашней сети.</p><div class="app-version" id="appVersionLabel">3.0.55</div>
+        <p>Локальное управление колонками в домашней сети.</p><div class="app-version" id="appVersionLabel">3.0.56</div>
       </div>
     </aside>
 
@@ -166,6 +166,7 @@
             <div class="overview-feedback-pill" aria-label="Оценка текущего трека">
               <button class="feedback-button like-feedback" id="overviewLikeButton" type="button" aria-label="Нравится" title="Мне нравится" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></button>
               <button class="feedback-button dislike-feedback" id="overviewDislikeButton" type="button" aria-label="Не нравится" title="Не рекомендовать" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2h8.26a2 2 0 0 1 1.6.8L20 7.5V14l-3.64 5.46A2 2 0 0 1 14.7 20h-3.25A2.5 2.5 0 0 1 9 17.5v.62Z"/></svg></button>
+              <button class="player-add-playlist" id="overviewAddPlaylistButton" type="button" aria-label="Добавить текущий трек в плейлист" title="Добавить в плейлист" disabled><svg><use href="#i-layers"/></svg><span>В плейлист</span></button>
             </div>
             <div class="transport-row">
               <button class="icon-button transport" data-playback="previous" aria-label="Предыдущий трек"><svg><use href="#i-prev"/></svg></button>
@@ -203,7 +204,7 @@
 
       <section class="page" id="page-music" data-title="Музыка" data-crumb="ПЛЕЕР">
         <section class="surface music-page-surface">
-          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 3.0.54</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
+          <div class="music-page-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА · ALICE CONTROL 3.0.56</div><h2>Музыка</h2><p>Управляй воспроизведением и своей коллекцией Яндекс Музыки.</p></div><div class="music-page-actions"><button class="button quiet music-refresh-button" id="musicRefresh" type="button" aria-label="Обновить состояние"><svg><use href="#i-refresh"/></svg></button><span class="music-live-badge"><i></i> LIVE PLAYER</span></div></div>
           <div class="music-karaoke-layout" id="musicKaraokeLayout">
           <div class="music-hero">
             <div class="music-cover cover-art"><img id="musicCover" alt="Обложка текущего трека"><div class="cover-placeholder"><span class="cover-wave"><i></i><i></i><i></i><i></i><i></i></span><strong class="cover-fallback-title"></strong><small class="cover-fallback-artist">ALICE CONTROL</small></div></div>
@@ -223,6 +224,7 @@
             <button class="icon-button transport" type="button" data-playback="next" aria-label="Следующий трек"><svg><use href="#i-next"/></svg></button>
             <button class="feedback-button like-feedback" id="trackLikeButton" type="button" aria-label="Нравится" aria-pressed="false" title="Мне нравится"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></button>
             <button class="my-wave-button lyrics-launch-button" id="musicLyricsButton" type="button" aria-pressed="false" disabled><svg><use href="#i-lyrics"/></svg><span>Текст песни</span></button>
+            <button class="my-wave-button player-add-playlist" id="musicAddPlaylistButton" type="button" disabled><svg><use href="#i-layers"/></svg><span>В плейлист</span></button>
           </div>
           <div class="music-volume-block player-volume"><div class="volume-heading"><div><svg><use href="#i-volume"/></svg><b>Громкость</b></div><strong id="musicVolumeValue">—</strong></div><div class="volume-slider-wrap"><input id="musicVolume" class="range volume-range" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled></div></div>
           <details class="output-disclosure music-output-card"><summary class="output-disclosure-trigger"><svg><use href="#i-headphones"/></svg><span>Слушать в наушниках</span><svg class="output-chevron"><use href="#i-chevron"/></svg></summary><div class="desktop-output-card"><div class="desktop-output-copy"><span class="eyebrow">ВЫХОД ЗВУКА</span><strong class="desktop-output-title">Слушать на компьютере</strong><small class="desktop-output-hint">Перенеси музыку со станции на выбранное устройство.</small></div><div class="desktop-output-actions"><select class="desktop-audio-output" aria-label="Устройство вывода звука"><option value="">Системное устройство по умолчанию</option></select><button class="button quiet desktop-output-toggle" type="button"><svg><use href="#i-volume"/></svg><span>На наушники</span></button></div></div></details>
@@ -481,7 +483,7 @@
           </section>
           <div class="settings-row"><div><strong>Качество визуализации</strong><p>Более высокое качество делает сферу детальнее, но использует больше ресурсов видеокарты.</p></div><div class="quality-options" role="group" aria-label="Качество визуализации"><button class="quality-option" type="button" data-graphics-quality="economy">Эконом</button><button class="quality-option" type="button" data-graphics-quality="balanced">Баланс</button><button class="quality-option" type="button" data-graphics-quality="high">Высокое</button></div></div>
           <p class="settings-feedback" id="preferencesStatus" role="status" aria-live="polite"></p>
-          <div class="settings-row update-settings-row"><div><strong>Обновления <span class="version-tag">3.0.54</span></strong><p id="updateStatus">Версия приложения: проверяем…</p></div><div class="update-settings-actions"><small id="updateCheckStatus">Проверка при запуске включена</small><button class="button quiet refresh-animated" id="updateCheckButton"><svg><use href="#i-refresh"/></svg><span>Проверить обновления</span></button></div></div>
+          <div class="settings-row update-settings-row"><div><strong>Обновления <span class="version-tag">3.0.56</span></strong><p id="updateStatus">Версия приложения: проверяем…</p></div><div class="update-settings-actions"><small id="updateCheckStatus">Проверка при запуске включена</small><button class="button quiet refresh-animated" id="updateCheckButton"><svg><use href="#i-refresh"/></svg><span>Проверить обновления</span></button></div></div>
           <div class="settings-row qr-row" id="qrRow" hidden><div><strong>QR-код авторизации</strong><p>Отсканируй код приложением Яндекса и подтверди вход.</p></div><img id="qr" alt="QR-код авторизации Яндекса"></div>
           
           <div class="settings-row app-storage-row"><div><strong>Данные приложения</strong><p>Установленные файлы, пользовательские данные и временный кэш. Размеры считаются отдельно.</p><div class="storage-metrics"><span>Файлы программы <b id="appSizeValue">Считаем…</b></span><span>Настройки и данные <b id="dataSizeValue">Считаем…</b></span><span>Кэш <b id="cacheSizeValue">Считаем…</b></span><span>Всего <b id="totalSizeValue">Считаем…</b></span></div></div><button class="button quiet" id="clearCacheButton" type="button">Очистить кэш</button></div>
@@ -622,6 +624,7 @@
             <div class="expanded-player-extras">
               <button class="my-wave-button" type="button" data-my-wave><svg><use href="#i-sparkles"/></svg><span>Моя волна</span></button>
               <button class="my-wave-button lyrics-launch-button" id="expandedLyricsButton" type="button"><svg><use href="#i-lyrics"/></svg><span>Текст песни</span></button>
+              <button class="my-wave-button player-add-playlist" id="expandedAddPlaylist" type="button" disabled><svg><use href="#i-layers"/></svg><span>В плейлист</span></button>
             </div>
             <div class="expanded-volume">
               <div class="volume-heading"><div><svg><use href="#i-volume"/></svg><b>Громкость</b></div><strong id="expandedVolumeValue">—</strong></div>
@@ -640,6 +643,7 @@
           <button class="mini-player-button" type="button" data-playback="previous" aria-label="Предыдущий трек"><svg><use href="#i-prev"/></svg></button>
           <button class="mini-player-button mini-player-play" type="button" id="miniPlayPause" aria-label="Пауза"><svg><use href="#i-play"/></svg></button>
           <button class="mini-player-button" type="button" data-playback="next" aria-label="Следующий трек"><svg><use href="#i-next"/></svg></button>
+          <button class="mini-player-button mini-player-add" type="button" id="miniPlayerAddPlaylist" aria-label="Добавить текущий трек в плейлист" title="В плейлист" disabled><svg><use href="#i-layers"/></svg></button>
         </div>
         <label class="mini-volume-control" title="Громкость"><svg><use href="#i-volume"/></svg><input id="miniVolume" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled></label>
       </aside>
