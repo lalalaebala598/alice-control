@@ -158,7 +158,10 @@ def _hydrate_track(client: Any, track: Any) -> Any:
 
 def _track_item(track: Any, feedback: str = "") -> dict[str, Any]:
     track_id = _value(track, "id", "track_id", default="")
+    albums = _value(track, "albums", default=[]) or []
     album_id = _value(track, "album_id", "albumId", default=None)
+    if album_id is None and albums:
+        album_id = _value(albums[0], "id", default=None)
     return {
         "id": str(track_id or ""),
         "albumId": str(album_id or ""),
