@@ -999,3 +999,24 @@ test("artist portraits never fall back to liked track or album covers", () => {
   assert.doesNotMatch(app, /if\(!artist\.cover&&track\.cover\)artist\.cover=track\.cover/);
   assert.match(app, /if \(item\?\.kind === "artist" && !item\.cover\) return/);
 });
+
+
+test("3.0.54 karaoke transport controls stay in a dedicated footer dock below lyrics", () => {
+  assert.match(styles, /grid-template-areas:"timeline controls note" "volume volume volume"/);
+  assert.match(styles, /\.karaoke-footer\{position:relative;z-index:3/);
+  assert.match(styles, /\.karaoke-stage\{min-height:0;contain:layout paint\}/);
+  assert.match(styles, /padding:clamp\(72px,12vh,150px\) 0/);
+});
+test("3.0.54 history artist cards reuse the liked-library portrait card layout and show play counts", () => {
+  assert.match(app, /card\.className="artist-card history-artist-card"/);
+  assert.match(app, /count\.textContent=artist\.count\+" "\+\(artist\.count===1\?"прослушивание"/);
+  assert.match(styles, /\.history-artist-card\.artist-card/);
+  assert.match(styles, /aspect-ratio:1\/1/);
+});
+test("3.0.54 avoids rebuilding stable artist links and playback controls on every state poll", () => {
+  assert.match(app, /const artistLinkRenderCache = new WeakMap\(\)/);
+  assert.match(app, /if \(artistLinkRenderCache\.get\(element\) === renderKey\) return/);
+  assert.match(app, /if \(renderKey === lastPlayButtonRenderKey\) return/);
+  assert.match(app, /if \(lastCoverPlaying !== playing\)/);
+  assert.match(app, /if \(animationKey === lastModelAnimationKey\) return/);
+});
