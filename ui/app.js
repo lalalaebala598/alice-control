@@ -1809,6 +1809,7 @@ function createLibraryFeedbackButton(item, kind) {
 }
 function openArtistFromTrack(name,track){const artist=artistByName(name,track);if(artist)openArtistProfile(artist);}
 let activePlaylistDetail=false;
+let activePlaylistContext=null;
 function renderLikedPlaylists(playlists){
   const grid=el("likedPlaylistsGrid"),detail=el("likedPlaylistDetail");if(!grid)return;
   grid.hidden=activePlaylistDetail;if(detail)detail.hidden=!activePlaylistDetail;
@@ -1822,6 +1823,7 @@ function renderLikedPlaylists(playlists){
     const subtitle=document.createElement("small");subtitle.textContent=(Number(item.trackCount)||0)+" треков";
     copy.append(title,subtitle);card.append(cover,copy);
     card.addEventListener("click",()=>{
+      activePlaylistContext=item;
       activePlaylistDetail=true;grid.hidden=true;if(el("likedPlaylistDetail"))el("likedPlaylistDetail").hidden=false;
       el("likedPlaylistDetailTitle").textContent=item.title||"Плейлист";
       el("likedPlaylistTracksGrid").innerHTML='<div class="empty-state">Загружаем треки плейлиста…</div>';
@@ -1870,6 +1872,7 @@ function renderPlaylistTracksResult(raw){
   renderLikedTrackList(grid,result.tracks||[],"В этом плейлисте пока нет треков.");
 }
 el("likedPlaylistBack")?.addEventListener("click",()=>{
+  activePlaylistContext=null;
   activePlaylistDetail=false;el("likedPlaylistsGrid").hidden=false;el("likedPlaylistDetail").hidden=true;
 });
 
@@ -1989,6 +1992,7 @@ function renderLikedPage(){
   el("likedArtistCount").textContent=artists.length+" "+(artists.length===1?"исполнитель":"исполнителей");
   el("likedTabTrackCount").textContent=String(tracks.length);
   if(el("likedTabAlbumCount"))el("likedTabAlbumCount").textContent=String(albums.length);
+  if(el("likedAlbumCount"))el("likedAlbumCount").textContent=albums.length+" "+(albums.length===1?"альбом":"альбомов");
   el("likedTabArtistCount").textContent=String(artists.length);
   el("likedTabDislikedCount").textContent=String(disliked.length);
   const playlists=Array.isArray(musicLibrary.playlists)?musicLibrary.playlists:[];
@@ -2179,6 +2183,9 @@ function renderTrackFeedbackResult(raw) {
     return;
   }
   feedbackBusy = false;
+  if (!result.ok && activePlaylistContext && activePlaylistDetail) {
+    backend.loadPlaylistTracks(String(activePlaylistContext.id), String(activePlaylistContext.ownerId));
+  }
   const hadError = feedbackHadError;
   feedbackHadError = false;
   backend.loadMusicLibrary(true);
