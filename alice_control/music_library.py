@@ -197,6 +197,7 @@ def _playlist_item(playlist: Any) -> dict[str, Any]:
         "artist": str(_value(playlist, "description", default="") or ""),
         "cover": _cover_uri(playlist),
         "trackCount": int(_value(playlist, "track_count", "trackCount", default=0) or 0),
+        "revision": int(_value(playlist, "revision", default=1) or 1),
         "kind": "playlist",
     }
 
@@ -466,6 +467,59 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
         "sectionErrors": section_errors,
     }
 
+def _load_user_playlists(client: Any) -> list[dict[str, Any]]:
+    """Return the authenticated user's own playlists in a compact UI-safe shape."""
+    method = getattr(client, "users_playlists_list", None)
+    if not callable(method):
+        raise MusicLibraryError("Текущая версия музыкального модуля не поддерживает загрузку плейлистов.")
+    try:
+        playlists = method() or []
+    except Exception as error:
+        logger.info("Yandex user playlists request failed: %s", type(error).__name__)
+        raise MusicLibraryError("Не удалось загрузить твои плейлисты Яндекс Музыки.") from error
+    result = []
+    for playlist in playlists:
+        item = _playlist_item(playlist)
+        if item.get("id") and item.get("ownerId"):
+            result.append(item)
+    return result
+
+
+def add_track_to_playlist(x_token: str, playlist_id: str, owner_id: str,
+                          track_id: str, album_id: str) -> dict[str, Any]:
+    """Insert a catalog track into one of the authenticated user's playlists."""
+    if not all(str(value or "").strip() for value in (playlist_id, owner_id, track_id, album_id)):
+        raise MusicLibraryError("Не хватает идентификаторов плейлиста или трека.")
+    if not all(str(value).isdigit() for value in (playlist_id, owner_id, track_id, album_id)):
+        raise MusicLibraryError("Некорректный идентификатор плейлиста или трека.")
+    client = _client(x_token, timeout=15)
+    account = _value(getattr(client, "me", None), "account", default=None)
+    current_uid = str(_value(account, "uid", "user_id", default="") or "")
+    if current_uid and current_uid != str(owner_id):
+        raise MusicLibraryError("Этот плейлист принадлежит другому аккаунту. Обнови список плейлистов.")
+    try:
+        playlist = client.users_playlists(int(playlist_id), user_id=int(owner_id))
+        if playlist is None:
+            raise MusicLibraryError("Плейлист не найден или недоступен.")
+        existing = _track_list(_value(playlist, "tracks", default=[]))
+        if any(str(_value(_value(short, "track", default=short), "id", default="")) == str(track_id) for short in existing):
+            return {"ok": True, "alreadyPresent": True, "playlistId": str(playlist_id)}
+        updated = client.users_playlists_insert_track(
+            int(playlist_id), int(track_id), int(album_id),
+            at=len(existing), revision=int(_value(playlist, "revision", default=1) or 1),
+            user_id=int(owner_id),
+        )
+        if updated is None:
+            raise MusicLibraryError("Яндекс Музыка не подтвердила добавление трека.")
+        _invalidate_library_cache(x_token)
+        return {"ok": True, "alreadyPresent": False, "playlistId": str(playlist_id)}
+    except MusicLibraryError:
+        raise
+    except Exception as error:
+        logger.info("Adding track to Yandex playlist failed: %s", type(error).__name__)
+        raise MusicLibraryError("Не удалось добавить трек в плейлист Яндекс Музыки. Попробуй ещё раз.") from error
+
+
 def load_library(x_token: str, force_refresh: bool = False) -> dict[str, Any]:
     """Return a local snapshot instantly; refresh from Yandex only on first load or explicit sync."""
     if not force_refresh:
@@ -496,6 +550,7 @@ def load_library(x_token: str, force_refresh: bool = False) -> dict[str, Any]:
             "ok": True,
             "user": str(_value(_value(client.me, "account", default=None), "display_name", "first_name", default="Яндекс Музыка") or "Яндекс Музыка"),
             "likedTracks": liked_tracks, "dislikedTracks": disliked_tracks, "artists": artists,
+            "playlists": _load_user_playlists(client),
             "counts": {"likedTracks": len(liked_tracks), "dislikedTracks": len(disliked_tracks), "artists": len(artists)},
             "cached": False, "syncedAt": int(time.time()),
         }
