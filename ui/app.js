@@ -1786,8 +1786,11 @@ function createLibraryFeedbackButton(item, kind) {
   return button;
 }
 function openArtistFromTrack(name,track){const artist=artistByName(name,track);if(artist)openArtistProfile(artist);}
+let activePlaylistDetail=false;
 function renderLikedPlaylists(playlists){
-  const grid=el("likedPlaylistsGrid");if(!grid)return;grid.replaceChildren();
+  const grid=el("likedPlaylistsGrid"),detail=el("likedPlaylistDetail");if(!grid)return;
+  grid.hidden=activePlaylistDetail;if(detail)detail.hidden=!activePlaylistDetail;
+  grid.replaceChildren();
   if(!playlists.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="Плейлисты из твоего аккаунта появятся здесь после синхронизации.";grid.append(empty);return;}
   for(const item of playlists){
     const card=document.createElement("button");card.type="button";card.className="library-card playlist-library-card";
@@ -1796,7 +1799,12 @@ function renderLikedPlaylists(playlists){
     const title=document.createElement("strong");title.textContent=item.title||"Без названия";
     const subtitle=document.createElement("small");subtitle.textContent=(Number(item.trackCount)||0)+" треков";
     copy.append(title,subtitle);card.append(cover,copy);
-    card.addEventListener("click",()=>toast("Переход к просмотру плейлиста будет доступен в следующем этапе."));
+    card.addEventListener("click",()=>{
+      activePlaylistDetail=true;grid.hidden=true;if(el("likedPlaylistDetail"))el("likedPlaylistDetail").hidden=false;
+      el("likedPlaylistDetailTitle").textContent=item.title||"Плейлист";
+      el("likedPlaylistTracksGrid").innerHTML='<div class="empty-state">Загружаем треки плейлиста…</div>';
+      backend.loadPlaylistTracks(String(item.id),String(item.ownerId));
+    });
     grid.append(card);
   }
 }
@@ -1823,6 +1831,18 @@ function openPlaylistPicker(track){
   overlay.hidden=false;overlay.setAttribute("aria-hidden","false");document.body.classList.add("playlist-picker-open");
   el("playlistPickerClose").focus();
 }
+function renderPlaylistTracksResult(raw){
+  let result;try{result=JSON.parse(raw);}catch{result={ok:false,error:"Не удалось прочитать ответ Яндекс Музыки."};}
+  const grid=el("likedPlaylistTracksGrid");if(!grid)return;
+  if(!result.ok){grid.innerHTML="";const empty=document.createElement("div");empty.className="empty-state";empty.textContent=result.error||"Не удалось загрузить треки.";grid.append(empty);return;}
+  const playlist=result.playlist||{};
+  el("likedPlaylistDetailTitle").textContent=playlist.title||"Плейлист";
+  renderLikedTrackList(grid,result.tracks||[],"В этом плейлисте пока нет треков.");
+}
+el("likedPlaylistBack")?.addEventListener("click",()=>{
+  activePlaylistDetail=false;el("likedPlaylistsGrid").hidden=false;el("likedPlaylistDetail").hidden=true;
+});
+
 function closePlaylistPicker(){
   const overlay=el("playlistPicker");if(!overlay||overlay.hidden)return;
   overlay.hidden=true;overlay.setAttribute("aria-hidden","true");document.body.classList.remove("playlist-picker-open");playlistPickerTrack=null;
@@ -3616,6 +3636,7 @@ function initializeBackend() {
     backend.musicLibraryUpdated.connect(renderMusicLibrary);
     backend.musicActionFinished.connect(renderTrackFeedbackResult);
     backend.playlistActionFinished.connect(renderPlaylistActionResult);
+    backend.playlistTracksReady.connect(renderPlaylistTracksResult);
     backend.lyricsResult.connect(renderLyricsResult);
     backend.libraryPlaybackFinished.connect(renderLibraryPlaybackResult);
     backend.pcPlaybackChanged.connect(renderPcPlayback);
