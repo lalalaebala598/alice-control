@@ -88,7 +88,7 @@ test('QR login instructions disappear after the Yandex account connects', () => 
 test('settings expose saved animation, graphics, notification, and autostart controls', () => {
   for (const id of ['autoStartToggle', 'notificationsToggle', 'animationsToggle', 'preferencesStatus']) assert.match(html, new RegExp(`id="${id}"`));
   for (const quality of ['economy', 'balanced', 'high']) assert.match(html, new RegExp(`data-graphics-quality="${quality}"`));
-  for (const slot of ['getPreferences', 'savePreferences', 'getAutoStart', 'setAutoStart', 'notifyUser']) assert.match(app, new RegExp(`backend\\.${slot}\\s*\\(`));
+  for (const slot of ['getPreferences', 'savePreferences', 'getAutoStart', 'setAutoStart', 'notifyUser']) assert.match(app, new RegExp(`backend\.${slot}\\s*\\(`));
   assert.match(app, /pixelRatioLimit = appPreferences\.graphics/);
   assert.match(app, /appPreferences\.animations !== true/);
   assert.match(app, /previousOnlineState\.get\(key\) === device\.online/);
@@ -411,7 +411,7 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(/APP_VERSION = "\\d+\\.\\d+\\.\\d+"/.test(updater));
+  assert.ok(/APP_VERSION = "\d+\.\d+\.\d+"/.test(updater));
   assert.ok(installer.includes("ALICE CONTROL  ·  3.0.51"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
@@ -511,7 +511,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(app.includes("historyCoverCache.set(job.key,result.data)"));
   assert.ok(app.includes("historyCoverActive<HISTORY_COVER_CONCURRENCY"));
   assert.ok(app.includes("formatHistoryDuration"));
-  assert.ok(/APP_VERSION = "\\d+\\.\\d+\\.\\d+"/.test(updater));
+  assert.ok(/APP_VERSION = "\d+\.\d+\.\d+"/.test(updater));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -740,7 +740,7 @@ test("3.0.15 releases the idle WebGL render loop when motion is disabled", () =>
   assert.ok(app.includes("else if (clockDisplay)"));
   assert.ok(app.includes("window.setTimeout(() => queueRenderFrame(), 1000)"));
   assert.ok(html.includes("ALICE CONTROL 3.0.51"));
-  assert.ok(/APP_VERSION = "\\d+\\.\\d+\\.\\d+"/.test(updater));
+  assert.ok(/APP_VERSION = "\d+\.\d+\.\d+"/.test(updater));
 });
 
 
@@ -833,7 +833,7 @@ test("3.0.50 rebuilds listening history into tracks, artists, and insights works
   assert.match(styles, /\.history-redesign/);
   assert.match(styles, /\.history-metric-card/);
   assert.match(styles, /\.history-activity-chart/);
-  assert.match(updater, /APP_VERSION = "\\d+\\.\\d+\\.\\d+"/);
+  assert.match(updater, /APP_VERSION = "\d+\.\d+\.\d+"/);
 });
 
 test("listening history has dedicated artist profiles and a branded sort picker", () => {
