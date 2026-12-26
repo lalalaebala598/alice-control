@@ -4,6 +4,7 @@ let backend = null;
 let stations = [];
 let catalog = [];
 let selected = null;
+let primaryStationKey = "";
 let currentModel = "";
 let currentColor = "Серый";
 let currentState = null;
@@ -178,6 +179,11 @@ function renderPreferences() {
   root.classList.toggle("winter-lights-on", winterEnabled && appPreferences.winterLights);
   root.dataset.winterTheme = appPreferences.winterTheme;
   root.dataset.winterSnow = appPreferences.winterSnowIntensity;
+  const winterPanel = el("winterSettingsPanel");
+  if (winterPanel) {
+    winterPanel.classList.toggle("is-enabled", winterEnabled);
+    winterPanel.setAttribute("aria-expanded", String(winterEnabled));
+  }
   const winterToggle = el("winterModeToggle");
   if (winterToggle) {
     winterToggle.classList.toggle("enabled", winterEnabled);
@@ -675,8 +681,10 @@ function renderDevices(raw) {
   renderStationLists();
   window.clearTimeout(scanTimer);
   document.querySelectorAll(".scan-button").forEach((button) => button.classList.remove("is-loading"));
+  if (!primaryStationKey && backend) primaryStationKey = String(backend.getPrimaryStation() || "");
   if (!selected || !stations.some((device) => stationKey(device) === selected)) {
-    const first = stations.find((device) => device.online) || stations[0];
+    const primary = stations.find(device => stationKey(device) === primaryStationKey);
+    const first = primary || stations.find((device) => device.online) || stations[0];
     if (first) selectDevice(stationKey(first), false);
   } else {
     updateStationSelection();
@@ -740,7 +748,18 @@ function renderStationLists() {
     choose.setAttribute("aria-pressed", String(selected === key));
     choose.textContent = selected === key ? "Выбрана" : "Выбрать";
     choose.addEventListener("click", () => selectDevice(key));
-    row.append(main, status, choose);
+    const primary = document.createElement("button");
+    primary.type = "button";
+    primary.className = "button quiet station-primary";
+    primary.textContent = primaryStationKey === key ? "Основная" : "Сделать основной";
+    primary.setAttribute("aria-pressed", String(primaryStationKey === key));
+    primary.disabled = primaryStationKey === key;
+    primary.addEventListener("click", () => {
+      const result = JSON.parse(backend.setPrimaryStation(key));
+      if (!result.ok) { toast(result.error || "Не удалось сохранить основную станцию."); return; }
+      primaryStationKey = key; renderStationLists(); toast("Основная станция сохранена.");
+    });
+    row.append(main, status, choose, primary);
     list.append(row);
   }
 }
@@ -1275,7 +1294,7 @@ function pumpHistoryCoverQueue(){
     historyCoverActive++;
     job.active=true;
     libraryCoverRequests.set(job.id,{image:job.targets[0].image,item:job.item,source:"history",job});
-    backend.resolveCover(job.id,String(job.item.title||""),String(job.item.artist||""),String(job.item.album||""),"","","");
+    backend.resolveCover(job.id,String(job.item.title||""),String(job.item.artist||""),String(job.item.album||""),"","",String(job.item.cover||""));
   }
 }
 function queueHistoryCover(image,item){
@@ -1286,7 +1305,7 @@ function queueHistoryCover(image,item){
   const target={image,requestId:image.dataset.historyCoverRequest};
   const existing=historyCoverInFlight.get(key);
   if(existing){existing.targets.push(target);return;}
-  const job={id:"history-cover-"+(++historyCoverSequence),key,item:{title:item.title||"",artist:item.artist||"",album:item.album||""},targets:[target],active:false};
+  const job={id:"history-cover-"+(++historyCoverSequence),key,item:{title:item.title||"",artist:item.artist||"",album:item.album||"",cover:item.cover||""},targets:[target],active:false};
   historyCoverInFlight.set(key,job);
   historyCoverQueue.push(job);
   pumpHistoryCoverQueue();
@@ -1297,7 +1316,7 @@ function historyCover(image,item,kind="track"){
   if(!backend||!image||!item)return;
   const requestId="history-cover-target-"+(++historyCoverSequence);
   image.dataset.historyCoverRequest=requestId;
-  const coverItem={title:item.title||"",artist:item.artist||"",album:item.album||""};
+  const coverItem={title:item.title||"",artist:item.artist||"",album:item.album||"",cover:item.cover||""};
   historyCoverItems.set(image,coverItem);
   if(historyCoverObserver)historyCoverObserver.observe(image);
   else queueHistoryCover(image,coverItem);
@@ -1928,8 +1947,26 @@ function likedArtistsFromTracks(library) {
   }
   return [...map.values()].sort((a,b)=>a.name.localeCompare(b.name,"ru"));
 }
+
+function renderLikedAlbums(albums){
+  const grid=el("likedAlbumsGrid");if(!grid)return;grid.replaceChildren();
+  if(!albums.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="Понравившиеся альбомы появятся здесь после синхронизации с Яндекс Музыкой.";grid.append(empty);return;}
+  const fragment=document.createDocumentFragment();
+  albums.forEach(album=>{
+    const card=document.createElement("button");card.type="button";card.className="liked-album-card";
+    const cover=createLibraryCover({...album,kind:"album"},"liked-album-cover");
+    const copy=document.createElement("span");copy.className="liked-album-copy";
+    const title=document.createElement("strong");title.textContent=album.title||"Без названия";
+    const artist=document.createElement("small");artist.textContent=album.artist||"Исполнитель не указан";
+    const meta=document.createElement("small");meta.textContent=album.year?String(album.year):"Альбом";
+    copy.append(title,artist,meta);card.append(cover,copy);
+    card.addEventListener("click",()=>{if(!backend||!selected||!authConnected||!selectedDevice()?.online){toast("Выбери станцию и подключи аккаунт Яндекса.");return;}backend.playLibraryItem(selected,"album",String(album.id||""),String(album.title||""),String(album.artist||""));});
+    fragment.append(card);
+  });
+  grid.append(fragment);
+}
 function setLikedView(mode){
-  if(!["tracks","artists","disliked","playlists"].includes(mode))return;
+  if(!["tracks","albums","artists","disliked","playlists"].includes(mode))return;
   likedViewMode=mode;
   document.querySelectorAll("[data-liked-view]").forEach(button=>{
     const active=button.dataset.likedView===mode;
@@ -1939,11 +1976,11 @@ function setLikedView(mode){
   document.querySelectorAll("[data-liked-panel]").forEach(panel=>{panel.hidden=panel.dataset.likedPanel!==mode;});
   const search=el("likedSearch"),sort=el("likedSort");
   if(search)search.hidden=mode==="disliked"||mode==="playlists";
-  if(sort)sort.closest(".liked-sort-label").hidden=mode==="disliked"||mode==="artists"||mode==="playlists";
+  if(sort)sort.closest(".liked-sort-label").hidden=mode==="disliked"||mode==="artists"||mode==="albums"||mode==="playlists";
 }
 function renderLikedPage(){
   if(!musicLibrary)return;
-  const tracks=musicLibrary.likedTracks||[],disliked=musicLibrary.dislikedTracks||[],artists=likedArtistsFromTracks(musicLibrary);
+  const tracks=musicLibrary.likedTracks||[],disliked=musicLibrary.dislikedTracks||[],albums=musicLibrary.likedAlbums||[],artists=likedArtistsFromTracks(musicLibrary);
   el("likedCount").textContent=String(tracks.length);
   el("likedQuickTrackCount").textContent=String(tracks.length);
   el("likedQuickArtistCount").textContent=String(artists.length);
@@ -1952,6 +1989,7 @@ function renderLikedPage(){
   el("likedSyncStatus").textContent=musicLibrary.cached?"Мгновенно загружено из локального кэша · нажми «Синхронизировать» для обновления":(musicLibrary.user?("Аккаунт: "+musicLibrary.user+" · синхронизировано с Яндекс Музыкой"):"Синхронизировано с Яндекс Музыкой");
   el("likedArtistCount").textContent=artists.length+" "+(artists.length===1?"исполнитель":"исполнителей");
   el("likedTabTrackCount").textContent=String(tracks.length);
+  if(el("likedTabAlbumCount"))el("likedTabAlbumCount").textContent=String(albums.length);
   el("likedTabArtistCount").textContent=String(artists.length);
   el("likedTabDislikedCount").textContent=String(disliked.length);
   const playlists=Array.isArray(musicLibrary.playlists)?musicLibrary.playlists:[];
@@ -1976,6 +2014,7 @@ function renderLikedPage(){
   else if(likedSortMode==="artist")filtered.sort((a,b)=>String(a.artist||"").localeCompare(String(b.artist||""),"ru")||String(a.title||"").localeCompare(String(b.title||""),"ru"));
   renderLikedTrackList(el("likedTracksGrid"),filtered);
   renderLikedTrackList(el("likedDislikedTracksGrid"),disliked,"Пока нет треков с дизлайком.");
+  renderLikedAlbums(albums);
   const summary=el("likedTrackSummary");if(summary)summary.textContent=query?("Найдено: "+filtered.length+" из "+tracks.length):("Всего: "+tracks.length);
   if(likedViewMode==="artists"&&query){
     const cards=[...grid.querySelectorAll(".artist-card")];
