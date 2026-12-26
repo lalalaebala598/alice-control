@@ -1088,7 +1088,7 @@ test('playlist picker rows use a fixed centered add-action column', () => {
 test('5.1 returns audio to the already-paused Station session without restarting the track', () => {
   const backendSource = fs.readFileSync(path.join(root, 'main.py'), 'utf8');
   const start = backendSource.indexOf('def _pc_return_worker(self, device_key, position, playing):');
-  const end = backendSource.indexOf('    @Slot(str)\\n    def _apply_pc_return', start);
+  const end = backendSource.indexOf('    @Slot(str)\n    def _apply_pc_return', start);
   assert.ok(start >= 0 && end > start);
   const worker = backendSource.slice(start, end);
   assert.ok(worker.includes('self.glagol.control(device, "seek", target_position)'));
