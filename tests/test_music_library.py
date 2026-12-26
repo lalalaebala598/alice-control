@@ -498,3 +498,22 @@ class CurrentTrackPlaylistTests(unittest.TestCase):
         self.assertEqual(client.requested, ["555"])
         resolve.assert_called_once_with(client, "opaque-session-id", "Current Track", "Artist", "Album")
         add.assert_called_once_with("token", "17", "42", "555", "777")
+
+
+class LikedAlbumCollectionTests(unittest.TestCase):
+    def test_normalizes_and_deduplicates_liked_albums(self):
+        class AlbumClient:
+            def users_likes_albums(self):
+                return [
+                    {"data": {"id": 101, "title": "First Album", "artists": [{"name": "Artist"}], "year": 2024}},
+                    {"data": {"id": 101, "title": "First Album", "artists": [{"name": "Artist"}], "year": 2024}},
+                    {"data": {"id": 202, "title": "Second Album", "artists": [{"name": "Other"}]}},
+                ]
+        result = music_library._load_liked_albums(AlbumClient())
+        self.assertEqual([item["id"] for item in result], ["101", "202"])
+        self.assertEqual(result[0]["title"], "First Album")
+        self.assertEqual(result[0]["artist"], "Artist")
+        self.assertEqual(result[0]["year"], 2024)
+
+    def test_liked_albums_are_optional_for_older_client_versions(self):
+        self.assertEqual(music_library._load_liked_albums(object()), [])
