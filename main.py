@@ -34,7 +34,7 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 from alice_control.artwork import ArtworkEngine
 from alice_control.devices import guess_station_model
 from alice_control.glagol import GlagolClient
-from alice_control.music_library import MusicAuthError, MusicLibraryError, get_artist_profile, load_library, prepare_library_playback, set_track_feedback
+from alice_control.music_library import MusicAuthError, MusicLibraryError, add_track_to_playlist, get_artist_profile, load_library, prepare_library_playback, set_track_feedback
 from alice_control.lyrics import LyricsError, fetch_lyrics, fetch_yandex_lyrics
 from alice_control.desktop_audio import advance_playback_position, clamp_seek_position, resolve_track_stream
 from alice_control.storage import CACHE_DIR, COVER_DIR, app_data_dir, clear_cache, directory_size, load_preferences, load_profiles, save_preferences, save_profiles
@@ -110,6 +110,7 @@ class Backend(QObject):
     musicLibraryUpdated = Signal(str)
     artistProfileReady = Signal(str)
     musicActionFinished = Signal(str)
+    playlistActionFinished = Signal(str)
     lyricsResult = Signal(str)
     libraryPlaybackFinished = Signal(str)
     pcStreamReady = Signal(str)
@@ -1020,6 +1021,36 @@ class Backend(QObject):
         if current_album and current_album == album_name and (not target.get("artist") or norm(state.get("artist")) == norm(target.get("artist"))):
             return True
         return norm(state.get("title")) in {norm(value) for value in target.get("trackTitles", []) if value} and (not target.get("artist") or norm(state.get("artist")) == norm(target.get("artist")))
+
+    @Slot(str, str, str, str)
+    def addTrackToPlaylist(self, playlist_id, owner_id, track_id, album_id):
+        with self._lock:
+            token = self.x_token
+        if not token:
+            self.playlistActionFinished.emit(json.dumps({"ok": False, "error": "Подключи аккаунт Яндекса."}, ensure_ascii=False))
+            return
+        threading.Thread(
+            target=self._add_track_to_playlist_worker,
+            args=(token, str(playlist_id), str(owner_id), str(track_id), str(album_id)),
+            daemon=True,
+        ).start()
+
+    def _add_track_to_playlist_worker(self, token, playlist_id, owner_id, track_id, album_id):
+        try:
+            with self._feedback_lock:
+                with self._lock:
+                    if token != self.x_token:
+                        raise MusicLibraryError("Аккаунт Яндекса изменился. Повтори действие.")
+                result = add_track_to_playlist(token, playlist_id, owner_id, track_id, album_id)
+                with self._lock:
+                    if token != self.x_token:
+                        raise MusicLibraryError("Аккаунт Яндекса изменился во время запроса. Повтори действие.")
+        except MusicLibraryError as error:
+            result = {"ok": False, "error": str(error)}
+        except Exception as error:
+            logger.info("Не удалось добавить трек в плейлист: %s", type(error).__name__)
+            result = {"ok": False, "error": "Не удалось добавить трек в плейлист Яндекс Музыки."}
+        self.playlistActionFinished.emit(json.dumps(result, ensure_ascii=False))
 
     @Slot(str, str, str, str, str, bool)
     def setTrackFeedback(self, track_id, title, artist, album, feedback, enabled):
