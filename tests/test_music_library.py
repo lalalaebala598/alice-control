@@ -456,3 +456,24 @@ class PlaylistLibraryTests(unittest.TestCase):
         with patch.object(music_library, "_client", return_value=Client()):
             with self.assertRaises(music_library.MusicLibraryError):
                 music_library.add_track_to_playlist("token", "17", "42", "123", "456")
+
+
+class PlaylistTrackLoadingTests(unittest.TestCase):
+    def test_load_playlist_tracks_normalizes_full_track_metadata(self):
+        class Client:
+            me = {"account": {"uid": 42}}
+            def users_playlists(self, kind, user_id=None):
+                return {
+                    "kind": kind, "title": "Road mix", "owner": {"uid": user_id},
+                    "track_count": 1, "revision": 4,
+                    "tracks": [{"track": {"id": 123, "title": "Track",
+                        "artists": [{"name": "Artist"}],
+                        "albums": [{"id": 456, "title": "Album"}]}}],
+                }
+        with patch.object(music_library, "_client", return_value=Client()), \
+             patch.object(music_library, "_hydrate_track", side_effect=lambda client, track: track):
+            result = music_library.load_playlist_tracks("token", "17", "42")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["playlist"]["title"], "Road mix")
+        self.assertEqual(result["tracks"][0]["id"], "123")
+        self.assertEqual(result["tracks"][0]["albumId"], "456")
