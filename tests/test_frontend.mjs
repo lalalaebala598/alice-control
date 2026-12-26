@@ -411,8 +411,8 @@ test("Alice Control 1.6.9 restores vivid artwork ambience and keeps the mini-pla
   assert.ok(ambientCss.includes("color-mix(in srgb,var(--ambient-a) 40%,transparent)"));
   assert.ok(ambientCss.includes(".speaker-stage.is-playing::before"));
   assert.ok(!ambientCss.includes("body::before{content:none"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.50"'));
-  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.50"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.51"'));
+  assert.ok(installer.includes("ALICE CONTROL  ·  3.0.51"));
   assert.ok(app.includes("function initStageFx() { /* Replaced by a lightweight CSS stage glow"));
   assert.ok(app.includes("1000 / 24"));
   assert.ok(app.includes('pixelRatioLimit = appPreferences.graphics === "economy" ? 0.65'));
@@ -511,7 +511,7 @@ test("1.6.9 provides three persistent themes and applies the selected theme to t
   assert.ok(app.includes("historyCoverCache.set(job.key,result.data)"));
   assert.ok(app.includes("historyCoverActive<HISTORY_COVER_CONCURRENCY"));
   assert.ok(app.includes("formatHistoryDuration"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.50"'));
+  assert.ok(updater.includes('APP_VERSION = "3.0.51"'));
 });
 
 test("1.6.9 gives the liked collection a red heart and a compact animated arrow shortcut", () => {
@@ -739,8 +739,8 @@ test("3.0.15 releases the idle WebGL render loop when motion is disabled", () =>
   assert.match(app, /refresh\(\); \}, 4000\)/);
   assert.ok(app.includes("else if (clockDisplay)"));
   assert.ok(app.includes("window.setTimeout(() => queueRenderFrame(), 1000)"));
-  assert.ok(html.includes("ALICE CONTROL 3.0.50"));
-  assert.ok(updater.includes('APP_VERSION = "3.0.50"'));
+  assert.ok(html.includes("ALICE CONTROL 3.0.51"));
+  assert.ok(updater.includes('APP_VERSION = "3.0.51"'));
 });
 
 
@@ -790,7 +790,7 @@ test("installer redirects drive-root installs and migrates Windows autostart", (
 });
 
 test("3.0.23 redesigns the liked library into searchable tabs with sorting", () => {
-  assert.ok(html.includes("ALICE CONTROL 3.0.50"));
+  assert.ok(html.includes("ALICE CONTROL 3.0.51"));
   assert.match(html, /data-liked-view="tracks"/);
   assert.match(html, /data-liked-view="artists"/);
   assert.match(html, /data-liked-view="disliked"/);
@@ -833,7 +833,7 @@ test("3.0.50 rebuilds listening history into tracks, artists, and insights works
   assert.match(styles, /\.history-redesign/);
   assert.match(styles, /\.history-metric-card/);
   assert.match(styles, /\.history-activity-chart/);
-  assert.match(updater, /APP_VERSION = "3\.0\.50"/);
+  assert.match(updater, /APP_VERSION = "3\.0\.51"/);
 });
 
 test("listening history has dedicated artist profiles and a branded sort picker", () => {
