@@ -632,9 +632,9 @@ def load_library(x_token: str, force_refresh: bool = False) -> dict[str, Any]:
     """Return a local snapshot instantly; refresh from Yandex only on first load or explicit sync."""
     if not force_refresh:
         cached = _read_library_cache(x_token)
-        # 4.0 introduces liked albums. Refresh pre-4.0 snapshots once so the
-        # new tab does not look empty until the user manually syncs.
-        if cached and "likedAlbums" in cached:
+        # Old snapshots may contain an empty likedAlbums list created by the
+        # previous AlbumLike parser. Refresh once unless this schema marker exists.
+        if cached and cached.get("likedAlbumsSyncedAt"):
             return cached
     client = _client(x_token)
     try:
@@ -663,7 +663,7 @@ def load_library(x_token: str, force_refresh: bool = False) -> dict[str, Any]:
             "likedTracks": liked_tracks, "dislikedTracks": disliked_tracks, "likedAlbums": liked_albums, "artists": artists,
             "playlists": _load_user_playlists(client),
             "counts": {"likedTracks": len(liked_tracks), "dislikedTracks": len(disliked_tracks), "likedAlbums": len(liked_albums), "artists": len(artists)},
-            "cached": False, "syncedAt": int(time.time()),
+            "cached": False, "syncedAt": int(time.time()), "likedAlbumsSyncedAt": int(time.time()),
         }
         _write_library_cache(x_token, result)
         return result
