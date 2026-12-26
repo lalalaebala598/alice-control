@@ -418,19 +418,25 @@ class PlaylistLibraryTests(unittest.TestCase):
         class Playlist:
             revision = 9
             tracks = []
+        class PlaylistWithTracks:
+            revision = 10
+            def __init__(self, tracks):
+                self.tracks = list(tracks)
         class Client:
             me = {"account": {"uid": 42}}
+            inserted_tracks = []
             def users_playlists(self, kind, user_id=None):
                 self.assertions = (kind, user_id)
-                return Playlist()
+                return PlaylistWithTracks(self.inserted_tracks)
             def users_playlists_insert_track(self, kind, track_id, album_id, at=0, revision=1, user_id=None):
                 self.inserted = (kind, track_id, album_id, at, revision, user_id)
-                self.inserted_track = {"id": track_id}
+                self.inserted_tracks.append({"id": track_id})
                 return {"kind": kind}
 
         client = Client()
         with patch.object(music_library, "_client", return_value=client), \
-             patch.object(music_library, "_invalidate_library_cache") as invalidate:
+             patch.object(music_library, "_invalidate_library_cache") as invalidate, \
+             patch.object(music_library.time, "sleep"):
             result = music_library.add_track_to_playlist("token", "17", "42", "123", "456")
         self.assertTrue(result["ok"])
         self.assertEqual(client.assertions, (17, 42))
