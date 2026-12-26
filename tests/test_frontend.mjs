@@ -480,7 +480,7 @@ test("1.6.9 has dedicated liked tracks, artist details and sequential play-all",
   assert.match(html, /id="likedArtistsGrid"/);
   assert.match(html, /id="artistProfileOverlay"/);
   assert.match(app, /function startLikedQueue\(tracks\)/);
-  assert.match(app, /liked: \["Мне нравится", "МОЯ МУЗЫКА"\]/);
+  assert.match(app, /liked: \["Моё", "МОЯ МУЗЫКА"\]/);
   assert.match(app, /button\.addEventListener\("click", \(\) => go\("liked"\)\)/);
   assert.match(app, /if \(page === "liked" && backend && authConnected && !musicLibrary\)/);
   assert.match(app, /function openArtistProfile\(artist/);
@@ -1019,4 +1019,23 @@ test("3.0.54 avoids rebuilding stable artist links and playback controls on ever
   assert.match(app, /if \(renderKey === lastPlayButtonRenderKey\) return/);
   assert.match(app, /if \(lastCoverPlaying !== playing\)/);
   assert.match(app, /if \(animationKey === lastModelAnimationKey && renderer\) return/);
+});
+
+test('My library exposes Yandex playlists and per-track add-to-playlist actions', () => {
+  assert.match(html, /data-liked-view="playlists"/);
+  assert.match(html, /id="likedPlaylistsGrid"/);
+  assert.match(html, /id="playlistPicker"/);
+  assert.match(app, /function openPlaylistPicker\(track\)/);
+  assert.match(app, /backend\.addTrackToPlaylist\(/);
+  assert.match(app, /backend\.playlistActionFinished\.connect\(renderPlaylistActionResult\)/);
+  assert.match(musicLibrary, /def add_track_to_playlist\(/);
+  assert.match(musicLibrary, /users_playlists_insert_track/);
+  assert.match(styles, /\.playlist-picker-dialog/);
+});
+
+test('playlist cards open their contents and load tracks through the backend', () => {
+  assert.match(html, /id="likedPlaylistDetail"/);
+  assert.match(app, /function renderPlaylistTracksResult\(raw\)/);
+  assert.match(app, /backend\.loadPlaylistTracks\(/);
+  assert.match(app, /backend\.playlistTracksReady\.connect\(renderPlaylistTracksResult\)/);
 });
