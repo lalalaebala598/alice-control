@@ -1020,3 +1020,15 @@ test("3.0.54 avoids rebuilding stable artist links and playback controls on ever
   assert.match(app, /if \(lastCoverPlaying !== playing\)/);
   assert.match(app, /if \(animationKey === lastModelAnimationKey && renderer\) return/);
 });
+
+test('My library exposes Yandex playlists and per-track add-to-playlist actions', () => {
+  assert.match(html, /data-liked-view="playlists"/);
+  assert.match(html, /id="likedPlaylistsGrid"/);
+  assert.match(html, /id="playlistPicker"/);
+  assert.match(app, /function openPlaylistPicker\(track\)/);
+  assert.match(app, /backend\.addTrackToPlaylist\(/);
+  assert.match(app, /backend\.playlistActionFinished\.connect\(renderPlaylistActionResult\)/);
+  assert.match(musicLibrary, /def add_track_to_playlist\(/);
+  assert.match(musicLibrary, /users_playlists_insert_track/);
+  assert.match(styles, /\.playlist-picker-dialog/);
+});
