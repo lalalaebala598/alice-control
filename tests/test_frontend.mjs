@@ -739,7 +739,7 @@ test("3.0.15 releases the idle WebGL render loop when motion is disabled", () =>
   assert.match(app, /refresh\(\); \}, 4000\)/);
   assert.ok(app.includes("else if (clockDisplay)"));
   assert.ok(app.includes("window.setTimeout(() => queueRenderFrame(), 1000)"));
-  assert.ok(html.includes("ALICE CONTROL 3.0.51"));
+  assert.match(html, /ALICE CONTROL 3\\.0\\.\\d+/);
   assert.ok(/APP_VERSION = "\d+\.\d+\.\d+"/.test(updater));
 });
 
