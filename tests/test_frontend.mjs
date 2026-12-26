@@ -979,3 +979,23 @@ test("3.0.50 provides a configurable Winter Wonderland with persistent presets a
   assert.match(styles, /\.winter-segmented button\.selected/);
   assert.match(styles, /\.winter-lights-control\{/);
 });
+
+
+test("3.0.53 removes the redundant sidebar section search", () => {
+  assert.doesNotMatch(html, /id="navSearch"|class="nav-search"/);
+  assert.doesNotMatch(app, /navSearch|searchableNav/);
+});
+
+test("3.0.53 gives the liked library an editorial hero and live collection counters", () => {
+  for (const id of ["likedQuickTrackCount", "likedQuickArtistCount", "likedQuickDislikedCount"]) assert.ok(html.includes('id="' + id + '"'));
+  assert.match(html, /class="liked-hero-art"/);
+  assert.match(styles, /\.liked-vinyl/);
+  assert.match(styles, /\.liked-quick-stats/);
+  assert.match(app, /likedQuickArtistCount/);
+});
+
+test("artist portraits never fall back to liked track or album covers", () => {
+  assert.match(musicLibrary, /cover = _artist_cover_uri\(detail\)/);
+  assert.doesNotMatch(app, /if\(!artist\.cover&&track\.cover\)artist\.cover=track\.cover/);
+  assert.match(app, /if \(item\?\.kind === "artist" && !item\.cover\) return/);
+});
