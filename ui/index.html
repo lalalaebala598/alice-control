@@ -253,7 +253,7 @@
             <div class="liked-library-tabs" role="tablist" aria-label="Разделы коллекции">
               <button class="liked-library-tab is-active" type="button" data-liked-view="tracks" role="tab" aria-selected="true"><svg><use href="#i-music"/></svg><span>Треки</span><b id="likedTabTrackCount">0</b></button>
               <button class="liked-library-tab" type="button" data-liked-view="artists" role="tab" aria-selected="false"><svg><use href="#i-artist"/></svg><span>Исполнители</span><b id="likedTabArtistCount">0</b></button>
-              <button class="liked-library-tab" type="button" data-liked-view="disliked" role="tab" aria-selected="false"><svg><use href="#i-thumb-down"/></svg><span>Не рекомендовать</span><b id="likedTabDislikedCount">0</b></button>
+              <button class="liked-library-tab" type="button" data-liked-view="disliked" role="tab" aria-selected="false"><svg><use href="#i-thumb-down"/></svg><span>Дизлайк</span><b id="likedTabDislikedCount">0</b></button>
               <button class="liked-library-tab" type="button" data-liked-view="playlists" role="tab" aria-selected="false"><svg><use href="#i-layers"/></svg><span>Плейлисты</span><b id="likedTabPlaylistCount">0</b></button>
             </div>
             <div class="liked-library-controls">
@@ -275,12 +275,16 @@
               <div class="liked-section-heading"><div><div class="eyebrow">ТВОЯ МУЗЫКА</div><h3>Любимые треки</h3></div><small id="likedTrackSummary">Все сохранённые треки</small></div>
               <div class="library-grid liked-track-grid" id="likedTracksGrid"><div class="empty-state">Загружаем любимые треки…</div></div>
             </section>
+            <section class="liked-section liked-view-panel" data-liked-panel="albums" role="tabpanel" hidden>
+              <div class="liked-section-heading"><div><div class="eyebrow">ТВОЯ КОЛЛЕКЦИЯ</div><h3>Понравившиеся альбомы</h3></div><small id="likedAlbumCount">0 альбомов</small></div>
+              <div class="liked-albums-grid" id="likedAlbumsGrid"><div class="empty-state">Загружаем альбомы…</div></div>
+            </section>
             <section class="liked-section liked-view-panel" data-liked-panel="artists" role="tabpanel" hidden>
               <div class="liked-section-heading"><div><div class="eyebrow">ТВОЯ КОЛЛЕКЦИЯ</div><h3>Исполнители</h3></div><small id="likedArtistCount">0 исполнителей</small></div>
               <div class="artist-grid" id="likedArtistsGrid"><div class="empty-state">Исполнители появятся после синхронизации.</div></div>
             </section>
             <section class="liked-section liked-view-panel" data-liked-panel="disliked" role="tabpanel" hidden>
-              <div class="liked-section-heading"><div><div class="eyebrow">ТВОИ ОТМЕТКИ</div><h3>Не рекомендовать</h3></div><small id="likedDislikedCount">0 треков</small></div>
+              <div class="liked-section-heading"><div><div class="eyebrow">ТВОИ ОТМЕТКИ</div><h3>Дизлайк</h3></div><small id="likedDislikedCount">0 треков</small></div>
               <div class="library-grid liked-track-grid" id="likedDislikedTracksGrid"><div class="empty-state">Треки с дизлайком появятся здесь.</div></div>
             </section>
             <section class="liked-section liked-view-panel" data-liked-panel="playlists" role="tabpanel" hidden>
