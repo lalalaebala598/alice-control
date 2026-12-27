@@ -2738,7 +2738,7 @@ function renderCoverReady(raw) {
       };
       libraryRequest.image.onerror = () => libraryRequest.image.parentElement?.classList.add("no-cover");
       libraryRequest.image.src = result.data;
-    } else if (libraryRequest.item.kind === "album" && libraryRequest.item.id && backend.loadAlbumCover) {
+    } else if (libraryRequest.item.kind === "album" && libraryRequest.source !== "album" && libraryRequest.item.id && backend.loadAlbumCover) {
       const fallbackId = `library-album-cover-${++libraryCoverSequence}`;
       libraryCoverRequests.set(fallbackId, { image: libraryRequest.image, item: libraryRequest.item, source: "album" });
       backend.loadAlbumCover(fallbackId, String(libraryRequest.item.id));
