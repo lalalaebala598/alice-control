@@ -1234,3 +1234,13 @@ test("5.4.1 artist cards stamp the expected portrait URL before async response v
   assert.match(app, /requestArtistPortrait\(image, profile\.cover, profile\)/);
   assert.match(app, /libraryRequest\.image\.dataset\.artistPhotoUrl !== libraryRequest\.item\.cover/);
 });
+
+test("5.5.0 artist profile uses paginated full catalog and canonical fresh release", () => {
+  assert.match(musicLibrary, /def _artist_pager_total/);
+  assert.match(musicLibrary, /for page in range\(250\)/);
+  assert.match(musicLibrary, /"freshRelease": fresh_release/);
+  assert.match(musicLibrary, /"catalogComplete": bool\(tracks_available/);
+  assert.match(app, /profileFreshRelease: result\.freshRelease/);
+  assert.match(app, /artist\.profileFreshRelease \? \[artist\.profileFreshRelease\] : albums/);
+  assert.match(app, /artistProfileStatus.*Загружено частично/s);
+});
