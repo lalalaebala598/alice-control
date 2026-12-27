@@ -2007,7 +2007,7 @@ function setAlbumDetailCover(album,cardCoverSource=""){
   const cover=el("likedAlbumDetailCover");if(!cover)return;
   // The liked-album tile is the canonical artwork for this album. Reuse its
   // already-resolved image instead of substituting the first track's artwork.
-  const wanted=String(cardCoverSource||album?.cover||"");
+  const wanted=String(cardCoverSource||"");
   if(!wanted){
     cover.replaceChildren();cover.classList.add("is-empty");
     if(backend&&album?.title){
