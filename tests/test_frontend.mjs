@@ -1165,6 +1165,13 @@ test('playlist cards open a dedicated modal with their own track list and escape
   assert.match(app, /card\.addEventListener\("click",\(\)=>openPlaylistDetail\(item\)\)/);
   assert.doesNotMatch(app, /activePlaylistDetail=true;grid\.hidden=true/);
 });
+test('artist profile supports official photo carousel and artwork-driven color palette', () => {
+  assert.match(app, /function renderArtistPhotoControls\(cover, photos, artist\)/);
+  assert.match(app, /artist\.photos\) \? artist\.photos\.filter/);
+  assert.match(app, /hero\.style\.setProperty\("--artist-accent"/);
+  assert.match(css, /\.artist-photo-controls/);
+  assert.match(css, /var\(--artist-accent/);
+});
 test('playlist modal is mounted at document root and shares album modal stacking', () => {
   const playlistModalIndex = html.indexOf('id="likedPlaylistDetailOverlay"');
   const albumModalIndex = html.indexOf('id="likedAlbumDetailOverlay"');
