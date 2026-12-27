@@ -1936,8 +1936,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid rgba(
 input[type=search],input[type=text],textarea{transition:border-color .2s,box-shadow .2s,background .2s}
 input[type=search]:focus,input[type=text]:focus,textarea:focus{border-color:rgba(193,151,234,.42)!important;box-shadow:0 0 0 3px rgba(173,125,221,.09)}
 .update-banner,.auth-banner{backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-.toast{animation:ac-toast-in .28s var(--ac-ease) both}
-@keyframes ac-toast-in{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+/* Toast visibility is state-driven; do not retain the entrance keyframe after it ends. */
 @media(max-width:900px){.topbar{gap:16px}.nav-item:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.nav-item,.nav-item svg,.brand-mark,.button,.icon-button,.surface,.station-card,.library-card,.history-artist-card,.smart-device-card,.smart-home-scene,.cover-art img{transition:none!important;animation:none!important}.nav-item:hover,.button:hover,.icon-button:hover,.station-card:hover,.library-card:hover,.history-artist-card:hover{transform:none}}
 
@@ -2843,7 +2842,7 @@ html[data-theme="light"] .album-detail-dialog{background:linear-gradient(150deg,
 #page-music .music-timeline .seek-range::-webkit-slider-thumb{margin-top:4px}
 #page-music .music-timeline .seek-range::-moz-range-thumb{transform:translateY(2px)}
 .album-detail-overlay{z-index:1400}
-.playlist-picker-overlay{z-index:1600}
+.playlist-picker-overlay{z-index:2400}
 .toast{
   z-index:1900;bottom:24px;opacity:0;
   transform:translate3d(0,16px,0) scale(.985);
@@ -2859,3 +2858,62 @@ body.album-detail-open .toast{bottom:24px}
   body.mini-player-open .toast{bottom:104px}
 }
 @media(prefers-reduced-motion:reduce){.toast{transition:none!important}}
+
+
+/* Alice Control 5.2.5 · identical clean seekbar in Music and Overview */
+#page-music .player-timeline .progress-track{
+  height:22px;
+  margin:7px 7px 0;
+  width:calc(100% - 14px);
+  overflow:visible;
+  border:0;
+  border-radius:999px;
+  background:transparent;
+  box-shadow:none;
+}
+#page-music .player-timeline .progress-track::before{
+  content:"";
+  position:absolute;
+  top:9px;
+  left:0;
+  right:0;
+  height:5px;
+  border:0;
+  border-radius:999px;
+  background:rgba(255,255,255,.09);
+  box-shadow:none;
+}
+#page-music .player-timeline .progress-fill{
+  top:9px;
+  height:5px;
+  border:0;
+  border-radius:999px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--cover-accent,#9b68c7) 68%,#ffffff 0%),var(--cover-accent,#d5b2f3),color-mix(in srgb,var(--cover-accent,#d5b2f3) 68%,#ffffff 32%));
+  box-shadow:0 0 14px color-mix(in srgb,var(--cover-accent,#b78cdb) 48%,transparent);
+}
+#page-music .player-timeline .seek-range{
+  top:0;
+  height:22px;
+  transform:none;
+  border:0;
+  outline:0;
+  background:transparent;
+}
+#page-music .player-timeline .seek-range::-webkit-slider-runnable-track{height:22px;background:transparent;border:0}
+#page-music .player-timeline .seek-range::-moz-range-track{height:22px;background:transparent;border:0}
+#page-music .player-timeline .seek-range::-webkit-slider-thumb{
+  width:13px;height:13px;margin-top:4px;
+  border:2px solid color-mix(in srgb,var(--cover-accent,#e8d5ff) 35%,#ffffff);
+  background:var(--cover-accent,#a877dc);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--cover-accent,#b78cdb) 18%,transparent),0 2px 6px #0008;
+}
+#page-music .player-timeline .seek-range::-moz-range-thumb{
+  width:9px;height:9px;
+  border:2px solid color-mix(in srgb,var(--cover-accent,#e8d5ff) 35%,#ffffff);
+  background:var(--cover-accent,#a877dc);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--cover-accent,#b78cdb) 18%,transparent),0 2px 6px #0008;
+}
+#page-music .player-timeline .progress-times{padding-inline:7px}
+.toast{animation:none!important}
+.toast.show{animation:none!important}
+.toast.show.is-leaving{animation:none!important}
