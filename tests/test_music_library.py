@@ -633,6 +633,8 @@ class MusicLibraryArtistCatalogRebuildTests(unittest.TestCase):
             def albums_with_tracks(self, album_id):
                 return {"id": album_id, "volumes": [[
                     {"id": 900 + album_id, "title": "Guest Track", "artists": [{"id": 501, "name": "Catalog Artist"}],
+                     "albums": [{"id": album_id, "title": "Guest EP"}]},
+                    {"id": 990 + album_id, "title": "Unrelated Album Track", "artists": [{"id": 999, "name": "Other Artist"}],
                      "albums": [{"id": album_id, "title": "Guest EP"}]}
                 ]]}
         with patch.object(music_library, "_client", return_value=CatalogClient()):
