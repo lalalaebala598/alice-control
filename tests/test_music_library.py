@@ -606,3 +606,56 @@ class LikedAlbumCollectionTests(unittest.TestCase):
 
     def test_liked_albums_are_optional_for_older_client_versions(self):
         self.assertEqual(music_library._load_liked_albums(object()), [])
+
+
+class MusicLibraryArtistCatalogRebuildTests(unittest.TestCase):
+    def test_artist_catalog_paginates_all_tracks_and_discography_and_selects_freshest_release(self):
+        class Pager:
+            def __init__(self, total): self.total = total
+        class CatalogClient:
+            def artists(self, artist_ids):
+                return [{"id": 501, "name": "Catalog Artist", "description": "Bio",
+                         "genres": ["rap"], "counts": {"tracks": 45}}]
+            def artists_direct_albums(self, artist_id, page=0, page_size=50):
+                albums = [[{"id": 11, "title": "Old Album", "year": 2020, "track_count": 1}],
+                          [{"id": 12, "title": "New Single", "year": 2026, "track_count": 1}]]
+                return {"albums": albums[page] if page < len(albums) else [], "pager": Pager(2)}
+            def artists_discography_albums(self, artist_id, page=0, page_size=50):
+                return {"albums": [], "pager": Pager(0)}
+            def artists_also_albums(self, artist_id, page=0, page_size=50):
+                return {"albums": [{"id": 13, "title": "Guest EP", "year": 2025, "track_count": 1}] if page == 0 else [], "pager": Pager(1)}
+            def artists_tracks(self, artist_id, page=0, page_size=20):
+                tracks = [[{"id": i, "title": "Track " + str(i), "artists": [{"id": 501, "name": "Catalog Artist"}],
+                            "albums": [{"id": 11, "title": "Old Album", "cover_uri": "albums/old"}]} for i in range(1, 21)],
+                          [{"id": i, "title": "Track " + str(i), "artists": [{"id": 501, "name": "Catalog Artist"}],
+                            "albums": [{"id": 12, "title": "New Single", "cover_uri": "albums/new"}]} for i in range(21, 26)]]
+                return {"tracks": tracks[page] if page < len(tracks) else [], "pager": Pager(25)}
+            def albums_with_tracks(self, album_id):
+                return {"id": album_id, "volumes": [[
+                    {"id": 900 + album_id, "title": "Guest Track", "artists": [{"id": 501, "name": "Catalog Artist"}],
+                     "albums": [{"id": album_id, "title": "Guest EP"}]}
+                ]]}
+        with patch.object(music_library, "_client", return_value=CatalogClient()):
+            result = music_library.get_artist_profile("catalog-token", "501", "")
+        self.assertEqual(len(result["allTracks"]), 25)
+        self.assertEqual(len(result["topTracks"]), 10)
+        self.assertEqual(len(result["alsoTracks"]), 1)
+        self.assertEqual(len(result["albums"]), 2)
+        self.assertEqual(result["freshRelease"]["id"], "12")
+        self.assertEqual(result["artist"]["description"], "Bio")
+        self.assertTrue(result["catalogComplete"])
+
+    def test_artist_catalog_accepts_list_shaped_album_endpoint_and_nested_track_records(self):
+        class ListClient:
+            def artists(self, artist_ids): return [{"id": 502, "name": "List Artist"}]
+            def artists_direct_albums(self, artist_id, page=0, page_size=50):
+                return [{"id": 21, "title": "List Album", "year": 2024}] if page == 0 else []
+            def artists_discography_albums(self, artist_id, page=0, page_size=50): return []
+            def artists_also_albums(self, artist_id, page=0, page_size=50): return []
+            def artists_tracks(self, artist_id, page=0, page_size=20):
+                return {"tracks": [[{"track": {"id": 77, "title": "Nested", "artists": [{"id": 502, "name": "List Artist"}],
+                                                  "albums": [{"id": 21, "title": "List Album"}]}}]], "pager": {"total": 1}}
+        with patch.object(music_library, "_client", return_value=ListClient()):
+            result = music_library.get_artist_profile("catalog-token", "502", "")
+        self.assertEqual(result["albums"][0]["id"], "21")
+        self.assertEqual(result["allTracks"][0]["id"], "77")
