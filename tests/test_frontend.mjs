@@ -1208,3 +1208,12 @@ test("5.4.0 artist cards hydrate cached portraits and profile exposes the comple
   assert.match(musicLibrary, /all_tracks: list\[dict\[str, Any\]\] = \[\]/);
   assert.match(musicLibrary, /"allTracks": all_tracks/);
 });
+
+test("5.4.0 artist gallery keeps retryable image nodes and collaborative releases expose their tracks", () => {
+  assert.match(app, /if\(item\.kind==="artist"\)\{box\.classList\.add\("no-cover"\);img\.classList\.add\("is-unavailable"\)/);
+  assert.match(app, /profileAlsoTracks: Array\.isArray\(result\.alsoTracks\)/);
+  assert.match(app, /renderLikedTrackList\(el\("artistProfileAlsoTracks"\), alsoTracks/);
+  assert.ok(html.includes('id="artistProfileAlsoTracks"'));
+  assert.match(musicLibrary, /also_tracks: list\[dict\[str, Any\]\] = \[\]/);
+  assert.match(musicLibrary, /"alsoTracks": also_tracks/);
+});
