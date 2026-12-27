@@ -1758,6 +1758,15 @@ function renderArtistProfileSpotlight(albums, artist) {
   body.append(cover, copy, play);
 }
 const artistPhotoIndexes = new Map();
+function requestArtistPortrait(image, photoUrl, artist) {
+  const uri = String(photoUrl || "").replace(/^http:\/\//i, "https://");
+  if (!image || !uri) return;
+  if (image.dataset.artistPhotoUrl === uri && (!image.complete || image.naturalWidth > 0)) return;
+  image.dataset.artistPhotoUrl = uri;
+  image.classList.add("is-switching");
+  requestLibraryCover(image, { ...artist, cover: uri, kind: "artist", artist: artist?.name || "" });
+}
+
 function renderArtistPhotoControls(cover, photos, artist) {
   cover.querySelectorAll(".artist-photo-controls").forEach(node => node.remove());
   if (!photos || photos.length < 2) return;
@@ -1775,16 +1784,7 @@ function renderArtistPhotoControls(cover, photos, artist) {
       const image = cover.querySelector("img");
       if (!image) return;
       image.classList.add("is-switching");
-      window.setTimeout(() => {
-        image.src = photos[index];
-        image.onload = () => {
-          image.classList.remove("is-switching");
-          cover.classList.remove("no-cover");
-          const atmosphere = el("artistProfileAtmosphereImage");
-          if (atmosphere && image.currentSrc) atmosphere.src = image.currentSrc;
-          applyArtworkAccent(image);
-        };
-      }, 120);
+      window.setTimeout(() => requestArtistPortrait(image, photos[index], artist), 120);
       controls.querySelector(".artist-photo-count").textContent = (index + 1) + " / " + photos.length;
     });
     return button;
@@ -1819,22 +1819,19 @@ function renderArtistProfile(artist) {
     const image = document.createElement("img");
     image.alt = artist.name || "Фото исполнителя"; image.loading = "eager"; image.decoding = "async";
     image.dataset.artistIdentity = artistIdentity(artist);
-    image.onload = () => {
-      cover.classList.remove("no-cover");
-      const atmosphere = el("artistProfileAtmosphereImage");
-      if (atmosphere && image.currentSrc) atmosphere.src = image.currentSrc;
-      applyArtworkAccent(image);
-    };
-    image.onerror = () => cover.classList.add("no-cover");
     cover.append(image);
-    const photosForProfile = photoList;
-    if (photosForProfile.length) {
-      artistPhotoIndexes.set(artistIdentity(artist), 0);
-      image.src = photosForProfile[0];
-    } else if (backend) {
-      requestLibraryCover(image, { ...artist, kind: "artist", artist: artist.name || "" });
-    }
     cover.dataset.artistIdentity = artistIdentity(artist);
+  }
+  const portrait = cover.querySelector("img");
+  const photoKey = artistIdentity(artist);
+  if (!artistPhotoIndexes.has(photoKey)) artistPhotoIndexes.set(photoKey, 0);
+  const photoIndex = photoList.length ? Math.min(artistPhotoIndexes.get(photoKey) || 0, photoList.length - 1) : 0;
+  const selectedPhoto = photoList[photoIndex] || "";
+  if (selectedPhoto) requestArtistPortrait(portrait, selectedPhoto, artist);
+  else {
+    portrait.removeAttribute("src");
+    portrait.dataset.artistPhotoUrl = "";
+    cover.classList.add("no-cover");
   }
   renderArtistPhotoControls(cover, photoList, artist);
   const bio = el("artistProfileBio");
@@ -2840,12 +2837,29 @@ function renderCoverReady(raw) {
       return;
     }
     if (!libraryRequest.image?.isConnected) return;
+    // A profile photo can be changed while an earlier network request is still
+    // running. Never let the stale response replace the currently selected portrait.
+    if (libraryRequest.item.kind === "artist" &&
+        libraryRequest.image.dataset.artistPhotoUrl !== libraryRequest.item.cover) return;
     if (result.data) {
       libraryRequest.image.onload = () => {
-        if (libraryRequest.image.naturalWidth > 0) libraryRequest.image.parentElement?.classList.remove("no-cover");
+        if (libraryRequest.image.naturalWidth > 0) {
+          libraryRequest.image.parentElement?.classList.remove("no-cover");
+          libraryRequest.image.classList.remove("is-switching");
+          applyArtworkAccent(libraryRequest.image);
+          const atmosphere = el("artistProfileAtmosphereImage");
+          if (atmosphere && libraryRequest.image.currentSrc) atmosphere.src = libraryRequest.image.currentSrc;
+        }
       };
-      libraryRequest.image.onerror = () => libraryRequest.image.parentElement?.classList.add("no-cover");
+      libraryRequest.image.onerror = () => {
+        libraryRequest.image.parentElement?.classList.add("no-cover");
+        libraryRequest.image.classList.remove("is-switching");
+      };
       libraryRequest.image.src = result.data;
+    } else if (libraryRequest.item.kind === "artist") {
+      // Do not substitute an artist portrait with an unrelated track/album cover.
+      libraryRequest.image.parentElement?.classList.add("no-cover");
+      libraryRequest.image.classList.remove("is-switching");
     } else if (libraryRequest.item.kind === "album" && libraryRequest.source !== "album" && libraryRequest.item.id && backend.loadAlbumCover) {
       const fallbackId = `library-album-cover-${++libraryCoverSequence}`;
       libraryCoverRequests.set(fallbackId, { image: libraryRequest.image, item: libraryRequest.item, source: "album" });
