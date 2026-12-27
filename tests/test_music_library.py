@@ -367,6 +367,29 @@ class MusicLibraryArtistProfileTests(unittest.TestCase):
         self.assertEqual(result["albums"][0]["id"], "702")
         self.assertEqual(result["topTracks"][0]["id"], "1692")
 
+    def test_artist_album_endpoint_uses_supported_signature_and_collects_pages(self):
+        class PagedClient:
+            def artists(self, artist_ids):
+                return [{"id": 91, "name": "Paged Artist", "cover_uri": "artists/paged"}]
+            def artists_direct_albums(self, artist_id, page=0, page_size=20):
+                pages = {
+                    0: [{"id": 801, "title": "First", "year": 2024}],
+                    1: [{"id": 802, "title": "Second", "year": 2025}],
+                }
+                return {"albums": pages.get(page, [])}
+            def artists_also_albums(self, artist_id, page=0, page_size=20):
+                return {"albums": []}
+            def artists_tracks(self, artist_id, page=0, page_size=20):
+                return {"tracks": []}
+            def artists_track_ids(self, artist_id, page=0, page_size=20):
+                return []
+            def albums_with_tracks(self, album_id):
+                return {"album": {"id": album_id, "volumes": []}}
+        with patch.object(music_library, "_client", return_value=PagedClient()):
+            result = music_library.get_artist_profile("profile-token", "91", "")
+        self.assertEqual({entry["id"] for entry in result["albums"]}, {"801", "802"})
+        self.assertEqual(result["albums"][0]["id"], "802")
+
     def test_artist_profile_returns_catalog_bio_genres_and_playable_tracks(self):
         class ProfileClient:
             def artists(self, artist_ids):
