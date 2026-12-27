@@ -55,6 +55,9 @@ let displayedCoverTrackKey = "";
 let failedCoverUrl = "";
 let authConnected = false;
 let toastTimer = 0;
+let toastExitTimer = 0;
+let toastQueue = [];
+let toastActiveMessage = "";
 let refreshTimer = 0;
 let refreshAnimationTimer = 0;
 let discoveryTimer = 0;
@@ -139,12 +142,32 @@ function trackSignature(state) {
   return String(state.track_id || "").trim();
 }
 
-function toast(message) {
+function showNextToast() {
   const node = el("toast");
+  if (!node || toastActiveMessage || !toastQueue.length) return;
+  const message = toastQueue.shift();
+  toastActiveMessage = message;
   node.textContent = message;
+  node.classList.remove("is-leaving");
   node.classList.add("show");
-  window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => node.classList.remove("show"), 2800);
+  node.setAttribute("aria-hidden", "false");
+  toastTimer = window.setTimeout(() => {
+    node.classList.add("is-leaving");
+    toastExitTimer = window.setTimeout(() => {
+      node.classList.remove("show", "is-leaving");
+      node.setAttribute("aria-hidden", "true");
+      toastActiveMessage = "";
+      toastTimer = 0;
+      toastExitTimer = 0;
+      showNextToast();
+    }, 260);
+  }, 2600);
+}
+function toast(message) {
+  const text = String(message || "").trim();
+  if (!text) return;
+  if (text !== toastActiveMessage && toastQueue[toastQueue.length - 1] !== text) toastQueue.push(text);
+  showNextToast();
 }
 
 function applyTheme() {
@@ -1890,6 +1913,7 @@ function openPlaylistPicker(track){
     button.addEventListener("click",()=>addTrackToSelectedPlaylist(playlist,button));list.append(button);
   });
   overlay.hidden=false;overlay.setAttribute("aria-hidden","false");document.body.classList.add("playlist-picker-open");
+  overlay.style.zIndex="1600";
   el("playlistPickerClose").focus();
 }
 function openCurrentTrackPlaylistPicker(){
@@ -1947,7 +1971,7 @@ el("playlistPickerClose")?.addEventListener("click",closePlaylistPicker);
 el("playlistPicker")?.addEventListener("click",event=>{if(event.target===el("playlistPicker"))closePlaylistPicker();});
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!el("playlistPicker")?.hidden)closePlaylistPicker();});
 
-function renderLikedTrackList(container,tracks,emptyLabel="Здесь пока нет любимых треков."){
+function renderLikedTrackList(container,tracks,emptyLabel="Здесь пока нет любимых треков.",albumId=""){
   if(!container)return;
   const oldMore=container.nextElementSibling;if(oldMore?.classList.contains("library-load-more"))oldMore.remove();
   container.replaceChildren();
@@ -1955,7 +1979,7 @@ function renderLikedTrackList(container,tracks,emptyLabel="Здесь пока �
   let offset=0;const pageSize=72;
   const appendNextPage=()=>{
     const fragment=document.createDocumentFragment(),end=Math.min(offset+pageSize,tracks.length);
-    for(;offset<end;offset++){const item=tracks[offset],card=document.createElement("div");card.className="library-card";
+    for(;offset<end;offset++){const source=tracks[offset]||{},item={...source,albumId:String(source.albumId||albumId||"")},card=document.createElement("div");card.className="library-card";
       const main=document.createElement("button");main.type="button";main.className="library-card-main";main.setAttribute("aria-label","Воспроизвести "+(item.title||"трек"));
       const cover=createLibraryCover(item),copy=document.createElement("div");copy.className="library-card-copy";
       const title=document.createElement("strong");title.textContent=item.title||"Без названия";const subtitle=document.createElement("small");subtitle.className="library-card-artists";
@@ -2062,7 +2086,7 @@ function renderAlbumTracksResult(raw){
   // Never use a track's image as the album artwork: singles and track-level
   // artwork can differ from the actual album cover.
   setAlbumDetailCover(album,activeAlbumContext?._cardCoverSource||"");
-  renderLikedTrackList(grid,result.tracks||[],"В этом альбоме пока нет доступных треков.");
+  renderLikedTrackList(grid,result.tracks||[],"В этом альбоме пока нет доступных треков.",String(album.id||activeAlbumContext?.id||""));
 }
 document.addEventListener("keydown",event=>{
   if(event.key==="Escape"&&!el("likedAlbumDetailOverlay")?.hidden){event.preventDefault();closeAlbumDetail();}
