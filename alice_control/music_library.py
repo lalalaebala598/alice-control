@@ -460,6 +460,49 @@ def _artist_release_sort_key(entry: dict[str, Any]) -> tuple[str, str, str]:
     return (date or year, year, str(entry.get("id") or ""))
 
 
+
+def _artist_search_results(client: Any, query: str, kind: str, artist_id: str, artist_name: str, limit_pages: int = 10) -> list[Any]:
+    """Fallback to public catalogue search when artist-specific endpoints return empty pages."""
+    search = getattr(client, "search", None)
+    if not callable(search) or not query:
+        return []
+    wanted_name = _normalize_track_text(artist_name)
+    collected: list[Any] = []
+    seen: set[str] = set()
+    for page in range(limit_pages):
+        try:
+            response = search(query, type_=kind, page=page)
+        except TypeError:
+            try:
+                response = search(query, type_=kind)
+            except Exception as error:
+                logger.info("Artist %s catalogue search failed: %s", kind, type(error).__name__)
+                break
+        except Exception as error:
+            logger.info("Artist %s catalogue search failed: %s", kind, type(error).__name__)
+            break
+        section = _value(response, kind + "s", default=None)
+        results = _value(section, "results", default=[]) or []
+        if not results:
+            break
+        added = 0
+        for candidate in results:
+            credits = _artist_objects(candidate)
+            ids = {str(_value(entry, "id", default="") or "") for entry in credits}
+            names = {_normalize_track_text(_value(entry, "name", default="")) for entry in credits}
+            if str(artist_id) not in ids and wanted_name not in names:
+                continue
+            key = str(_value(candidate, "id", default="") or "")
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            collected.append(candidate)
+            added += 1
+        if len(results) < 20 or added == 0:
+            break
+    return collected
+
+
 def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "") -> dict[str, Any]:
     """Build a complete artist page from paginated Yandex artist and release endpoints."""
     client = _client(x_token, timeout=18)
@@ -585,6 +628,13 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
         album_by_id[release["id"]] = {**album_by_id.get(release["id"], {}), **release}
     albums = sorted(album_by_id.values(), key=_artist_release_sort_key, reverse=True)
     also_albums, also_available = collect_album_pages("artists_also_albums")
+    # Artist-specific album endpoints can return empty pages for public profiles.
+    # Search is a secondary public-catalogue source and every hit is credit-checked.
+    if not albums:
+        searched_albums = _artist_search_results(client, item["name"], "album", artist_key, item["name"])
+        albums = _artist_album_items(searched_albums, item["name"])
+    if not also_albums:
+        also_albums = []
     also_albums.sort(key=_artist_release_sort_key, reverse=True)
 
     # Artist tracks is the paginated source of truth for the complete primary catalog.
@@ -667,6 +717,15 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
         except Exception as error:
             logger.debug("Release %s tracks failed: %s", release.get("id"), type(error).__name__)
             return []
+
+    # Search fallback keeps the public artist catalogue independent from account likes.
+    if not all_tracks:
+        searched_tracks = _artist_search_results(client, item["name"], "track", artist_key, item["name"], limit_pages=25)
+        all_tracks = _artist_profile_track_items(searched_tracks, client)
+        all_tracks = [entry for entry in all_tracks
+                      if artist_key in set(entry.get("artistIds") or []) or
+                      _normalize_track_text(item["name"]) in _normalize_track_text(entry.get("artist") or "")]
+        seen_track_ids.update(entry["id"] for entry in all_tracks)
 
     # Use release payloads as a fallback if the paginated artist-track endpoint
     # is unavailable/empty, while keeping featured tracks in their own section.
