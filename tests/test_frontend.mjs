@@ -1071,8 +1071,8 @@ test('album detail tracks inherit the parent album ID for playback and playlist 
   assert.match(app, /В этом альбоме пока нет доступных треков\.",String\(album\.id\|\|activeAlbumContext\?\.id\|\|""\)\)/);
 });
 test('playlist picker is layered above album details', () => {
-  assert.match(app, /overlay\.style\.zIndex="1600"/);
-  assert.match(styles, /\.playlist-picker-overlay\{z-index:1600\}/);
+  assert.match(app, /overlay\.style\.zIndex="2400"/);
+  assert.match(styles, /\.playlist-picker-overlay\{z-index:2400\}/);
 });
 test('overview and music seekbars share cover accent and safe thumb gutters', () => {
   assert.match(styles, /#page-overview \.progress-block \.progress-track/);
