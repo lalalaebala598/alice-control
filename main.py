@@ -34,7 +34,7 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 from alice_control.artwork import ArtworkEngine
 from alice_control.devices import guess_station_model
 from alice_control.glagol import GlagolClient
-from alice_control.music_library import MusicAuthError, MusicLibraryError, add_current_track_to_playlist, add_track_to_playlist, get_artist_profile, load_album_tracks, load_library, load_playlist_tracks, prepare_library_playback, set_track_feedback
+from alice_control.music_library import MusicAuthError, MusicLibraryError, add_current_track_to_playlist, add_track_to_playlist, get_artist_profile, load_album_cover_url, load_album_tracks, load_library, load_playlist_tracks, prepare_library_playback, set_track_feedback
 from alice_control.lyrics import LyricsError, fetch_lyrics, fetch_yandex_lyrics
 from alice_control.desktop_audio import advance_playback_position, clamp_seek_position, resolve_track_stream
 from alice_control.storage import CACHE_DIR, COVER_DIR, app_data_dir, clear_cache, directory_size, load_preferences, load_profiles, save_preferences, save_profiles
@@ -1873,6 +1873,44 @@ class Backend(QObject):
                     "id": request_id, "stage": "error",
                     "message": f"Ошибка обработки обложки: {type(error).__name__}",
                 }, ensure_ascii=False))
+                self.coverReady.emit(json.dumps({"id": request_id, "data": ""}, ensure_ascii=False))
+        finally:
+            with self._lock:
+                self._cover_inflight.discard(request_id)
+                self._cover_cancelled.discard(request_id)
+
+    @Slot(str, str)
+    def loadAlbumCover(self, request_id: str, album_id: str):
+        """Load validated artwork from the canonical Yandex album record."""
+        with self._lock:
+            if request_id in self._cover_inflight:
+                return
+            self._cover_cancelled.discard(request_id)
+            self._cover_inflight.add(request_id)
+            token = self.x_token
+        threading.Thread(target=self._load_album_cover_worker,
+                         args=(request_id, str(album_id or ""), token), daemon=True).start()
+
+    def _load_album_cover_worker(self, request_id: str, album_id: str, token: str):
+        try:
+            if not token:
+                raise MusicLibraryError("Подключи аккаунт Яндекса.")
+            url = load_album_cover_url(token, album_id)
+            data_url = asyncio.run(self.artwork.load_url(url))
+            with self._lock:
+                cancelled = request_id in self._cover_cancelled or token != self.x_token
+            if not cancelled:
+                self.coverDiagnostic.emit(json.dumps({"id": request_id, "stage": "verified",
+                    "message": "Оригинальная обложка альбома загружена."}, ensure_ascii=False))
+                self.coverReady.emit(json.dumps({"id": request_id, "data": data_url,
+                    "source_url": url, "source": "album"}, ensure_ascii=False))
+        except Exception as error:
+            logger.info("Canonical album artwork load failed: %s", type(error).__name__)
+            with self._lock:
+                cancelled = request_id in self._cover_cancelled or token != self.x_token
+            if not cancelled:
+                self.coverDiagnostic.emit(json.dumps({"id": request_id, "stage": "download_error",
+                    "message": "Не удалось загрузить обложку альбома."}, ensure_ascii=False))
                 self.coverReady.emit(json.dumps({"id": request_id, "data": ""}, ensure_ascii=False))
         finally:
             with self._lock:

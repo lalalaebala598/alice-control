@@ -69,6 +69,18 @@ class MusicLibraryAuthTests(unittest.TestCase):
 
 
 class MusicLibrarySerializationTests(unittest.TestCase):
+    def test_album_cover_url_comes_from_exact_album_record_not_track_artwork(self):
+        class AlbumClient:
+            def albums_with_tracks(self, album_id):
+                self.album_id = album_id
+                return {"album": {"id": album_id, "title": "dogs > people", "cover_uri": "albums/canonical"},
+                        "volumes": [[{"id": 1, "cover_uri": "tracks/first-track-wrong"}]]}
+        client = AlbumClient()
+        with patch.object(music_library, "_client", return_value=client):
+            url = music_library.load_album_cover_url("token", "77")
+        self.assertEqual(client.album_id, 77)
+        self.assertEqual(url, "https://albums/canonical")
+
     def test_track_serialization_keeps_identity_and_artwork(self):
         track = {
             "id": 123, "title": "Track", "artists": [{"name": "Artist"}],

@@ -364,12 +364,17 @@ test("1.3 keeps saved-library results scoped to the current Yandex account", () 
 });
 
 
-test("library artwork uses the shared verified backend cache instead of direct browser URLs", () => {
+test("album artwork uses the exact Yandex album record and shared verified cache", () => {
   assert.match(app, /function requestLibraryCover\(image, item\)/);
+  assert.match(app, /item\.kind === "album"/);
+  assert.match(app, /backend\.loadAlbumCover\(requestId, String\(item\.id\)\)/);
   assert.match(app, /backend\.loadCover\(requestId, libraryItemCover\(item\)\)/);
-  assert.match(app, /backend\.resolveCover\(requestId, title, String\(item\.artist \|\| ""\), album, "", "", ""\)/);
   assert.match(app, /libraryCoverRequests\.get\(result\.id\)/);
-  assert.doesNotMatch(app, /img\.src = libraryItemCover\(item\)/);
+  assert.match(app, /libraryRequest\.item\.kind === "album"/);
+  assert.doesNotMatch(app, /const title = item\.kind === "album" \? ""/);
+  const backendSource = fs.readFileSync(path.join(root, "main.py"), "utf8");
+  assert.match(backendSource, /def loadAlbumCover\(/);
+  assert.match(musicLibrary, /def load_album_cover_url\(/);
 });
 
 test("validated Station artwork is remembered by normalized track identity", () => {
@@ -1060,15 +1065,17 @@ test('playlist cards open their contents and load tracks through the backend', (
 
 
 
-test('the current track can be added to a playlist from every player surface', () => {
-  for (const id of ['overviewAddPlaylistButton', 'musicAddPlaylistButton', 'expandedAddPlaylist', 'miniPlayerAddPlaylist']) {
+test('mini-player uses like and dislike controls instead of the add-to-playlist shortcut', () => {
+  for (const id of ['overviewAddPlaylistButton', 'musicAddPlaylistButton', 'expandedAddPlaylist']) {
     assert.match(html, new RegExp('id="' + id + '"'));
   }
+  assert.match(html, /id="miniPlayerDislike"/);
+  assert.match(html, /id="miniPlayerLike"/);
+  assert.doesNotMatch(html, /id="miniPlayerAddPlaylist"/);
+  assert.match(app, /miniPlayerDislike[\s\S]*sendTrackFeedback\("dislike"/);
+  assert.match(app, /miniPlayerLike[\s\S]*sendTrackFeedback\("like"/);
   assert.match(app, /function openCurrentTrackPlaylistPicker\(\)/);
   assert.match(app, /backend\.addCurrentTrackToPlaylist\(/);
-  const backendSource = fs.readFileSync(path.join(root, 'main.py'), 'utf8');
-  assert.match(backendSource, /def addCurrentTrackToPlaylist\(/);
-  assert.match(musicLibrary, /def add_current_track_to_playlist\(/);
 });
 
 

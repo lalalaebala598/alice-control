@@ -194,6 +194,27 @@ def _album_item(album: Any) -> dict[str, Any]:
     }
 
 
+def load_album_cover_url(x_token: str, album_id: str) -> str:
+    """Return artwork attached to the exact Yandex album ID, never track search results."""
+    if not str(album_id or "").isdigit():
+        raise MusicLibraryError("Некорректный идентификатор альбома.")
+    client = _client(x_token, timeout=15)
+    try:
+        response = client.albums_with_tracks(int(album_id))
+        if response is None:
+            raise MusicLibraryError("Альбом не найден или недоступен.")
+        album = _value(response, "album", default=response)
+        uri = _cover_uri(album)
+        if not uri:
+            raise MusicLibraryError("У этого альбома пока нет обложки в каталоге Яндекс Музыки.")
+        return uri
+    except MusicLibraryError:
+        raise
+    except Exception as error:
+        logger.info("Loading canonical Yandex album artwork failed: %s", type(error).__name__)
+        raise MusicLibraryError("Не удалось получить обложку альбома из каталога Яндекс Музыки.") from error
+
+
 def _load_liked_albums(client: Any) -> list[dict[str, Any]]:
     method = getattr(client, "users_likes_albums", None)
     if not callable(method):

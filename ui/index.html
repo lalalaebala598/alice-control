@@ -643,10 +643,11 @@
         </button>
         <div class="mini-player-meta"><strong id="miniPlayerTitle">Сейчас играет</strong><small id="miniPlayerArtist">Исполнитель</small><div class="mini-player-progress"><span id="miniPlayerProgressFill"></span><input id="miniPlayerSeek" type="range" min="0" max="100" value="0" step="1" aria-label="Перемотка трека в мини-плеере"></div></div>
         <div class="mini-player-controls">
+          <button class="mini-player-button mini-player-feedback mini-player-dislike" type="button" id="miniPlayerDislike" aria-label="Не рекомендовать" title="Не рекомендовать" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V2M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2h8.26a2 2 0 0 1 1.6.8L20 7.5V14l-3.64 5.46A2 2 0 0 1 14.7 20h-3.25A2.5 2.5 0 0 1 9 17.5v.62Z"/></svg></button>
           <button class="mini-player-button" type="button" data-playback="previous" aria-label="Предыдущий трек"><svg><use href="#i-prev"/></svg></button>
           <button class="mini-player-button mini-player-play" type="button" id="miniPlayPause" aria-label="Пауза"><svg><use href="#i-play"/></svg></button>
           <button class="mini-player-button" type="button" data-playback="next" aria-label="Следующий трек"><svg><use href="#i-next"/></svg></button>
-          <button class="mini-player-button mini-player-add" type="button" id="miniPlayerAddPlaylist" aria-label="Добавить текущий трек в плейлист" title="В плейлист" disabled><svg><use href="#i-layers"/></svg></button>
+          <button class="mini-player-button mini-player-feedback mini-player-like" type="button" id="miniPlayerLike" aria-label="Мне нравится" title="Мне нравится" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></button>
         </div>
         <label class="mini-volume-control" title="Громкость"><svg><use href="#i-volume"/></svg><input id="miniVolume" type="range" min="0" max="100" step="5" value="0" aria-label="Громкость станции" disabled></label>
       </aside>
