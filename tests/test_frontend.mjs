@@ -1085,6 +1085,22 @@ test('notifications queue, exit downward and account for the floating mini-playe
   assert.match(styles, /body\.mini-player-open \.toast\{bottom:112px\}/);
   assert.match(styles, /\.toast\.show\.is-leaving/);
 });
+test('playlist picker is moved to the document body so it escapes album stacking contexts', () => {
+  assert.match(app, /if\(overlay\.parentElement!==document\.body\)document\.body\.append\(overlay\)/);
+  assert.match(app, /overlay\.style\.zIndex="2400"/);
+  assert.match(styles, /\.playlist-picker-overlay\{z-index:2400\}/);
+});
+test('music seekbar is frameless and visually matches overview', () => {
+  assert.match(styles, /#page-music \.player-timeline \.progress-track\{[\s\S]*?background:transparent;[\s\S]*?box-shadow:none/);
+  assert.match(styles, /#page-music \.player-timeline \.progress-track::before/);
+  assert.match(styles, /#page-music \.player-timeline \.progress-fill/);
+});
+test('toast hides after three seconds and is not pinned by a persistent entrance animation', () => {
+  assert.match(app, /}, 3000\);/);
+  assert.match(app, /if \(node\.parentElement !== document\.body\) document\.body\.append\(node\)/);
+  assert.doesNotMatch(styles, /\.toast\{animation:ac-toast-in/);
+  assert.match(styles, /\.toast\.show\.is-leaving/);
+});
 test('mini-player uses like and dislike controls instead of the add-to-playlist shortcut', () => {
   for (const id of ['overviewAddPlaylistButton', 'musicAddPlaylistButton', 'expandedAddPlaylist']) {
     assert.match(html, new RegExp('id="' + id + '"'));
