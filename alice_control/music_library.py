@@ -434,10 +434,12 @@ def _artist_profile_track_items(value: Any, client: Any = None) -> list[dict[str
             batch = unresolved_ids[offset:offset + 50]
             try:
                 fetched = client.tracks(batch) or []
+                result_ids = {entry["id"] for entry in result}
                 for track in fetched:
                     item = _track_item(_hydrate_track(client, track))
-                    if item["id"] and item["id"] not in seen:
+                    if item["id"] and item["id"] not in result_ids:
                         result.append(item)
+                        result_ids.add(item["id"])
                         seen.add(item["id"])
             except Exception as error:
                 logger.debug("Artist track ID hydration failed: %s", type(error).__name__)
