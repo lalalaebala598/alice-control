@@ -1227,3 +1227,10 @@ test("5.4.0 keeps popular tracks distinct from the full artist discography", () 
   assert.match(app, /artistProfileAllTracksWrap/);
   assert.ok(html.includes('id="artistProfileAllTracks"'));
 });
+
+
+test("5.4.1 artist cards stamp the expected portrait URL before async response validation", () => {
+  assert.match(app, /if \(item\.kind === "artist"\) image\.dataset\.artistPhotoUrl = coverUri/);
+  assert.match(app, /requestArtistPortrait\(image, profile\.cover, profile\)/);
+  assert.match(app, /libraryRequest\.image\.dataset\.artistPhotoUrl !== libraryRequest\.item\.cover/);
+});
