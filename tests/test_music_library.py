@@ -98,6 +98,17 @@ class MusicLibrarySerializationTests(unittest.TestCase):
         result = music_library._artist_item(artist)
         self.assertEqual(result["cover"], "")
 
+    def test_artist_serialization_preserves_all_official_artist_photos(self):
+        artist = {"id": 7, "name": "Gallery Artist", "photos": [
+            {"uri": "avatars/photo-one"}, {"uri": "https://avatars/photo-two"},
+            {"uri": "avatars/photo-one"}, {"uri": "http://insecure/photo"},
+        ], "cover_uri": "avatars/main"}
+        result = music_library._artist_item(artist)
+        self.assertEqual(result["cover"], "https://avatars/photo-one")
+        self.assertEqual(result["photos"], [
+            "https://avatars/photo-one", "https://avatars/photo-two", "https://avatars/main"
+        ])
+
     def test_artist_serialization_uses_explicit_artist_portrait(self):
         artist = {"id": 6, "name": "Artist", "cover_uri": "artists/portrait"}
         result = music_library._artist_item(artist)
