@@ -2796,3 +2796,27 @@ html[data-theme="light"] .album-detail-dialog{background:linear-gradient(150deg,
   .album-detail-header{grid-template-columns:36px minmax(0,1fr) 92px}
   .album-detail-hero-cover{width:92px;height:92px}
 }
+
+
+/* Alice Control 5.2.3: mini-player feedback + canonical album art */
+.global-mini-player{grid-template-columns:48px minmax(100px,1fr) auto auto;gap:10px;width:min(560px,calc(100vw - 40px))}
+.mini-player-controls{gap:4px}
+.mini-player-feedback{width:30px;height:30px;border:1px solid transparent;transition:background .2s ease,color .2s ease,border-color .2s ease,transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease}
+.mini-player-feedback svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mini-player-like:hover:not(:disabled),.mini-player-like.selected{color:#ff789f;background:rgba(255,91,139,.12);border-color:rgba(255,120,159,.22)}
+.mini-player-like.selected{box-shadow:0 0 18px rgba(255,91,139,.16)}
+.mini-player-dislike:hover:not(:disabled),.mini-player-dislike.selected{color:#c7a2ef;background:rgba(174,130,220,.13);border-color:rgba(199,162,239,.22)}
+.mini-player-dislike.selected{box-shadow:0 0 18px rgba(174,130,220,.14)}
+.mini-player-feedback:disabled{opacity:.3}
+.mini-player-feedback.selected{transform:scale(1.04)}
+.mini-player-feedback[aria-busy="true"]{animation:mini-feedback-pulse .9s ease-in-out infinite alternate}
+@keyframes mini-feedback-pulse{from{filter:brightness(.85)}to{filter:brightness(1.35)}}
+.liked-album-cover,.album-detail-hero-cover,.album-detail-cover-image{position:relative;overflow:hidden;background:linear-gradient(145deg,rgba(170,130,200,.15),rgba(22,17,30,.8))}
+.liked-album-cover img,.album-detail-cover-image img{display:block;width:100%;height:100%;object-fit:cover;object-position:center center}
+.album-detail-cover-image{width:100%;height:100%;border-radius:inherit}
+.album-detail-cover-image img{border-radius:inherit;aspect-ratio:1}
+.album-detail-hero-cover{aspect-ratio:1}
+.liked-album-cover img{transition:transform .35s cubic-bezier(.2,.8,.2,1),filter .35s ease}
+.liked-album-card:hover .liked-album-cover img{transform:scale(1.035);filter:saturate(1.06)}
+@media(max-width:620px){.global-mini-player{grid-template-columns:40px minmax(70px,1fr) auto;width:calc(100vw - 24px);gap:8px}.mini-player-controls{gap:2px}.mini-player-feedback{width:27px;height:27px}}
+@media(prefers-reduced-motion:reduce){.mini-player-feedback,.liked-album-cover img{transition:none!important;animation:none!important}}
