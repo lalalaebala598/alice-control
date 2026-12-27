@@ -1727,6 +1727,8 @@ function setArtistProfileTab(tab = "overview") {
   if (spotlight) spotlight.hidden = active !== "overview";
   const about = document.querySelector(".artist-profile-about");
   if (about) about.hidden = active !== "overview";
+  const fullTrackCatalog = el("artistProfileAllTracksWrap");
+  if (fullTrackCatalog) fullTrackCatalog.hidden = active !== "tracks";
 }
 document.querySelectorAll("[data-artist-tab]").forEach(button => {
   button.addEventListener("click", () => setArtistProfileTab(button.dataset.artistTab));
@@ -1870,11 +1872,8 @@ function renderArtistProfile(artist) {
   });
   genres.hidden = !genres.childElementCount;
   el("artistProfilePlay").disabled = !authConnected || !selectedDevice()?.online;
-  renderLikedTrackList(el("artistProfileTopTracks"), allTracks, allTracks.length ? "Треки в дискографии не найдены." : "Все треки пока не удалось загрузить.");
-  const trackHeading = el("artistProfileTopTracks")?.closest("[data-artist-panel='tracks']")?.querySelector("h3");
-  if (trackHeading) trackHeading.textContent = allTracks.length > topTracks.length ? "Все треки" : "Популярные треки";
-  const trackMark = el("artistProfileTopTracks")?.closest("[data-artist-panel='tracks']")?.querySelector(".artist-profile-section-mark");
-  if (trackMark) trackMark.textContent = allTracks.length ? String(allTracks.length) + " TRACKS" : "TRACKS";
+  renderLikedTrackList(el("artistProfileTopTracks"), topTracks, "Популярные треки пока не удалось загрузить.");
+  renderLikedTrackList(el("artistProfileAllTracks"), allTracks, "Полный список треков пока недоступен.");
   renderArtistAlbumCards(el("artistProfileAlbums"), albums, artist);
   renderArtistAlbumCards(el("artistProfileAlsoAlbums"), alsoAlbums, artist);
   renderLikedTrackList(el("artistProfileAlsoTracks"), alsoTracks, "Совместные треки пока не удалось загрузить.");
