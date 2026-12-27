@@ -1610,6 +1610,7 @@ function renderArtistProfileResult(raw) {
     profileAlsoAlbums: Array.isArray(result.alsoAlbums) ? result.alsoAlbums : [],
     profileTopTracks: Array.isArray(result.topTracks) ? result.topTracks : [],
     profileAllTracks: Array.isArray(result.allTracks) ? result.allTracks : (Array.isArray(result.topTracks) ? result.topTracks : []),
+    profileAlsoTracks: Array.isArray(result.alsoTracks) ? result.alsoTracks : [],
     profileSectionErrors: Array.isArray(result.sectionErrors) ? result.sectionErrors : [] };
   Object.assign(pending.artist, profile);
   artistProfileCache.set(artistIdentity(profile), profile);
@@ -1827,6 +1828,7 @@ function renderArtistProfile(artist) {
   const albums = artist.profileAlbums || [], alsoAlbums = artist.profileAlsoAlbums || [];
   const topTracks = artist.profileTopTracks || [];
   const allTracks = artist.profileAllTracks || topTracks;
+  const alsoTracks = artist.profileAlsoTracks || [];
   const totalAlbums = Math.max(Number(counts.directAlbums) || 0, albums.length);
   el("artistProfileMeta").textContent = [
     Number(counts.tracks) > 0 ? Number(counts.tracks).toLocaleString("ru-RU") + " треков" : "",
@@ -1875,10 +1877,11 @@ function renderArtistProfile(artist) {
   if (trackMark) trackMark.textContent = allTracks.length ? String(allTracks.length) + " TRACKS" : "TRACKS";
   renderArtistAlbumCards(el("artistProfileAlbums"), albums, artist);
   renderArtistAlbumCards(el("artistProfileAlsoAlbums"), alsoAlbums, artist);
+  renderLikedTrackList(el("artistProfileAlsoTracks"), alsoTracks, "Совместные треки пока не удалось загрузить.");
   renderLikedTrackList(el("artistProfileSavedTracks"), saved, "В твоей коллекции пока нет треков этого исполнителя.");
   renderArtistProfileSpotlight(albums, artist);
   if (artist.profileLoaded) {
-    const hasCatalog = topTracks.length || albums.length || alsoAlbums.length;
+    const hasCatalog = allTracks.length || topTracks.length || albums.length || alsoAlbums.length || alsoTracks.length;
     el("artistProfileStatus").textContent = hasCatalog
       ? "Каталог Яндекс Музыки загружен."
       : "Каталог не вернул релизы. Попробуй обновить профиль ещё раз.";
@@ -1920,8 +1923,8 @@ function createLibraryCover(item,className="library-cover") {
   const box=document.createElement("div");box.className=className+(item.cover?"":" no-cover");
   if(item.cover||item.kind==="track"||item.kind==="album"||item.kind==="artist"){
     const img=document.createElement("img");img.loading="lazy";img.decoding="async";img.alt=item.kind==="artist"?(item.name||"Исполнитель"):"";
-    img.onerror=()=>{img.remove();box.classList.add("no-cover");};
-    img.onload=()=>{if(img.naturalWidth>0)box.classList.remove("no-cover");};
+    img.onerror=()=>{if(item.kind==="artist"){box.classList.add("no-cover");img.classList.add("is-unavailable");return;}img.remove();box.classList.add("no-cover");};
+    img.onload=()=>{if(img.naturalWidth>0){box.classList.remove("no-cover");img.classList.remove("is-unavailable");}};
     box.append(img);
     const coverItem=item.kind==="artist"?{...item,artist:item.name}:item;
     if(backend){if(libraryCoverObserver){libraryCoverItems.set(img,coverItem);libraryCoverObserver.observe(img);}else requestLibraryCover(img,coverItem);}
