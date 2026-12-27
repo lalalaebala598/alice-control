@@ -1873,11 +1873,7 @@ let activePlaylistDetail=false;
 let activePlaylistContext=null;
 function ensurePlaylistDetailDialog(){
   let overlay=el("likedPlaylistDetailOverlay");
-  if(!overlay){
-    overlay=document.createElement("div");overlay.id="likedPlaylistDetailOverlay";overlay.className="playlist-detail-overlay";overlay.hidden=true;
-    overlay.innerHTML='<section class="playlist-detail-dialog" role="dialog" aria-modal="true" aria-labelledby="likedPlaylistModalTitle"><header class="playlist-detail-header"><button type="button" class="album-detail-back" id="likedPlaylistModalBack" aria-label="Назад к плейлистам">‹</button><div class="playlist-detail-heading"><span class="eyebrow">ПЛЕЙЛИСТ ЯНДЕКС МУЗЫКИ</span><h2 id="likedPlaylistModalTitle">Плейлист</h2><small id="likedPlaylistModalMeta"></small></div><div id="likedPlaylistModalCover" class="playlist-detail-hero-cover"></div></header><div id="likedPlaylistModalTracks" class="album-detail-tracks"><div class="empty-state">Загружаем треки плейлиста…</div></div></section>';
-    document.body.append(overlay);
-  }
+  if(!overlay){ throw new Error("Playlist detail dialog markup is missing."); }
   const back=el("likedPlaylistModalBack");
   if(back&&!back.dataset.bound){back.dataset.bound="true";back.addEventListener("click",closePlaylistDetail);}
   if(!overlay.dataset.bound){overlay.dataset.bound="true";overlay.addEventListener("click",event=>{if(event.target===overlay)closePlaylistDetail();});}
