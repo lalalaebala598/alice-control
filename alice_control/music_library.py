@@ -605,7 +605,9 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
                 break
 
     # Compatibility fallback for older client versions exposing only track IDs.
-    if not all_tracks and not tracks_available:
+    if not all_tracks:
+        # Some account/region combinations return an empty /tracks page while
+        # album payloads still contain the playable catalogue.
         ids_method = getattr(client, "artists_track_ids", None)
         if callable(ids_method):
             try:
@@ -623,32 +625,42 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
                 section_errors.append("artists_track_ids")
                 logger.info("Artist track ID pages failed: %s", type(error).__name__)
 
-    # Guest appearances are not part of /artists/{id}/tracks. Index the tracks
-    # from collaborative releases separately and keep the full release metadata.
-    also_tracks: list[dict[str, Any]] = []
-    seen_also_ids: set[str] = set()
-    for release in also_albums:
+    def tracks_from_release(release: dict[str, Any], seen: set[str]) -> list[dict[str, Any]]:
         try:
-            album_id = int(release["id"])
-            response = client.albums_with_tracks(album_id)
+            response = client.albums_with_tracks(int(release["id"]))
             album_model = _value(response, "album", default=response)
             volumes = _value(album_model, "volumes", default=[]) or []
+            result: list[dict[str, Any]] = []
             for volume in volumes:
                 for candidate in volume if isinstance(volume, (list, tuple)) else [volume]:
                     normalized = _track_item(_hydrate_track(client, candidate))
                     track_id = normalized["id"]
-                    if not track_id or track_id in seen_also_ids:
+                    if not track_id or track_id in seen:
                         continue
-                    seen_also_ids.add(track_id)
+                    seen.add(track_id)
                     normalized.update({
                         "releaseId": str(release["id"]),
                         "releaseTitle": str(release.get("title") or ""),
                         "releaseType": str(release.get("type") or ""),
                     })
-                    also_tracks.append(normalized)
+                    result.append(normalized)
+            return result
         except Exception as error:
-            logger.debug("Collaborative release %s tracks failed: %s", release.get("id"), type(error).__name__)
+            logger.debug("Release %s tracks failed: %s", release.get("id"), type(error).__name__)
+            return []
 
+    # Use release payloads as a fallback if the paginated artist-track endpoint
+    # is unavailable/empty, while keeping featured tracks in their own section.
+    if not all_tracks:
+        for release in albums:
+            all_tracks.extend(tracks_from_release(release, seen_track_ids))
+            if len(all_tracks) >= 3000:
+                break
+
+    also_tracks: list[dict[str, Any]] = []
+    seen_also_ids: set[str] = set()
+    for release in also_albums:
+        also_tracks.extend(tracks_from_release(release, seen_also_ids))
     top_tracks = all_tracks[:10]
     fresh_candidates = albums + also_albums
     fresh_release = max(fresh_candidates, key=_artist_release_sort_key) if fresh_candidates else None
