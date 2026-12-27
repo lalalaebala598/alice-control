@@ -2917,3 +2917,24 @@ body.album-detail-open .toast{bottom:24px}
 .toast{animation:none!important}
 .toast.show{animation:none!important}
 .toast.show.is-leaving{animation:none!important}
+
+
+/* Playlist details mirror the dedicated album dialog. Keep the complete source artwork visible. */
+.playlist-detail-overlay{position:fixed;inset:0;z-index:1410;display:grid;place-items:center;padding:22px;background:rgba(5,5,9,.8);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.playlist-detail-overlay[hidden]{display:none}
+.playlist-detail-dialog{width:min(820px,100%);max-height:min(850px,calc(100vh - 44px));overflow:auto;padding:24px;border:1px solid rgba(255,255,255,.12);border-radius:26px;background:linear-gradient(150deg,#241d2d,#131219 72%);box-shadow:0 28px 90px rgba(0,0,0,.5)}
+.playlist-detail-header{display:grid;grid-template-columns:42px minmax(0,1fr) 150px;align-items:center;gap:18px;padding-bottom:20px;border-bottom:1px solid rgba(255,255,255,.09)}
+.playlist-detail-heading{display:grid;gap:7px;min-width:0}
+.playlist-detail-heading h2{margin:0;font-size:clamp(20px,3vw,30px);letter-spacing:-.7px;overflow-wrap:anywhere}
+.playlist-detail-heading small,.playlist-detail-heading .eyebrow{color:var(--muted);font-size:10px}
+.playlist-detail-hero-cover{width:150px;height:150px;display:grid;place-items:center;overflow:hidden;border-radius:17px;background:rgba(255,255,255,.035);box-shadow:0 14px 40px rgba(0,0,0,.28)}
+.playlist-detail-cover{width:100%;height:100%;display:grid;place-items:center;overflow:hidden;border-radius:inherit;background:rgba(255,255,255,.025)}
+.playlist-detail-cover img{display:block;width:100%;height:100%;object-fit:contain!important;object-position:center;background:rgba(255,255,255,.025)}
+.playlist-detail-cover.no-cover{display:grid;place-items:center}
+.playlist-detail-dialog .album-detail-tracks{display:grid;gap:8px;padding-top:18px}
+.playlist-detail-dialog .album-detail-tracks .library-card{background:rgba(255,255,255,.025)}
+body.playlist-detail-open{overflow:hidden}
+html[data-theme="light"] .playlist-detail-dialog{background:linear-gradient(150deg,#fff,#f3f1f7);border-color:rgba(50,40,65,.14)}
+.playlist-library-cover{display:grid;place-items:center;background:rgba(255,255,255,.025)}
+.playlist-library-cover img{display:block;width:100%;height:100%;object-fit:contain!important;object-position:center;background:rgba(255,255,255,.025)}
+@media(max-width:600px){.playlist-detail-overlay{padding:10px}.playlist-detail-dialog{width:100%;max-height:calc(100dvh - 20px);padding:16px;border-radius:20px}.playlist-detail-header{grid-template-columns:36px minmax(0,1fr) 92px;gap:10px}.playlist-detail-hero-cover{width:92px;height:92px}}
