@@ -647,6 +647,11 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
                 for candidate in volume if isinstance(volume, (list, tuple)) else [volume]:
                     normalized = _track_item(_hydrate_track(client, candidate))
                     track_id = normalized["id"]
+                    credited_ids = set(normalized.get("artistIds") or [])
+                    credited_names = _normalize_track_text(normalized.get("artist") or "")
+                    expected_name = _normalize_track_text(item["name"])
+                    if item["id"] not in credited_ids and expected_name not in credited_names:
+                        continue
                     if not track_id or track_id in seen:
                         continue
                     seen.add(track_id)
