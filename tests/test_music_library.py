@@ -98,6 +98,17 @@ class MusicLibrarySerializationTests(unittest.TestCase):
         result = music_library._artist_item(artist)
         self.assertEqual(result["cover"], "")
 
+    def test_artist_serialization_preserves_all_official_artist_photos(self):
+        artist = {"id": 7, "name": "Gallery Artist", "photos": [
+            {"uri": "avatars/photo-one"}, {"uri": "https://avatars/photo-two"},
+            {"uri": "avatars/photo-one"}, {"uri": "http://insecure/photo"},
+        ], "cover_uri": "avatars/main"}
+        result = music_library._artist_item(artist)
+        self.assertEqual(result["cover"], "https://avatars/photo-one")
+        self.assertEqual(result["photos"], [
+            "https://avatars/photo-one", "https://avatars/photo-two", "https://avatars/main"
+        ])
+
     def test_artist_serialization_uses_explicit_artist_portrait(self):
         artist = {"id": 6, "name": "Artist", "cover_uri": "artists/portrait"}
         result = music_library._artist_item(artist)
@@ -330,6 +341,32 @@ class MusicLibraryCacheTests(unittest.TestCase):
 
 
 class MusicLibraryArtistProfileTests(unittest.TestCase):
+    def test_artist_profile_falls_back_to_tracks_from_release_when_popular_endpoint_is_empty(self):
+        class ReleaseFallbackClient:
+            def artists(self, artist_ids):
+                return [{"id": 88, "name": "Release Artist", "cover_uri": "artists/release"}]
+            def artists_direct_albums(self, artist_id, **kwargs):
+                return {"albums": [
+                    {"id": 701, "title": "Older", "year": 2022},
+                    {"id": 702, "title": "Newest", "year": 2025},
+                ]}
+            def artists_also_albums(self, artist_id, **kwargs):
+                return {"albums": []}
+            def artists_tracks(self, artist_id, **kwargs):
+                return {"tracks": []}
+            def artists_track_ids(self, artist_id, **kwargs):
+                return []
+            def albums_with_tracks(self, album_id):
+                return {"album": {"id": album_id, "volumes": [[
+                    {"id": 990 + album_id, "title": "Track " + str(album_id),
+                     "artists": [{"id": 88, "name": "Release Artist"}],
+                     "albums": [{"id": album_id, "title": "Release"}]}
+                ]]}}
+        with patch.object(music_library, "_client", return_value=ReleaseFallbackClient()):
+            result = music_library.get_artist_profile("profile-token", "88", "")
+        self.assertEqual(result["albums"][0]["id"], "702")
+        self.assertEqual(result["topTracks"][0]["id"], "1692")
+
     def test_artist_profile_returns_catalog_bio_genres_and_playable_tracks(self):
         class ProfileClient:
             def artists(self, artist_ids):

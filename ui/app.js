@@ -1328,6 +1328,8 @@ function applyArtworkAccent(image){
     r=Math.round(r/count);g=Math.round(g/count);b=Math.round(b/count);
     host.style.setProperty("--artist-accent",`rgba(${r},${g},${b},.48)`);
     host.style.setProperty("--artist-accent-soft",`rgba(${r},${g},${b},.20)`);
+    const hero=host.closest(".artist-profile-hero");
+    if(hero){hero.style.setProperty("--artist-accent",`rgba(${r},${g},${b},.34)`);hero.style.setProperty("--artist-accent-soft",`rgba(${r},${g},${b},.18)`);}
     host.classList.add("has-artwork-accent");
   }catch{}
 }
@@ -1752,6 +1754,44 @@ function renderArtistProfileSpotlight(albums, artist) {
   copy.append(title, meta);
   body.append(cover, copy, play);
 }
+const artistPhotoIndexes = new Map();
+function renderArtistPhotoControls(cover, photos, artist) {
+  cover.querySelectorAll(".artist-photo-controls").forEach(node => node.remove());
+  if (!photos || photos.length < 2) return;
+  let index = Math.min(photos.length - 1, artistPhotoIndexes.get(artistIdentity(artist)) || 0);
+  const controls = document.createElement("div");
+  controls.className = "artist-photo-controls";
+  const makeArrow = (direction, label) => {
+    const button = document.createElement("button");
+    button.type = "button"; button.className = "artist-photo-arrow " + direction;
+    button.setAttribute("aria-label", label); button.textContent = direction === "previous" ? "‹" : "›";
+    button.addEventListener("click", event => {
+      event.preventDefault(); event.stopPropagation();
+      index = (index + (direction === "next" ? 1 : -1) + photos.length) % photos.length;
+      artistPhotoIndexes.set(artistIdentity(artist), index);
+      const image = cover.querySelector("img");
+      if (!image) return;
+      image.classList.add("is-switching");
+      window.setTimeout(() => {
+        image.src = photos[index];
+        image.onload = () => {
+          image.classList.remove("is-switching");
+          cover.classList.remove("no-cover");
+          const atmosphere = el("artistProfileAtmosphereImage");
+          if (atmosphere && image.currentSrc) atmosphere.src = image.currentSrc;
+          applyArtworkAccent(image);
+        };
+      }, 120);
+      controls.querySelector(".artist-photo-count").textContent = (index + 1) + " / " + photos.length;
+    });
+    return button;
+  };
+  const count = document.createElement("span");
+  count.className = "artist-photo-count";
+  count.textContent = (index + 1) + " / " + photos.length;
+  controls.append(makeArrow("previous", "Предыдущее фото"), count, makeArrow("next", "Следующее фото"));
+  cover.append(controls);
+}
 function renderArtistProfile(artist) {
   if (!artist) return;
   el("artistProfileName").textContent = artist.name || "Исполнитель";
@@ -1767,23 +1807,33 @@ function renderArtistProfile(artist) {
   el("artistProfileStatTracks").textContent = Number(counts.tracks) > 0 ? Number(counts.tracks).toLocaleString("ru-RU") : topTracks.length ? String(topTracks.length) : "—";
   el("artistProfileStatAlbums").textContent = totalAlbums ? totalAlbums.toLocaleString("ru-RU") : albums.length ? String(albums.length) : "—";
   el("artistProfileStatSaved").textContent = saved.length.toLocaleString("ru-RU");
-  const cover = el("artistProfileCover"), existing = cover.querySelector("img");
-  if (!existing || existing.dataset.artistIdentity !== artistIdentity(artist) || existing.dataset.coverUri !== String(artist.cover || "")) {
-    cover.replaceChildren(); cover.classList.add("no-cover");
-    const image = document.createElement("img"); image.alt = artist.name || "Фото исполнителя"; image.loading = "eager"; image.decoding = "async";
-    image.dataset.artistIdentity = artistIdentity(artist); image.dataset.coverUri = String(artist.cover || "");
+  const cover = el("artistProfileCover");
+  const photos = Array.isArray(artist.photos) ? artist.photos.filter(value => typeof value === "string" && /^https:\/\//i.test(value)) : [];
+  const photoList = photos.length ? photos : (artist.cover && /^https:\/\//i.test(artist.cover) ? [artist.cover] : []);
+  if (!cover.querySelector("img") || cover.dataset.artistIdentity !== artistIdentity(artist)) {
+    cover.replaceChildren();
+    const fallback = document.createElement("span"); fallback.textContent = "♪"; cover.append(fallback);
+    const image = document.createElement("img");
+    image.alt = artist.name || "Фото исполнителя"; image.loading = "eager"; image.decoding = "async";
+    image.dataset.artistIdentity = artistIdentity(artist);
     image.onload = () => {
       cover.classList.remove("no-cover");
       const atmosphere = el("artistProfileAtmosphereImage");
       if (atmosphere && image.currentSrc) atmosphere.src = image.currentSrc;
+      applyArtworkAccent(image);
     };
     image.onerror = () => cover.classList.add("no-cover");
     cover.append(image);
-    if (backend) requestLibraryCover(image, { ...artist, kind: "artist", artist: artist.name || "" });
-  } else if (existing.complete && existing.naturalWidth) {
-    const atmosphere = el("artistProfileAtmosphereImage");
-    if (atmosphere && existing.currentSrc) atmosphere.src = existing.currentSrc;
+    const photosForProfile = photoList;
+    if (photosForProfile.length) {
+      artistPhotoIndexes.set(artistIdentity(artist), 0);
+      image.src = photosForProfile[0];
+    } else if (backend) {
+      requestLibraryCover(image, { ...artist, kind: "artist", artist: artist.name || "" });
+    }
+    cover.dataset.artistIdentity = artistIdentity(artist);
   }
+  renderArtistPhotoControls(cover, photoList, artist);
   const bio = el("artistProfileBio");
   bio.textContent = String(artist.description || "").trim() || "Подробная информация об исполнителе пока недоступна.";
   const genres = el("artistProfileGenres"); genres.replaceChildren();

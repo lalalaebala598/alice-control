@@ -111,22 +111,50 @@ def _artists(obj: Any) -> str:
     return ", ".join(name for name in names if name)
 
 
+def _artist_photo_uris(artist: Any) -> list[str]:
+    """Collect distinct artist-owned portraits exposed by Yandex Music models."""
+    candidates: list[Any] = []
+    for field in ("photos", "images", "pictures", "photo", "cover_uris", "coverUris"):
+        value = _value(artist, field, default=None)
+        if isinstance(value, (list, tuple)):
+            candidates.extend(value)
+        elif value:
+            candidates.append(value)
+    candidates.extend([
+        _value(artist, "cover_uri", "coverUri", default=""),
+        _value(artist, "og_image", "ogImage", default=""),
+        _value(_value(artist, "cover", default=None), "uri", default=""),
+    ])
+    result: list[str] = []
+    seen: set[str] = set()
+    for candidate in candidates:
+        uri = _value(candidate, "uri", "url", "src", default=candidate)
+        if not uri:
+            continue
+        uri = str(uri).strip()
+        if not uri:
+            continue
+        uri = uri.replace("%%", "1000x1000")
+        if not uri.startswith(("http://", "https://")):
+            uri = "https://" + uri.lstrip("/")
+        if not uri.startswith("https://") or uri in seen:
+            continue
+        seen.add(uri)
+        result.append(uri)
+    return result[:12]
+
+
 def _artist_cover_uri(artist: Any) -> str:
     """Return only artwork explicitly attached to the artist, never an album cover."""
-    uri = _value(artist, "cover_uri", "coverUri", "og_image", "ogImage", default="") or ""
-    if not uri:
-        cover = _value(artist, "cover", default=None)
-        uri = _value(cover, "uri", default="") or ""
-    if not uri:
-        return ""
-    uri = str(uri).replace("%%", "400x400")
-    return uri if uri.startswith("http") else "https://" + uri.lstrip("/")
+    photos = _artist_photo_uris(artist)
+    return photos[0] if photos else ""
 
 
 def _artist_item(artist: Any) -> dict[str, Any]:
+    photos = _artist_photo_uris(artist)
     return {"id": str(_value(artist, "id", default="") or ""),
             "name": str(_value(artist, "name", default="Исполнитель") or "Исполнитель"),
-            "cover": _artist_cover_uri(artist), "kind": "artist"}
+            "cover": photos[0] if photos else "", "photos": photos, "kind": "artist"}
 
 
 def _hydrate_track(client: Any, track: Any) -> Any:
@@ -189,6 +217,7 @@ def _album_item(album: Any) -> dict[str, Any]:
         "artistIds": [str(_value(item, "id", default="") or "") for item in _artist_objects(album) if _value(item, "id", default="")],
         "cover": _cover_uri(album),
         "year": _value(album, "year", default=None),
+            "releaseDate": str(_value(album, "release_date", "releaseDate", "date", default="") or ""),
         "trackCount": max(0, int(_value(album, "track_count", "trackCount", default=0) or 0)),
         "kind": "album",
     }
@@ -506,6 +535,36 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
             except Exception as error:
                 section_errors.append("artists_track_ids")
                 logger.info("Artist track ID lookup failed: %s", type(error).__name__)
+
+    # Include every release class returned by the direct discography endpoint,
+    # then put the newest dated release first for the profile spotlight.
+    def _release_sort_key(entry: dict[str, Any]) -> tuple[str, str]:
+        return (str(entry.get("releaseDate") or entry.get("year") or ""), str(entry.get("id") or ""))
+    albums.sort(key=_release_sort_key, reverse=True)
+    also_albums.sort(key=_release_sort_key, reverse=True)
+
+    # Some Yandex client/API versions return an empty popular-tracks endpoint
+    # while the artist's album payload already contains playable track objects.
+    if not top_tracks:
+        seen_tracks: set[str] = set()
+        for release in albums:
+            try:
+                response = client.albums_with_tracks(int(release["id"]))
+                album_model = _value(response, "album", default=response)
+                for track in _track_list(_value(album_model, "volumes", default=[])):
+                    for candidate in track if isinstance(track, (list, tuple)) else [track]:
+                        normalized = _track_item(_hydrate_track(client, candidate))
+                        if normalized["id"] and normalized["id"] not in seen_tracks:
+                            seen_tracks.add(normalized["id"])
+                            top_tracks.append(normalized)
+                        if len(top_tracks) >= 30:
+                            break
+                    if len(top_tracks) >= 30:
+                        break
+            except Exception as error:
+                logger.debug("Artist release track fallback failed: %s", type(error).__name__)
+            if len(top_tracks) >= 30:
+                break
 
     return {
         "ok": True,
