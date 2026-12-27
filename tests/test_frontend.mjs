@@ -1021,7 +1021,7 @@ test("artist portraits never fall back to liked track or album covers", () => {
   assert.match(musicLibrary, /photos = _artist_photo_uris\(detail\)/);
   assert.match(musicLibrary, /by_id\[artist_id\]\["photos"\] = photos/);
   assert.doesNotMatch(app, /if\(!artist\.cover&&track\.cover\)artist\.cover=track\.cover/);
-  assert.match(app, /if \(item\?\.kind === "artist" && !item\.cover\) \{\s*requestArtistProfile\(item\)/);
+  assert.match(app, /if \(item\?\.kind === "artist" && !item\.cover\) \{\s*const cached = artistProfileCache\.get\(artistIdentity\(item\)\)/);
 });
 
 
@@ -1178,7 +1178,9 @@ test('artist profile portraits use the backend artwork pipeline and refresh afte
   const coverRenderer = app.match(/function renderCoverReady\(raw\) \{[\s\S]*?\n\}/)?.[0] || '';
   assert.match(app, /function requestArtistPortrait\(image, photoUrl, artist\)/);
   assert.match(profileRenderer, /requestArtistPortrait\(portrait, selectedPhoto, artist\)/);
-  assert.match(app, /window\.setTimeout\(\(\) => requestArtistPortrait\(image, photos\[index\], artist\), 120\)/);
+  assert.match(app, /const selectPhoto = nextIndex =>/);
+  assert.match(app, /selectPhoto\(index \+ \(direction === "next" \? 1 : -1\)\)/);
+  assert.match(app, /artist-photo-thumbnails/);
   assert.match(coverRenderer, /dataset\.artistPhotoUrl !== libraryRequest\.item\.cover/);
   assert.match(coverRenderer, /libraryRequest\.item\.kind === "artist"/);
   assert.doesNotMatch(profileRenderer, /image\.src = photosForProfile\[0\]/);
@@ -1197,4 +1199,31 @@ test('playlist artwork uses contain in both library cards and the full-size moda
 test('playlist track results render inside the dedicated playlist modal', () => {
   assert.match(app, /const grid=el\("likedPlaylistModalTracks"\)/);
   assert.match(app, /renderLikedTrackList\(grid,result\.tracks\|\|\[\],"В этом плейлисте пока нет треков\."/);
+});
+
+
+test("5.4.0 artist cards hydrate cached portraits and profile exposes the complete release track index", () => {
+  assert.match(app, /const cached = artistProfileCache\.get\(artistIdentity\(item\)\)/);
+  assert.match(app, /artist-photo-thumbnails/);
+  assert.match(app, /profileAllTracks: Array\.isArray\(result\.allTracks\)/);
+  assert.match(app, /renderLikedTrackList\(el\("artistProfileTopTracks"\), topTracks/);
+  assert.match(app, /renderLikedTrackList\(el\("artistProfileAllTracks"\), allTracks/);
+  assert.match(musicLibrary, /all_tracks: list\[dict\[str, Any\]\] = \[\]/);
+  assert.match(musicLibrary, /"allTracks": all_tracks/);
+});
+
+test("5.4.0 artist gallery keeps retryable image nodes and collaborative releases expose their tracks", () => {
+  assert.match(app, /if\(item\.kind==="artist"\)\{box\.classList\.add\("no-cover"\);img\.classList\.add\("is-unavailable"\)/);
+  assert.match(app, /profileAlsoTracks: Array\.isArray\(result\.alsoTracks\)/);
+  assert.match(app, /renderLikedTrackList\(el\("artistProfileAlsoTracks"\), alsoTracks/);
+  assert.ok(html.includes('id="artistProfileAlsoTracks"'));
+  assert.match(musicLibrary, /also_tracks: list\[dict\[str, Any\]\] = \[\]/);
+  assert.match(musicLibrary, /"alsoTracks": also_tracks/);
+});
+
+test("5.4.0 keeps popular tracks distinct from the full artist discography", () => {
+  assert.match(app, /renderLikedTrackList\(el\("artistProfileTopTracks"\), topTracks/);
+  assert.match(app, /renderLikedTrackList\(el\("artistProfileAllTracks"\), allTracks/);
+  assert.match(app, /artistProfileAllTracksWrap/);
+  assert.ok(html.includes('id="artistProfileAllTracks"'));
 });

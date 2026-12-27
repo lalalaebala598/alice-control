@@ -1532,7 +1532,13 @@ function libraryItemCover(item) { return String(item.cover || "").replace(/^http
 
 function requestLibraryCover(image, item) {
   if (item?.kind === "artist" && !item.cover) {
-    requestArtistProfile(item);
+    const cached = artistProfileCache.get(artistIdentity(item));
+    if (cached?.cover) {
+      Object.assign(item, cached);
+      requestLibraryCover(image, { ...item, kind: "artist", cover: cached.cover });
+    } else {
+      requestArtistProfile(item);
+    }
     return;
   }
   const requestId = `library-cover-${++libraryCoverSequence}`;
@@ -1603,6 +1609,8 @@ function renderArtistProfileResult(raw) {
     profileAlbums: Array.isArray(result.albums) ? result.albums : [],
     profileAlsoAlbums: Array.isArray(result.alsoAlbums) ? result.alsoAlbums : [],
     profileTopTracks: Array.isArray(result.topTracks) ? result.topTracks : [],
+    profileAllTracks: Array.isArray(result.allTracks) ? result.allTracks : (Array.isArray(result.topTracks) ? result.topTracks : []),
+    profileAlsoTracks: Array.isArray(result.alsoTracks) ? result.alsoTracks : [],
     profileSectionErrors: Array.isArray(result.sectionErrors) ? result.sectionErrors : [] };
   Object.assign(pending.artist, profile);
   artistProfileCache.set(artistIdentity(profile), profile);
@@ -1719,6 +1727,8 @@ function setArtistProfileTab(tab = "overview") {
   if (spotlight) spotlight.hidden = active !== "overview";
   const about = document.querySelector(".artist-profile-about");
   if (about) about.hidden = active !== "overview";
+  const fullTrackCatalog = el("artistProfileAllTracksWrap");
+  if (fullTrackCatalog) fullTrackCatalog.hidden = active !== "tracks";
 }
 document.querySelectorAll("[data-artist-tab]").forEach(button => {
   button.addEventListener("click", () => setArtistProfileTab(button.dataset.artistTab));
@@ -1768,24 +1778,29 @@ function requestArtistPortrait(image, photoUrl, artist) {
 }
 
 function renderArtistPhotoControls(cover, photos, artist) {
-  cover.querySelectorAll(".artist-photo-controls").forEach(node => node.remove());
+  cover.querySelectorAll(".artist-photo-controls, .artist-photo-thumbnails").forEach(node => node.remove());
   if (!photos || photos.length < 2) return;
   let index = Math.min(photos.length - 1, artistPhotoIndexes.get(artistIdentity(artist)) || 0);
+  const image = cover.querySelector("img");
   const controls = document.createElement("div");
   controls.className = "artist-photo-controls";
+  const selectPhoto = nextIndex => {
+    index = (nextIndex + photos.length) % photos.length;
+    artistPhotoIndexes.set(artistIdentity(artist), index);
+    if (image) requestArtistPortrait(image, photos[index], artist);
+    controls.querySelector(".artist-photo-count").textContent = (index + 1) + " / " + photos.length;
+    thumbnails.querySelectorAll("button").forEach((button, i) => {
+      button.classList.toggle("is-active", i === index);
+      button.setAttribute("aria-pressed", String(i === index));
+    });
+  };
   const makeArrow = (direction, label) => {
     const button = document.createElement("button");
     button.type = "button"; button.className = "artist-photo-arrow " + direction;
     button.setAttribute("aria-label", label); button.textContent = direction === "previous" ? "‹" : "›";
     button.addEventListener("click", event => {
       event.preventDefault(); event.stopPropagation();
-      index = (index + (direction === "next" ? 1 : -1) + photos.length) % photos.length;
-      artistPhotoIndexes.set(artistIdentity(artist), index);
-      const image = cover.querySelector("img");
-      if (!image) return;
-      image.classList.add("is-switching");
-      window.setTimeout(() => requestArtistPortrait(image, photos[index], artist), 120);
-      controls.querySelector(".artist-photo-count").textContent = (index + 1) + " / " + photos.length;
+      selectPhoto(index + (direction === "next" ? 1 : -1));
     });
     return button;
   };
@@ -1793,7 +1808,20 @@ function renderArtistPhotoControls(cover, photos, artist) {
   count.className = "artist-photo-count";
   count.textContent = (index + 1) + " / " + photos.length;
   controls.append(makeArrow("previous", "Предыдущее фото"), count, makeArrow("next", "Следующее фото"));
-  cover.append(controls);
+  const thumbnails = document.createElement("div");
+  thumbnails.className = "artist-photo-thumbnails";
+  photos.forEach((url, photoIndex) => {
+    const button = document.createElement("button");
+    button.type = "button"; button.className = "artist-photo-thumbnail" + (photoIndex === index ? " is-active" : "");
+    button.setAttribute("aria-label", "Показать фото " + (photoIndex + 1));
+    button.setAttribute("aria-pressed", String(photoIndex === index));
+    const thumb = document.createElement("img"); thumb.alt = ""; thumb.loading = "lazy"; thumb.decoding = "async";
+    button.append(thumb);
+    button.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); selectPhoto(photoIndex); });
+    thumbnails.append(button);
+    requestArtistPortrait(thumb, url, artist);
+  });
+  cover.append(controls, thumbnails);
 }
 function renderArtistProfile(artist) {
   if (!artist) return;
@@ -1801,6 +1829,8 @@ function renderArtistProfile(artist) {
   const saved = artistTracksForProfile(artist), counts = artist.counts || {};
   const albums = artist.profileAlbums || [], alsoAlbums = artist.profileAlsoAlbums || [];
   const topTracks = artist.profileTopTracks || [];
+  const allTracks = artist.profileAllTracks || topTracks;
+  const alsoTracks = artist.profileAlsoTracks || [];
   const totalAlbums = Math.max(Number(counts.directAlbums) || 0, albums.length);
   el("artistProfileMeta").textContent = [
     Number(counts.tracks) > 0 ? Number(counts.tracks).toLocaleString("ru-RU") + " треков" : "",
@@ -1843,12 +1873,14 @@ function renderArtistProfile(artist) {
   genres.hidden = !genres.childElementCount;
   el("artistProfilePlay").disabled = !authConnected || !selectedDevice()?.online;
   renderLikedTrackList(el("artistProfileTopTracks"), topTracks, "Популярные треки пока не удалось загрузить.");
+  renderLikedTrackList(el("artistProfileAllTracks"), allTracks, "Полный список треков пока недоступен.");
   renderArtistAlbumCards(el("artistProfileAlbums"), albums, artist);
   renderArtistAlbumCards(el("artistProfileAlsoAlbums"), alsoAlbums, artist);
+  renderLikedTrackList(el("artistProfileAlsoTracks"), alsoTracks, "Совместные треки пока не удалось загрузить.");
   renderLikedTrackList(el("artistProfileSavedTracks"), saved, "В твоей коллекции пока нет треков этого исполнителя.");
   renderArtistProfileSpotlight(albums, artist);
   if (artist.profileLoaded) {
-    const hasCatalog = topTracks.length || albums.length || alsoAlbums.length;
+    const hasCatalog = allTracks.length || topTracks.length || albums.length || alsoAlbums.length || alsoTracks.length;
     el("artistProfileStatus").textContent = hasCatalog
       ? "Каталог Яндекс Музыки загружен."
       : "Каталог не вернул релизы. Попробуй обновить профиль ещё раз.";
@@ -1890,8 +1922,8 @@ function createLibraryCover(item,className="library-cover") {
   const box=document.createElement("div");box.className=className+(item.cover?"":" no-cover");
   if(item.cover||item.kind==="track"||item.kind==="album"||item.kind==="artist"){
     const img=document.createElement("img");img.loading="lazy";img.decoding="async";img.alt=item.kind==="artist"?(item.name||"Исполнитель"):"";
-    img.onerror=()=>{img.remove();box.classList.add("no-cover");};
-    img.onload=()=>{if(img.naturalWidth>0)box.classList.remove("no-cover");};
+    img.onerror=()=>{if(item.kind==="artist"){box.classList.add("no-cover");img.classList.add("is-unavailable");return;}img.remove();box.classList.add("no-cover");};
+    img.onload=()=>{if(img.naturalWidth>0){box.classList.remove("no-cover");img.classList.remove("is-unavailable");}};
     box.append(img);
     const coverItem=item.kind==="artist"?{...item,artist:item.name}:item;
     if(backend){if(libraryCoverObserver){libraryCoverItems.set(img,coverItem);libraryCoverObserver.observe(img);}else requestLibraryCover(img,coverItem);}
