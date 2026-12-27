@@ -1871,10 +1871,38 @@ function createLibraryFeedbackButton(item, kind) {
 function openArtistFromTrack(name,track){const artist=artistByName(name,track);if(artist)openArtistProfile(artist);}
 let activePlaylistDetail=false;
 let activePlaylistContext=null;
+function ensurePlaylistDetailDialog(){
+  let overlay=el("likedPlaylistDetailOverlay");
+  if(!overlay){
+    overlay=document.createElement("div");overlay.id="likedPlaylistDetailOverlay";overlay.className="playlist-detail-overlay";overlay.hidden=true;
+    overlay.innerHTML='<section class="playlist-detail-dialog" role="dialog" aria-modal="true" aria-labelledby="likedPlaylistModalTitle"><header class="playlist-detail-header"><button type="button" class="album-detail-back" id="likedPlaylistModalBack" aria-label="Назад к плейлистам">‹</button><div class="playlist-detail-heading"><span class="eyebrow">ПЛЕЙЛИСТ ЯНДЕКС МУЗЫКИ</span><h2 id="likedPlaylistModalTitle">Плейлист</h2><small id="likedPlaylistModalMeta"></small></div><div id="likedPlaylistModalCover" class="playlist-detail-hero-cover"></div></header><div id="likedPlaylistModalTracks" class="album-detail-tracks"><div class="empty-state">Загружаем треки плейлиста…</div></div></section>';
+    document.body.append(overlay);
+  }
+  const back=el("likedPlaylistModalBack");
+  if(back&&!back.dataset.bound){back.dataset.bound="true";back.addEventListener("click",closePlaylistDetail);}
+  if(!overlay.dataset.bound){overlay.dataset.bound="true";overlay.addEventListener("click",event=>{if(event.target===overlay)closePlaylistDetail();});}
+  return overlay;
+}
+function closePlaylistDetail(){
+  const overlay=el("likedPlaylistDetailOverlay");if(!overlay||overlay.hidden)return;
+  overlay.hidden=true;overlay.setAttribute("aria-hidden","true");document.body.classList.remove("playlist-detail-open");activePlaylistContext=null;activePlaylistDetail=false;
+}
+function openPlaylistDetail(item){
+  if(!authConnected){toast("Сначала подключи аккаунт Яндекса.");return;}
+  activePlaylistContext={...item};activePlaylistDetail=true;
+  const overlay=ensurePlaylistDetailDialog();
+  el("likedPlaylistModalTitle").textContent=item.title||"Плейлист";
+  el("likedPlaylistModalMeta").textContent=(Number(item.trackCount)||0)+" треков";
+  const hero=el("likedPlaylistModalCover");hero.replaceChildren();
+  hero.append(createLibraryCover({...item,kind:"playlist"},"playlist-detail-cover"));
+  el("likedPlaylistModalTracks").innerHTML='<div class="empty-state">Загружаем треки плейлиста…</div>';
+  overlay.hidden=false;overlay.setAttribute("aria-hidden","false");document.body.classList.add("playlist-detail-open");
+  if(backend?.loadPlaylistTracks)backend.loadPlaylistTracks(String(item.id),String(item.ownerId));
+  else el("likedPlaylistModalTracks").innerHTML='<div class="empty-state">Эта версия приложения не поддерживает просмотр плейлистов.</div>';
+}
 function renderLikedPlaylists(playlists){
-  const grid=el("likedPlaylistsGrid"),detail=el("likedPlaylistDetail");if(!grid)return;
-  grid.hidden=activePlaylistDetail;if(detail)detail.hidden=!activePlaylistDetail;
-  grid.replaceChildren();
+  const grid=el("likedPlaylistsGrid");if(!grid)return;
+  grid.hidden=false;grid.replaceChildren();
   if(!playlists.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="Плейлисты из твоего аккаунта появятся здесь после синхронизации.";grid.append(empty);return;}
   for(const item of playlists){
     const card=document.createElement("button");card.type="button";card.className="library-card playlist-library-card";
@@ -1883,13 +1911,7 @@ function renderLikedPlaylists(playlists){
     const title=document.createElement("strong");title.textContent=item.title||"Без названия";
     const subtitle=document.createElement("small");subtitle.textContent=(Number(item.trackCount)||0)+" треков";
     copy.append(title,subtitle);card.append(cover,copy);
-    card.addEventListener("click",()=>{
-      activePlaylistContext=item;
-      activePlaylistDetail=true;grid.hidden=true;if(el("likedPlaylistDetail"))el("likedPlaylistDetail").hidden=false;
-      el("likedPlaylistDetailTitle").textContent=item.title||"Плейлист";
-      el("likedPlaylistTracksGrid").innerHTML='<div class="empty-state">Загружаем треки плейлиста…</div>';
-      backend.loadPlaylistTracks(String(item.id),String(item.ownerId));
-    });
+    card.addEventListener("click",()=>openPlaylistDetail(item));
     grid.append(card);
   }
 }
@@ -1928,16 +1950,15 @@ function openCurrentTrackPlaylistPicker(){
 }
 function renderPlaylistTracksResult(raw){
   let result;try{result=JSON.parse(raw);}catch{result={ok:false,error:"Не удалось прочитать ответ Яндекс Музыки."};}
-  const grid=el("likedPlaylistTracksGrid");if(!grid)return;
-  if(!result.ok){grid.innerHTML="";const empty=document.createElement("div");empty.className="empty-state";empty.textContent=result.error||"Не удалось загрузить треки.";grid.append(empty);return;}
+  const grid=el("likedPlaylistModalTracks");if(!grid||!activePlaylistDetail)return;
+  if(!result.ok){grid.replaceChildren();const empty=document.createElement("div");empty.className="empty-state";empty.textContent=result.error||"Не удалось загрузить треки.";grid.append(empty);return;}
   const playlist=result.playlist||{};
-  el("likedPlaylistDetailTitle").textContent=playlist.title||"Плейлист";
+  activePlaylistContext={...(activePlaylistContext||{}),...playlist};
+  el("likedPlaylistModalTitle").textContent=playlist.title||activePlaylistContext.title||"Плейлист";
+  el("likedPlaylistModalMeta").textContent=(Number(playlist.trackCount)||Number(activePlaylistContext.trackCount)||0)+" треков";
   renderLikedTrackList(grid,result.tracks||[],"В этом плейлисте пока нет треков.");
 }
-el("likedPlaylistBack")?.addEventListener("click",()=>{
-  activePlaylistContext=null;
-  activePlaylistDetail=false;el("likedPlaylistsGrid").hidden=false;el("likedPlaylistDetail").hidden=true;
-});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!el("likedPlaylistDetailOverlay")?.hidden){event.preventDefault();closePlaylistDetail();}});
 
 function closePlaylistPicker(){
   const overlay=el("playlistPicker");if(!overlay||overlay.hidden)return;
