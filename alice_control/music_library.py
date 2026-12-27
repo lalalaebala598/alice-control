@@ -571,7 +571,9 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
     # Build a complete playable track index from every direct and collaborative
     # release. The popular endpoint is only a chart, not the artist's discography.
     all_tracks: list[dict[str, Any]] = []
+    also_tracks: list[dict[str, Any]] = []
     seen_all_track_ids: set[str] = set()
+    seen_also_track_ids: set[str] = set()
     release_index = albums + also_albums
     for release in release_index[:160]:
         try:
@@ -590,6 +592,9 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
                     normalized["releaseTitle"] = str(release.get("title") or "")
                     normalized["releaseType"] = str(release.get("type") or "")
                     all_tracks.append(normalized)
+                    if release in also_albums and track_id not in seen_also_track_ids:
+                        seen_also_track_ids.add(track_id)
+                        also_tracks.append(normalized)
                     if len(all_tracks) >= 3000:
                         break
                 if len(all_tracks) >= 3000:
@@ -609,6 +614,7 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
         "alsoAlbums": also_albums,
         "topTracks": top_tracks,
         "allTracks": all_tracks,
+        "alsoTracks": also_tracks,
         "sectionErrors": section_errors,
     }
 
