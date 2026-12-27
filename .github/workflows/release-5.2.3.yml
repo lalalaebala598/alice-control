@@ -1,11 +1,11 @@
-name: Build and publish Alice Control 5.2.4
+name: Build and publish Alice Control 5.2.5
 on:
   push:
     branches: [main]
 permissions:
   contents: write
 concurrency:
-  group: release-alice-control-5.2.4-stable
+  group: release-alice-control-5.2.5-stable
   cancel-in-progress: false
 jobs:
   build-windows:
@@ -60,7 +60,7 @@ jobs:
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AliceControlSetup-5.2.4
+          name: AliceControlSetup-5.2.5
           path: |
             artifacts/AliceControlSetup.exe
             artifacts/AliceControlSetup.exe.sha256
@@ -69,10 +69,10 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v5.2.4
+          tag_name: v5.2.5
           target_commitish: main
-          name: Alice Control 5.2.4
-          body_path: RELEASE_NOTES_5.2.4.md
+          name: Alice Control 5.2.5
+          body_path: RELEASE_NOTES_5.2.5.md
           prerelease: false
           files: |
             artifacts/AliceControlSetup.exe
