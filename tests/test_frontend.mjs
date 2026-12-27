@@ -1217,3 +1217,10 @@ test("5.4.0 artist gallery keeps retryable image nodes and collaborative release
   assert.match(musicLibrary, /also_tracks: list\[dict\[str, Any\]\] = \[\]/);
   assert.match(musicLibrary, /"alsoTracks": also_tracks/);
 });
+
+test("5.4.0 keeps popular tracks distinct from the full artist discography", () => {
+  assert.match(app, /renderLikedTrackList\(el\("artistProfileTopTracks"\), topTracks/);
+  assert.match(app, /renderLikedTrackList\(el\("artistProfileAllTracks"\), allTracks/);
+  assert.match(app, /artistProfileAllTracksWrap/);
+  assert.ok(html.includes('id="artistProfileAllTracks"'));
+});
