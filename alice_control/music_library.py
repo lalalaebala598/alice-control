@@ -562,8 +562,9 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
             total = _artist_pager_total(response)
             if total and len(collected) >= total:
                 break
-            if not total and len(page_items) < page_size:
-                break
+            # Without pager metadata, keep requesting pages until the API
+            # returns an empty/repeated page. Some client fixtures and older
+            # server responses omit pager even when more pages exist.
         return collected, True
 
     direct_albums, direct_available = collect_album_pages("artists_direct_albums")
