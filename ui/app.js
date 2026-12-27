@@ -1812,6 +1812,7 @@ function renderArtistProfile(artist) {
   const photoList = photos.length ? photos : (artist.cover && /^https:\/\//i.test(artist.cover) ? [artist.cover] : []);
   if (!cover.querySelector("img") || cover.dataset.artistIdentity !== artistIdentity(artist)) {
     cover.replaceChildren();
+    const fallback = document.createElement("span"); fallback.textContent = "♪"; cover.append(fallback);
     const image = document.createElement("img");
     image.alt = artist.name || "Фото исполнителя"; image.loading = "eager"; image.decoding = "async";
     image.dataset.artistIdentity = artistIdentity(artist);
