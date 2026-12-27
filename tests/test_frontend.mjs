@@ -1154,3 +1154,22 @@ test('artist and history artwork derive their glow from the loaded portrait', ()
   assert.ok(styles.includes('.artist-card-cover.has-artwork-accent'));
 });
 
+
+
+test('playlist cards open a dedicated modal with their own track list and escape/back controls', () => {
+  assert.match(app, /function ensurePlaylistDetailDialog\(\)/);
+  assert.match(app, /function openPlaylistDetail\(item\)/);
+  assert.match(app, /likedPlaylistDetailOverlay/);
+  assert.match(app, /likedPlaylistModalTracks/);
+  assert.match(app, /event\.key==="Escape"[\s\S]*closePlaylistDetail/);
+  assert.match(app, /card\.addEventListener\("click",\(\)=>openPlaylistDetail\(item\)\)/);
+  assert.doesNotMatch(app, /activePlaylistDetail=true;grid\.hidden=true/);
+});
+test('playlist artwork uses contain in both library cards and the full-size modal', () => {
+  assert.match(styles, /\.playlist-library-cover img\{[^}]*object-fit:contain!important/);
+  assert.match(styles, /\.playlist-detail-cover img\{[^}]*object-fit:contain!important/);
+});
+test('playlist track results render inside the dedicated playlist modal', () => {
+  assert.match(app, /const grid=el\("likedPlaylistModalTracks"\)/);
+  assert.match(app, /renderLikedTrackList\(grid,result\.tracks\|\|\[\],"В этом плейлисте пока нет треков\."/);
+});
