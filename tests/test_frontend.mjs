@@ -1165,6 +1165,13 @@ test('playlist cards open a dedicated modal with their own track list and escape
   assert.match(app, /card\.addEventListener\("click",\(\)=>openPlaylistDetail\(item\)\)/);
   assert.doesNotMatch(app, /activePlaylistDetail=true;grid\.hidden=true/);
 });
+test('playlist modal is mounted at document root and shares album modal stacking', () => {
+  const playlistModalIndex = html.indexOf('id="likedPlaylistDetailOverlay"');
+  const albumModalIndex = html.indexOf('id="likedAlbumDetailOverlay"');
+  assert.ok(playlistModalIndex > albumModalIndex, 'playlist modal should live beside the album modal at document root');
+  assert.match(html, /class="album-detail-overlay playlist-detail-overlay"[^>]*id="likedPlaylistDetailOverlay"/);
+  assert.match(app, /overlay\.parentElement!==document\.body\)document\.body\.append\(overlay\)/);
+});
 test('playlist artwork uses contain in both library cards and the full-size modal', () => {
   assert.match(styles, /\.playlist-library-cover img\{[^}]*object-fit:contain!important/);
   assert.match(styles, /\.playlist-detail-cover img\{[^}]*object-fit:contain!important/);
