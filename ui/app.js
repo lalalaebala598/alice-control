@@ -145,6 +145,7 @@ function trackSignature(state) {
 function showNextToast() {
   const node = el("toast");
   if (!node || toastActiveMessage || !toastQueue.length) return;
+  if (node.parentElement !== document.body) document.body.append(node);
   const message = toastQueue.shift();
   toastActiveMessage = message;
   node.textContent = message;
@@ -160,8 +161,8 @@ function showNextToast() {
       toastTimer = 0;
       toastExitTimer = 0;
       showNextToast();
-    }, 260);
-  }, 2600);
+    }, 320);
+  }, 3000);
 }
 function toast(message) {
   const text = String(message || "").trim();
@@ -1897,6 +1898,7 @@ function openPlaylistPicker(track){
   if(!authConnected){toast("Сначала подключи аккаунт Яндекса.");return;}
   playlistPickerTrack=track;
   const overlay=el("playlistPicker"),list=el("playlistPickerList");
+  if(overlay.parentElement!==document.body)document.body.append(overlay);
   el("playlistPickerTrack").textContent=(track.title||"Трек")+" · "+(track.artist||"");
   el("playlistPickerStatus").textContent="";
   list.replaceChildren();
@@ -1913,7 +1915,7 @@ function openPlaylistPicker(track){
     button.addEventListener("click",()=>addTrackToSelectedPlaylist(playlist,button));list.append(button);
   });
   overlay.hidden=false;overlay.setAttribute("aria-hidden","false");document.body.classList.add("playlist-picker-open");
-  overlay.style.zIndex="1600";
+  overlay.style.zIndex="2400";
   el("playlistPickerClose").focus();
 }
 function openCurrentTrackPlaylistPicker(){
