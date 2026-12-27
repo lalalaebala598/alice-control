@@ -1173,6 +1173,16 @@ test('artist profile supports official photo carousel and artwork-driven color p
   assert.match(styles, /\.artist-photo-controls/);
   assert.match(styles, /var\(--artist-accent/);
 });
+test('artist profile portraits use the backend artwork pipeline and refresh after profile hydration', () => {
+  const profileRenderer = app.match(/function renderArtistProfile\(artist\) \{[\s\S]*?\n\}/)?.[0] || '';
+  const coverRenderer = app.match(/function renderCoverReady\(raw\) \{[\s\S]*?\n\}/)?.[0] || '';
+  assert.match(app, /function requestArtistPortrait\(image, photoUrl, artist\)/);
+  assert.match(profileRenderer, /requestArtistPortrait\(portrait, selectedPhoto, artist\)/);
+  assert.match(app, /window\.setTimeout\(\(\) => requestArtistPortrait\(image, photos\[index\], artist\), 120\)/);
+  assert.match(coverRenderer, /dataset\.artistPhotoUrl !== libraryRequest\.item\.cover/);
+  assert.match(coverRenderer, /libraryRequest\.item\.kind === "artist"/);
+  assert.doesNotMatch(profileRenderer, /image\.src = photosForProfile\[0\]/);
+});
 test('playlist modal is mounted at document root and shares album modal stacking', () => {
   const playlistModalIndex = html.indexOf('id="likedPlaylistDetailOverlay"');
   const albumModalIndex = html.indexOf('id="likedAlbumDetailOverlay"');
