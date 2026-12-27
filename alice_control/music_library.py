@@ -361,9 +361,10 @@ def _fill_artist_covers(client: Any, artists: list[dict[str, Any]]) -> None:
             details = fetch_artists(batch_ids) or []
             for detail in details:
                 artist_id = str(_value(detail, "id", default="") or "")
-                cover = _artist_cover_uri(detail)
-                if artist_id in by_id and cover:
-                    by_id[artist_id]["cover"] = cover
+                photos = _artist_photo_uris(detail)
+                if artist_id in by_id and photos:
+                    by_id[artist_id]["cover"] = photos[0]
+                    by_id[artist_id]["photos"] = photos
         except Exception as error:
             logger.debug("Artist cover batch failed: %s", type(error).__name__)
 
@@ -388,6 +389,7 @@ def _artist_album_items(value: Any, artist_name: str) -> list[dict[str, Any]]:
             "artist": _artists(album) or artist_name,
             "cover": _cover_uri(album),
             "year": _value(album, "year", default=None),
+            "releaseDate": str(_value(album, "release_date", "releaseDate", default="") or ""),
             "genre": str(_value(album, "genre", default="") or ""),
             "trackCount": track_count,
             "type": str(_value(album, "type", default="") or ""),
@@ -503,13 +505,36 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
         method = getattr(client, method_name, None)
         if not callable(method):
             return []
-        try:
-            response = method(artist_key, page=0, page_size=50, sort_by="year")
-            return _artist_album_items(response, item["name"])
-        except Exception as error:
-            section_errors.append(method_name)
-            logger.info("Artist catalog %s failed: %s", method_name, type(error).__name__)
-            return []
+        # yandex-music 3.2.x artist album methods do not accept sort_by.
+        # Paginate using the supported page/page_size arguments instead of
+        # silently converting an unsupported keyword into an empty catalog.
+        collected: list[dict[str, Any]] = []
+        seen_ids: set[str] = set()
+        for page in range(10):
+            try:
+                response = method(artist_key, page=page, page_size=50)
+            except TypeError:
+                try:
+                    response = method(artist_key, page, 50)
+                except Exception as error:
+                    if page == 0:
+                        section_errors.append(method_name)
+                        logger.info("Artist catalog %s failed: %s", method_name, type(error).__name__)
+                    break
+            except Exception as error:
+                if page == 0:
+                    section_errors.append(method_name)
+                    logger.info("Artist catalog %s failed: %s", method_name, type(error).__name__)
+                break
+            page_items = _artist_album_items(response, item["name"])
+            fresh = [entry for entry in page_items if entry["id"] not in seen_ids]
+            if not fresh:
+                break
+            collected.extend(fresh)
+            seen_ids.update(entry["id"] for entry in fresh)
+            # Some Yandex responses return fewer than page_size items even
+            # when more pages exist. Only an empty/repeated page ends paging.
+        return collected
 
     albums = _call_album_method("artists_direct_albums")
     if not albums:

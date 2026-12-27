@@ -1018,9 +1018,10 @@ test("3.0.53 gives the liked library an editorial hero and live collection count
 });
 
 test("artist portraits never fall back to liked track or album covers", () => {
-  assert.match(musicLibrary, /cover = _artist_cover_uri\(detail\)/);
+  assert.match(musicLibrary, /photos = _artist_photo_uris\(detail\)/);
+  assert.match(musicLibrary, /by_id\[artist_id\]\["photos"\] = photos/);
   assert.doesNotMatch(app, /if\(!artist\.cover&&track\.cover\)artist\.cover=track\.cover/);
-  assert.match(app, /if \(item\?\.kind === "artist" && !item\.cover\) return/);
+  assert.match(app, /if \(item\?\.kind === "artist" && !item\.cover\) \{\s*requestArtistProfile\(item\)/);
 });
 
 
