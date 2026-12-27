@@ -568,28 +568,39 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
     albums.sort(key=_release_sort_key, reverse=True)
     also_albums.sort(key=_release_sort_key, reverse=True)
 
-    # Some Yandex client/API versions return an empty popular-tracks endpoint
-    # while the artist's album payload already contains playable track objects.
-    if not top_tracks:
-        seen_tracks: set[str] = set()
-        for release in albums:
-            try:
-                response = client.albums_with_tracks(int(release["id"]))
-                album_model = _value(response, "album", default=response)
-                for track in _track_list(_value(album_model, "volumes", default=[])):
-                    for candidate in track if isinstance(track, (list, tuple)) else [track]:
-                        normalized = _track_item(_hydrate_track(client, candidate))
-                        if normalized["id"] and normalized["id"] not in seen_tracks:
-                            seen_tracks.add(normalized["id"])
-                            top_tracks.append(normalized)
-                        if len(top_tracks) >= 30:
-                            break
-                    if len(top_tracks) >= 30:
+    # Build a complete playable track index from every direct and collaborative
+    # release. The popular endpoint is only a chart, not the artist's discography.
+    all_tracks: list[dict[str, Any]] = []
+    seen_all_track_ids: set[str] = set()
+    release_index = albums + also_albums
+    for release in release_index[:160]:
+        try:
+            response = client.albums_with_tracks(int(release["id"]))
+            album_model = _value(response, "album", default=response)
+            volumes = _value(album_model, "volumes", default=[]) or []
+            for volume in volumes:
+                candidates = volume if isinstance(volume, (list, tuple)) else [volume]
+                for candidate in candidates:
+                    normalized = _track_item(_hydrate_track(client, candidate))
+                    track_id = normalized["id"]
+                    if not track_id or track_id in seen_all_track_ids:
+                        continue
+                    seen_all_track_ids.add(track_id)
+                    normalized["releaseId"] = str(release.get("id") or "")
+                    normalized["releaseTitle"] = str(release.get("title") or "")
+                    normalized["releaseType"] = str(release.get("type") or "")
+                    all_tracks.append(normalized)
+                    if len(all_tracks) >= 3000:
                         break
-            except Exception as error:
-                logger.debug("Artist release track fallback failed: %s", type(error).__name__)
-            if len(top_tracks) >= 30:
-                break
+                if len(all_tracks) >= 3000:
+                    break
+        except Exception as error:
+            logger.debug("Artist release track index failed for %s: %s", release.get("id"), type(error).__name__)
+        if len(all_tracks) >= 3000:
+            break
+
+    if not top_tracks and all_tracks:
+        top_tracks = all_tracks[:30]
 
     return {
         "ok": True,
@@ -597,6 +608,7 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
         "albums": albums,
         "alsoAlbums": also_albums,
         "topTracks": top_tracks,
+        "allTracks": all_tracks,
         "sectionErrors": section_errors,
     }
 
