@@ -1541,8 +1541,10 @@ function requestLibraryCover(image, item) {
     }
     return;
   }
+  const coverUri = libraryItemCover(item);
+  if (item.kind === "artist") image.dataset.artistPhotoUrl = coverUri;
   const requestId = `library-cover-${++libraryCoverSequence}`;
-  libraryCoverRequests.set(requestId, { image, item, source: item.cover ? "direct" : (item.kind === "album" ? "album" : "fallback") });
+  libraryCoverRequests.set(requestId, { image, item: item.kind === "artist" ? { ...item, cover: coverUri } : item, source: item.cover ? "direct" : (item.kind === "album" ? "album" : "fallback") });
   if (item.kind === "album") {
     if (item.cover) backend.loadCover(requestId, libraryItemCover(item));
     else if (item.id && backend.loadAlbumCover) backend.loadAlbumCover(requestId, String(item.id));
@@ -1623,7 +1625,7 @@ function renderArtistProfileResult(raw) {
   document.querySelectorAll(".artist-card[data-artist-name]").forEach(card => {
     if (card.dataset.artistName !== profile.name) return;
     const image = card.querySelector("img");
-    if (image && profile.cover) requestLibraryCover(image, profile);
+    if (image && profile.cover) requestArtistPortrait(image, profile.cover, profile);
   });
 }
 const artistLinkRenderCache = new WeakMap();
