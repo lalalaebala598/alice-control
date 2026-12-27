@@ -1072,8 +1072,8 @@ test('mini-player uses like and dislike controls instead of the add-to-playlist 
   assert.match(html, /id="miniPlayerDislike"/);
   assert.match(html, /id="miniPlayerLike"/);
   assert.doesNotMatch(html, /id="miniPlayerAddPlaylist"/);
-  assert.match(app, /miniPlayerDislike[\\s\\S]*sendTrackFeedback\("dislike"/);
-  assert.match(app, /miniPlayerLike[\\s\\S]*sendTrackFeedback\("like"/);
+  assert.match(app, /miniPlayerDislike[\s\S]*sendTrackFeedback\("dislike"/);
+  assert.match(app, /miniPlayerLike[\s\S]*sendTrackFeedback\("like"/);
   assert.match(app, /function openCurrentTrackPlaylistPicker\(\)/);
   assert.match(app, /backend\.addCurrentTrackToPlaylist\(/);
 });
