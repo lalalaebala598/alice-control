@@ -1613,6 +1613,8 @@ function renderArtistProfileResult(raw) {
     profileTopTracks: Array.isArray(result.topTracks) ? result.topTracks : [],
     profileAllTracks: Array.isArray(result.allTracks) ? result.allTracks : (Array.isArray(result.topTracks) ? result.topTracks : []),
     profileAlsoTracks: Array.isArray(result.alsoTracks) ? result.alsoTracks : [],
+    profileFreshRelease: result.freshRelease && typeof result.freshRelease === "object" ? result.freshRelease : null,
+    profileCatalogComplete: result.catalogComplete === true,
     profileSectionErrors: Array.isArray(result.sectionErrors) ? result.sectionErrors : [] };
   Object.assign(pending.artist, profile);
   artistProfileCache.set(artistIdentity(profile), profile);
@@ -1880,13 +1882,19 @@ function renderArtistProfile(artist) {
   renderArtistAlbumCards(el("artistProfileAlsoAlbums"), alsoAlbums, artist);
   renderLikedTrackList(el("artistProfileAlsoTracks"), alsoTracks, "Совместные треки пока не удалось загрузить.");
   renderLikedTrackList(el("artistProfileSavedTracks"), saved, "В твоей коллекции пока нет треков этого исполнителя.");
-  renderArtistProfileSpotlight(albums, artist);
+  renderArtistProfileSpotlight(artist.profileFreshRelease ? [artist.profileFreshRelease] : albums, artist);
   if (artist.profileLoaded) {
     const hasCatalog = allTracks.length || topTracks.length || albums.length || alsoAlbums.length || alsoTracks.length;
+    const missing = [];
+    if (!topTracks.length) missing.push("популярные треки");
+    if (!allTracks.length) missing.push("полный список треков");
+    if (!albums.length) missing.push("дискография");
+    if (!alsoAlbums.length) missing.push("совместные релизы");
+    if (!artist.description && !(artist.genres || []).length) missing.push("информация об исполнителе");
     el("artistProfileStatus").textContent = hasCatalog
-      ? "Каталог Яндекс Музыки загружен."
-      : "Каталог не вернул релизы. Попробуй обновить профиль ещё раз.";
-    el("artistProfileRetry").hidden = !!hasCatalog;
+      ? (missing.length ? "Загружено частично. Не удалось получить: " + missing.join(", ") + "." : "Каталог Яндекс Музыки загружен полностью.")
+      : "Яндекс Музыка не вернула каталог. Проверь подключение аккаунта и повтори загрузку.";
+    el("artistProfileRetry").hidden = missing.length === 0;
   }
 }
 function openArtistProfile(artist, returnFocus = null) {
