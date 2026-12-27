@@ -1328,6 +1328,8 @@ function applyArtworkAccent(image){
     r=Math.round(r/count);g=Math.round(g/count);b=Math.round(b/count);
     host.style.setProperty("--artist-accent",`rgba(${r},${g},${b},.48)`);
     host.style.setProperty("--artist-accent-soft",`rgba(${r},${g},${b},.20)`);
+    const hero=host.closest(".artist-profile-hero");
+    if(hero){hero.style.setProperty("--artist-accent",`rgba(${r},${g},${b},.34)`);hero.style.setProperty("--artist-accent-soft",`rgba(${r},${g},${b},.18)`);}
     host.classList.add("has-artwork-accent");
   }catch{}
 }
