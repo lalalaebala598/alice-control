@@ -661,3 +661,36 @@ class MusicLibraryArtistCatalogRebuildTests(unittest.TestCase):
             result = music_library.get_artist_profile("catalog-token", "502", "")
         self.assertEqual(result["albums"][0]["id"], "21")
         self.assertEqual(result["allTracks"][0]["id"], "77")
+
+
+
+class ArtistPublicSearchFallbackTests(unittest.TestCase):
+    def test_artist_profile_uses_public_track_search_when_artist_endpoints_are_empty(self):
+        class SearchClient:
+            def artists(self, artist_ids):
+                return [{"id": 333, "name": "Search Artist"}]
+            def artists_direct_albums(self, artist_id, **kwargs): return {"albums": []}
+            def artists_discography_albums(self, artist_id, **kwargs): return {"albums": []}
+            def artists_also_albums(self, artist_id, **kwargs): return {"albums": []}
+            def artists_tracks(self, artist_id, **kwargs): return {"tracks": []}
+            def artists_track_ids(self, artist_id, **kwargs): return []
+            def search(self, query, type_, page=0):
+                if type_ == "track":
+                    return {"tracks": {"results": [
+                        {"id": 901, "title": "Public Track", "artists": [{"id": 333, "name": "Search Artist"}]}
+                    ]}}
+                return {"albums": {"results": []}}
+        with patch.object(music_library, "_client", return_value=SearchClient()):
+            result = music_library.get_artist_profile("token", "333", "")
+        self.assertEqual([track["id"] for track in result["allTracks"]], ["901"])
+        self.assertEqual(result["topTracks"][0]["title"], "Public Track")
+
+    def test_artist_public_search_rejects_tracks_from_other_artists(self):
+        client = type("Client", (), {"search": lambda self, query, type_, page=0: {
+            "tracks": {"results": [
+                {"id": 1, "title": "Wrong", "artists": [{"id": 999, "name": "Other"}]},
+                {"id": 2, "title": "Right", "artists": [{"id": 333, "name": "Search Artist"}]},
+            ]}
+        }})()
+        found = music_library._artist_search_results(client, "Search Artist", "track", "333", "Search Artist")
+        self.assertEqual([entry["id"] for entry in found], [2])
