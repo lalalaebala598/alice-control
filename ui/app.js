@@ -1531,7 +1531,10 @@ applyKaraokePreferences();
 function libraryItemCover(item) { return String(item.cover || "").replace(/^http:\/\//i, "https://"); }
 
 function requestLibraryCover(image, item) {
-  if (item?.kind === "artist" && !item.cover) return;
+  if (item?.kind === "artist" && !item.cover) {
+    requestArtistProfile(item);
+    return;
+  }
   const requestId = `library-cover-${++libraryCoverSequence}`;
   libraryCoverRequests.set(requestId, { image, item, source: item.cover ? "direct" : (item.kind === "album" ? "album" : "fallback") });
   if (item.kind === "album") {
@@ -1888,7 +1891,7 @@ el("artistProfilePlay")?.addEventListener("click", () => { if (activeArtistProfi
 document.addEventListener("keydown", event => { if (event.key !== "Escape") return; if (!el("artistPickerOverlay").hidden) closeArtistPicker(); else closeArtistProfile(); });
 function createLibraryCover(item,className="library-cover") {
   const box=document.createElement("div");box.className=className+(item.cover?"":" no-cover");
-  if(item.cover||item.kind==="track"||item.kind==="album"){
+  if(item.cover||item.kind==="track"||item.kind==="album"||item.kind==="artist"){
     const img=document.createElement("img");img.loading="lazy";img.decoding="async";img.alt=item.kind==="artist"?(item.name||"Исполнитель"):"";
     img.onerror=()=>{img.remove();box.classList.add("no-cover");};
     img.onload=()=>{if(img.naturalWidth>0)box.classList.remove("no-cover");};
