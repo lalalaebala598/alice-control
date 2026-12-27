@@ -910,8 +910,8 @@ test("artist profiles expose the full catalog, genres, biography and playable to
 test("3.0.42 improves artist profile catalog fallbacks and portrait layout", () => {
   assert.match(musicLibrary, /artists_discography_albums/);
   assert.match(musicLibrary, /artists_track_ids/);
-  assert.match(musicLibrary, /_artist_profile_track_items\(track_ids, client\)/);
-  assert.match(app, /Каталог не вернул релизы/);
+  assert.match(musicLibrary, /_artist_profile_track_items\(ids, client\)/);
+  assert.match(app, /Яндекс Музыка не вернула каталог/);
   assert.match(styles, /\.artist-profile-cover\{width:clamp\(230px/);
   assert.match(styles, /\.artist-profile-dialog\{width:min\(1320px/);
 });
@@ -1233,4 +1233,14 @@ test("5.4.1 artist cards stamp the expected portrait URL before async response v
   assert.match(app, /if \(item\.kind === "artist"\) image\.dataset\.artistPhotoUrl = coverUri/);
   assert.match(app, /requestArtistPortrait\(image, profile\.cover, profile\)/);
   assert.match(app, /libraryRequest\.image\.dataset\.artistPhotoUrl !== libraryRequest\.item\.cover/);
+});
+
+test("5.5.0 artist profile uses paginated full catalog and canonical fresh release", () => {
+  assert.match(musicLibrary, /def _artist_pager_total/);
+  assert.match(musicLibrary, /for page in range\(250\)/);
+  assert.match(musicLibrary, /"freshRelease": fresh_release/);
+  assert.match(musicLibrary, /"catalogComplete": bool\(tracks_endpoint_ok/);
+  assert.match(app, /profileFreshRelease: result\.freshRelease/);
+  assert.match(app, /artist\.profileFreshRelease \? \[artist\.profileFreshRelease\] : albums/);
+  assert.match(app, /artistProfileStatus[\s\S]*Каталог загружен частично/);
 });

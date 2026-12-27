@@ -370,10 +370,13 @@ def _fill_artist_covers(client: Any, artists: list[dict[str, Any]]) -> None:
 
 
 def _artist_album_items(value: Any, artist_name: str) -> list[dict[str, Any]]:
-    albums = _value(value, "albums", default=[]) or []
+    """Normalize ArtistAlbums pages and older list-shaped responses."""
+    albums = _value(value, "albums", default=value) or []
+    if isinstance(albums, dict):
+        albums = _value(albums, "albums", default=[]) or []
     result: list[dict[str, Any]] = []
     seen: set[str] = set()
-    for album in albums:
+    for album in albums if isinstance(albums, (list, tuple)) else []:
         album_id = str(_value(album, "id", default="") or "")
         title = str(_value(album, "title", default="") or "").strip()
         if not album_id or not title or album_id in seen:
@@ -389,23 +392,26 @@ def _artist_album_items(value: Any, artist_name: str) -> list[dict[str, Any]]:
             "artist": _artists(album) or artist_name,
             "cover": _cover_uri(album),
             "year": _value(album, "year", default=None),
-            "releaseDate": str(_value(album, "release_date", "releaseDate", default="") or ""),
+            "releaseDate": str(_value(album, "release_date", "releaseDate", "date", default="") or ""),
             "genre": str(_value(album, "genre", default="") or ""),
             "trackCount": track_count,
-            "type": str(_value(album, "type", default="") or ""),
+            "type": str(_value(album, "type", "album_type", default="") or ""),
             "kind": "album",
         })
     return result
 
 
 def _artist_profile_track_items(value: Any, client: Any = None) -> list[dict[str, Any]]:
-    """Normalize artist-track responses across yandex-music model versions."""
+    """Normalize TrackShort pages, nested volumes, and ID-only responses."""
     tracks = _value(value, "tracks", default=value) or []
     if isinstance(tracks, dict):
-        tracks = tracks.get("tracks", [])
+        tracks = _value(tracks, "tracks", default=[]) or []
     flattened: list[Any] = []
-    for track in tracks if isinstance(tracks, (list, tuple)) else []:
-        flattened.extend(track if isinstance(track, (list, tuple)) else [track])
+    for entry in tracks if isinstance(tracks, (list, tuple)) else []:
+        values = entry if isinstance(entry, (list, tuple)) else [entry]
+        for candidate in values:
+            nested = _value(candidate, "track", default=candidate)
+            flattened.append(nested if nested is not None else candidate)
     result: list[dict[str, Any]] = []
     seen: set[str] = set()
     unresolved_ids: list[str] = []
@@ -424,21 +430,38 @@ def _artist_profile_track_items(value: Any, client: Any = None) -> list[dict[str
         seen.add(key)
         result.append(item)
     if unresolved_ids and client is not None:
-        try:
-            fetched = client.tracks(unresolved_ids[:30]) or []
-            existing = {entry["id"] for entry in result}
-            for track in fetched:
-                item = _track_item(_hydrate_track(client, track))
-                if item["id"] and item["id"] not in existing:
-                    result.append(item)
-                    existing.add(item["id"])
-        except Exception as error:
-            logger.debug("Artist track ID hydration failed: %s", type(error).__name__)
+        for offset in range(0, len(unresolved_ids), 50):
+            batch = unresolved_ids[offset:offset + 50]
+            try:
+                fetched = client.tracks(batch) or []
+                result_ids = {entry["id"] for entry in result}
+                for track in fetched:
+                    item = _track_item(_hydrate_track(client, track))
+                    if item["id"] and item["id"] not in result_ids:
+                        result.append(item)
+                        result_ids.add(item["id"])
+                        seen.add(item["id"])
+            except Exception as error:
+                logger.debug("Artist track ID hydration failed: %s", type(error).__name__)
     return result
 
 
+def _artist_pager_total(response: Any) -> int:
+    pager = _value(response, "pager", default=None)
+    try:
+        return max(0, int(_value(pager, "total", default=0) or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _artist_release_sort_key(entry: dict[str, Any]) -> tuple[str, str, str]:
+    date = str(entry.get("releaseDate") or "").strip()
+    year = str(entry.get("year") or "").strip()
+    return (date or year, year, str(entry.get("id") or ""))
+
+
 def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "") -> dict[str, Any]:
-    """Fetch artist metadata and independently resilient catalog sections."""
+    """Build a complete artist page from paginated Yandex artist and release endpoints."""
     client = _client(x_token, timeout=18)
     artist = None
     if artist_id:
@@ -446,22 +469,23 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
             values = client.artists([int(artist_id) if str(artist_id).isdigit() else artist_id]) or []
             artist = values[0] if values else None
         except Exception as error:
-            logger.debug("Artist profile lookup by id failed: %s", type(error).__name__)
+            logger.info("Artist lookup by id failed: %s", type(error).__name__)
     if artist is None and artist_name:
         try:
             result = client.search(str(artist_name), type_="artist")
             candidates = _value(_value(result, "artists", default=None), "results", default=[]) or []
             wanted = _normalize_track_text(artist_name)
-            artist = next((item for item in candidates if _normalize_track_text(_value(item, "name", default="")) == wanted), None)
+            artist = next((candidate for candidate in candidates
+                           if _normalize_track_text(_value(candidate, "name", default="")) == wanted), None)
         except Exception as error:
-            logger.debug("Artist profile lookup by name failed: %s", type(error).__name__)
+            logger.info("Artist lookup by name failed: %s", type(error).__name__)
     if artist is None:
         return {"ok": False, "error": "Исполнитель не найден в каталоге Яндекс Музыки."}
 
     item = _artist_item(artist)
     raw_counts = _value(artist, "counts", default=None)
 
-    def _safe_count(*names: str) -> int:
+    def safe_count(*names: str) -> int:
         try:
             return max(0, int(_value(raw_counts, *names, default=0) or 0))
         except (TypeError, ValueError):
@@ -469,143 +493,199 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
 
     description = str(_value(artist, "description", "bio", default="") or "").strip()
     genres = [str(value).strip() for value in (_value(artist, "genres", default=[]) or []) if str(value).strip()]
-    if not description or not genres:
-        for method_name in ("artists_about", "artists_info"):
-            method = getattr(client, method_name, None)
-            if not callable(method):
-                continue
-            try:
-                details = method(item["id"])
-                if details:
-                    description = description or str(_value(details, "description", "bio", "text", "full_description", default="") or "").strip()
-                    details_genres = _value(details, "genres", default=[]) or []
-                    if not genres:
-                        genres = [str(value).strip() for value in details_genres if str(value).strip()]
-                if description and genres:
-                    break
-            except Exception as error:
-                logger.debug("Artist biography lookup failed: %s", type(error).__name__)
+    section_errors: list[str] = []
+
+    # Newer yandex-music models expose artist information through dedicated endpoints.
+    for method_name in ("artists_about", "artists_info"):
+        if description and genres:
+            break
+        method = getattr(client, method_name, None)
+        if not callable(method):
+            continue
+        try:
+            details = method(item["id"])
+            nested_artist = _value(details, "artist", default=None)
+            source = nested_artist or details
+            description = description or str(_value(source, "description", "bio", "text", "full_description", default="") or "").strip()
+            details_genres = _value(source, "genres", default=[]) or []
+            if not genres:
+                genres = [str(value).strip() for value in details_genres if str(value).strip()]
+            if not description:
+                about = _value(details, "about", default=None)
+                description = str(_value(about, "text", "description", default=about or "") or "").strip()
+        except Exception as error:
+            section_errors.append(method_name)
+            logger.debug("Artist details %s failed: %s", method_name, type(error).__name__)
+
     item.update({
         "description": description,
         "genres": genres,
         "counts": {
-            "tracks": _safe_count("tracks"),
-            "directAlbums": _safe_count("direct_albums", "directAlbums"),
-            "alsoAlbums": _safe_count("also_albums", "alsoAlbums"),
+            "tracks": safe_count("tracks"),
+            "directAlbums": safe_count("direct_albums", "directAlbums"),
+            "alsoAlbums": safe_count("also_albums", "alsoAlbums"),
         },
     })
     artist_key = item["id"]
     if not artist_key:
         return {"ok": True, "artist": item, "albums": [], "alsoAlbums": [], "topTracks": [],
+                "allTracks": [], "alsoTracks": [], "freshRelease": None,
                 "sectionErrors": ["artist_id_missing"]}
 
-    section_errors: list[str] = []
-
-    def _call_album_method(method_name: str) -> list[dict[str, Any]]:
+    def collect_album_pages(method_name: str) -> tuple[list[dict[str, Any]], bool]:
         method = getattr(client, method_name, None)
         if not callable(method):
-            return []
-        # yandex-music 3.2.x artist album methods do not accept sort_by.
-        # Paginate using the supported page/page_size arguments instead of
-        # silently converting an unsupported keyword into an empty catalog.
+            return [], False
         collected: list[dict[str, Any]] = []
         seen_ids: set[str] = set()
-        for page in range(10):
+        page_size = 50
+        endpoint_ok = False
+        endpoint_failed = False
+        for page in range(40):
             try:
-                response = method(artist_key, page=page, page_size=50)
+                response = method(artist_key, page=page, page_size=page_size)
             except TypeError:
                 try:
-                    response = method(artist_key, page, 50)
+                    response = method(artist_key, page, page_size)
                 except Exception as error:
+                    endpoint_failed = True
                     if page == 0:
                         section_errors.append(method_name)
-                        logger.info("Artist catalog %s failed: %s", method_name, type(error).__name__)
+                    logger.debug("Artist release page failed: %s", type(error).__name__)
                     break
             except Exception as error:
+                endpoint_failed = True
                 if page == 0:
                     section_errors.append(method_name)
-                    logger.info("Artist catalog %s failed: %s", method_name, type(error).__name__)
+                logger.debug("Artist release page failed: %s", type(error).__name__)
                 break
+            if response is None:
+                break
+            endpoint_ok = True
             page_items = _artist_album_items(response, item["name"])
             fresh = [entry for entry in page_items if entry["id"] not in seen_ids]
             if not fresh:
                 break
             collected.extend(fresh)
             seen_ids.update(entry["id"] for entry in fresh)
-            # Some Yandex responses return fewer than page_size items even
-            # when more pages exist. Only an empty/repeated page ends paging.
-        return collected
+            total = _artist_pager_total(response)
+            if total and len(collected) >= total:
+                break
+            # Without pager metadata, keep requesting pages until the API
+            # returns an empty/repeated page. Some client fixtures and older
+            # server responses omit pager even when more pages exist.
+        return collected, endpoint_ok and not endpoint_failed
 
-    albums = _call_album_method("artists_direct_albums")
-    if not albums:
-        albums = _call_album_method("artists_discography_albums")
-    also_albums = _call_album_method("artists_also_albums")
+    direct_albums, direct_available = collect_album_pages("artists_direct_albums")
+    discography_albums, discography_available = collect_album_pages("artists_discography_albums")
+    # Discography is the canonical complete index; merge direct albums to cover
+    # older API versions where one of the endpoints is more complete.
+    album_by_id: dict[str, dict[str, Any]] = {}
+    for release in direct_albums + discography_albums:
+        album_by_id[release["id"]] = {**album_by_id.get(release["id"], {}), **release}
+    albums = sorted(album_by_id.values(), key=_artist_release_sort_key, reverse=True)
+    also_albums, also_available = collect_album_pages("artists_also_albums")
+    also_albums.sort(key=_artist_release_sort_key, reverse=True)
 
-    top_tracks: list[dict[str, Any]] = []
-    fetch_tracks = getattr(client, "artists_tracks", None)
-    if callable(fetch_tracks):
-        try:
-            top_tracks = _artist_profile_track_items(
-                fetch_tracks(artist_key, page=0, page_size=30), client
-            )
-        except Exception as error:
-            section_errors.append("artists_tracks")
-            logger.info("Artist popular tracks lookup failed: %s", type(error).__name__)
-    if not top_tracks:
-        fetch_track_ids = getattr(client, "artists_track_ids", None)
-        if callable(fetch_track_ids):
+    # Artist tracks is the paginated source of truth for the complete primary catalog.
+    all_tracks: list[dict[str, Any]] = []
+    seen_track_ids: set[str] = set()
+    tracks_method = getattr(client, "artists_tracks", None)
+    tracks_available = callable(tracks_method)
+    tracks_endpoint_ok = False
+    if tracks_available:
+        page_size = 20  # Yandex API currently serves 20 tracks per page.
+        for page in range(250):
             try:
-                track_ids = fetch_track_ids(artist_key, page=0, page_size=30) or []
-                top_tracks = _artist_profile_track_items(track_ids, client)
+                response = tracks_method(artist_key, page=page, page_size=page_size)
+                if response is None:
+                    break
+                tracks_endpoint_ok = True
+            except Exception as error:
+                if page == 0:
+                    section_errors.append("artists_tracks")
+                logger.info("Artist tracks page %s failed: %s", page, type(error).__name__)
+                break
+            page_items = _artist_profile_track_items(response, client)
+            fresh = [entry for entry in page_items if entry["id"] not in seen_track_ids]
+            if not fresh:
+                break
+            all_tracks.extend(fresh)
+            seen_track_ids.update(entry["id"] for entry in fresh)
+            total = _artist_pager_total(response)
+            if total and len(all_tracks) >= total:
+                break
+            if not total and len(page_items) < page_size:
+                break
+
+    # Compatibility fallback for older client versions exposing only track IDs.
+    if not all_tracks:
+        # Some account/region combinations return an empty /tracks page while
+        # album payloads still contain the playable catalogue.
+        ids_method = getattr(client, "artists_track_ids", None)
+        if callable(ids_method):
+            try:
+                for page in range(250):
+                    ids = ids_method(artist_key, page=page, page_size=20) or []
+                    page_items = _artist_profile_track_items(ids, client)
+                    fresh = [entry for entry in page_items if entry["id"] not in seen_track_ids]
+                    if not fresh:
+                        break
+                    all_tracks.extend(fresh)
+                    seen_track_ids.update(entry["id"] for entry in fresh)
+                    if len(ids) < 20:
+                        break
             except Exception as error:
                 section_errors.append("artists_track_ids")
-                logger.info("Artist track ID lookup failed: %s", type(error).__name__)
+                logger.info("Artist track ID pages failed: %s", type(error).__name__)
 
-    # Include every release class returned by the direct discography endpoint,
-    # then put the newest dated release first for the profile spotlight.
-    def _release_sort_key(entry: dict[str, Any]) -> tuple[str, str]:
-        return (str(entry.get("releaseDate") or entry.get("year") or ""), str(entry.get("id") or ""))
-    albums.sort(key=_release_sort_key, reverse=True)
-    also_albums.sort(key=_release_sort_key, reverse=True)
-
-    # Build a complete playable track index from every direct and collaborative
-    # release. The popular endpoint is only a chart, not the artist's discography.
-    all_tracks: list[dict[str, Any]] = []
-    also_tracks: list[dict[str, Any]] = []
-    seen_all_track_ids: set[str] = set()
-    seen_also_track_ids: set[str] = set()
-    release_index = albums + also_albums
-    for release in release_index[:160]:
+    def tracks_from_release(release: dict[str, Any], seen: set[str]) -> list[dict[str, Any]]:
         try:
             response = client.albums_with_tracks(int(release["id"]))
             album_model = _value(response, "album", default=response)
             volumes = _value(album_model, "volumes", default=[]) or []
+            result: list[dict[str, Any]] = []
             for volume in volumes:
-                candidates = volume if isinstance(volume, (list, tuple)) else [volume]
-                for candidate in candidates:
+                for candidate in volume if isinstance(volume, (list, tuple)) else [volume]:
                     normalized = _track_item(_hydrate_track(client, candidate))
                     track_id = normalized["id"]
-                    if not track_id or track_id in seen_all_track_ids:
+                    credited_ids = set(normalized.get("artistIds") or [])
+                    credited_names = _normalize_track_text(normalized.get("artist") or "")
+                    expected_name = _normalize_track_text(item["name"])
+                    if item["id"] not in credited_ids and expected_name not in credited_names:
                         continue
-                    seen_all_track_ids.add(track_id)
-                    normalized["releaseId"] = str(release.get("id") or "")
-                    normalized["releaseTitle"] = str(release.get("title") or "")
-                    normalized["releaseType"] = str(release.get("type") or "")
-                    all_tracks.append(normalized)
-                    if release in also_albums and track_id not in seen_also_track_ids:
-                        seen_also_track_ids.add(track_id)
-                        also_tracks.append(normalized)
-                    if len(all_tracks) >= 3000:
-                        break
-                if len(all_tracks) >= 3000:
-                    break
+                    if not track_id or track_id in seen:
+                        continue
+                    seen.add(track_id)
+                    normalized.update({
+                        "releaseId": str(release["id"]),
+                        "releaseTitle": str(release.get("title") or ""),
+                        "releaseType": str(release.get("type") or ""),
+                    })
+                    result.append(normalized)
+            return result
         except Exception as error:
-            logger.debug("Artist release track index failed for %s: %s", release.get("id"), type(error).__name__)
-        if len(all_tracks) >= 3000:
-            break
+            logger.debug("Release %s tracks failed: %s", release.get("id"), type(error).__name__)
+            return []
 
-    if not top_tracks and all_tracks:
-        top_tracks = all_tracks[:30]
+    # Use release payloads as a fallback if the paginated artist-track endpoint
+    # is unavailable/empty, while keeping featured tracks in their own section.
+    if not all_tracks:
+        for release in albums:
+            all_tracks.extend(tracks_from_release(release, seen_track_ids))
+            if len(all_tracks) >= 3000:
+                break
+
+    also_tracks: list[dict[str, Any]] = []
+    seen_also_ids: set[str] = set()
+    for release in also_albums:
+        also_tracks.extend(tracks_from_release(release, seen_also_ids))
+    top_tracks = all_tracks[:10]
+    fresh_candidates = albums + also_albums
+    fresh_release = max(fresh_candidates, key=_artist_release_sort_key) if fresh_candidates else None
+    item["counts"]["tracks"] = max(item["counts"]["tracks"], len(all_tracks) + len(also_tracks))
+    item["counts"]["directAlbums"] = max(item["counts"]["directAlbums"], len(albums))
+    item["counts"]["alsoAlbums"] = max(item["counts"]["alsoAlbums"], len(also_albums))
 
     return {
         "ok": True,
@@ -615,7 +695,9 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
         "topTracks": top_tracks,
         "allTracks": all_tracks,
         "alsoTracks": also_tracks,
+        "freshRelease": fresh_release,
         "sectionErrors": section_errors,
+        "catalogComplete": bool(tracks_endpoint_ok and (direct_available or discography_available) and also_available),
     }
 
 def _load_user_playlists(client: Any) -> list[dict[str, Any]]:
