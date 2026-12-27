@@ -217,6 +217,7 @@ def _album_item(album: Any) -> dict[str, Any]:
         "artistIds": [str(_value(item, "id", default="") or "") for item in _artist_objects(album) if _value(item, "id", default="")],
         "cover": _cover_uri(album),
         "year": _value(album, "year", default=None),
+            "releaseDate": str(_value(album, "release_date", "releaseDate", "date", default="") or ""),
         "trackCount": max(0, int(_value(album, "track_count", "trackCount", default=0) or 0)),
         "kind": "album",
     }
