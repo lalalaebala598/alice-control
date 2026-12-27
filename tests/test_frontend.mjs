@@ -1065,6 +1065,26 @@ test('playlist cards open their contents and load tracks through the backend', (
 
 
 
+test('album detail tracks inherit the parent album ID for playback and playlist actions', () => {
+  assert.match(app, /function renderLikedTrackList\(container,tracks,emptyLabel="Здесь пока нет любимых треков\.",albumId=""\)/);
+  assert.match(app, /albumId:String\(source\.albumId\|\|albumId\|\|""\)/);
+  assert.match(app, /В этом альбоме пока нет доступных треков\.",String\(album\.id\|\|activeAlbumContext\?\.id\|\|""\)\)/);
+});
+test('playlist picker is layered above album details', () => {
+  assert.match(app, /overlay\.style\.zIndex="1600"/);
+  assert.match(styles, /\.playlist-picker-overlay\{z-index:1600\}/);
+});
+test('overview and music seekbars share cover accent and safe thumb gutters', () => {
+  assert.match(styles, /#page-overview \.progress-block \.progress-track/);
+  assert.match(styles, /#page-music \.music-timeline \.progress-track/);
+  assert.match(styles, /var\(--cover-accent/);
+});
+test('notifications queue, exit downward and account for the floating mini-player', () => {
+  assert.match(app, /function showNextToast\(\)/);
+  assert.match(app, /toastQueue\.push\(text\)/);
+  assert.match(styles, /body\.mini-player-open \.toast\{bottom:112px\}/);
+  assert.match(styles, /\.toast\.show\.is-leaving/);
+});
 test('mini-player uses like and dislike controls instead of the add-to-playlist shortcut', () => {
   for (const id of ['overviewAddPlaylistButton', 'musicAddPlaylistButton', 'expandedAddPlaylist']) {
     assert.match(html, new RegExp('id="' + id + '"'));
