@@ -1886,13 +1886,15 @@ function renderArtistProfile(artist) {
   if (artist.profileLoaded) {
     const hasCatalog = allTracks.length || topTracks.length || albums.length || alsoAlbums.length || alsoTracks.length;
     const missing = [];
-    if (!topTracks.length) missing.push("популярные треки");
-    if (!allTracks.length) missing.push("полный список треков");
-    if (!albums.length) missing.push("дискография");
-    if (!alsoAlbums.length) missing.push("совместные релизы");
-    if (!artist.description && !(artist.genres || []).length) missing.push("информация об исполнителе");
+    const expectedTracks = Number(counts.tracks) || 0;
+    const expectedAlbums = Number(counts.directAlbums) || 0;
+    const expectedFeatures = Number(counts.alsoAlbums) || 0;
+    if (!allTracks.length && expectedTracks > 0) missing.push("полный список треков");
+    if (!albums.length && expectedAlbums > 0) missing.push("дискография");
+    if (!alsoAlbums.length && expectedFeatures > 0) missing.push("совместные релизы");
+    if (!artist.profileCatalogComplete || artist.profileSectionErrors?.length) missing.push("часть данных каталога");
     el("artistProfileStatus").textContent = hasCatalog
-      ? (missing.length ? "Загружено частично. Не удалось получить: " + missing.join(", ") + "." : "Каталог Яндекс Музыки загружен полностью.")
+      ? (missing.length ? "Каталог загружен частично: " + [...new Set(missing)].join(", ") + "." : "Каталог Яндекс Музыки загружен полностью.")
       : "Яндекс Музыка не вернула каталог. Проверь подключение аккаунта и повтори загрузку.";
     el("artistProfileRetry").hidden = missing.length === 0;
   }
