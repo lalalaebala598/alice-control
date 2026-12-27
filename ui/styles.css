@@ -2950,3 +2950,10 @@ html[data-theme="light"] .playlist-detail-dialog{background:linear-gradient(150d
 .artist-photo-arrow:hover{transform:scale(1.08);background:rgba(8,6,13,.78);border-color:rgba(255,255,255,.5)}
 .artist-photo-count{padding:5px 10px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(8,6,13,.48);backdrop-filter:blur(14px);color:#fff;font-size:10px;font-weight:750;letter-spacing:.08em}
 @media(prefers-reduced-motion:reduce){.artist-profile-hero,.artist-profile-atmosphere img,.artist-profile-cover img,.artist-photo-arrow{transition:none!important}}
+
+
+/* 5.4.0: selectable artist portrait gallery */
+.artist-photo-thumbnails{position:absolute;z-index:4;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:7px;max-width:calc(100% - 28px);overflow-x:auto;padding:5px 7px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(12,9,17,.58);backdrop-filter:blur(14px)}
+.artist-photo-thumbnail{width:34px;height:34px;flex:0 0 34px;padding:2px;border:1px solid transparent;border-radius:50%;background:rgba(255,255,255,.12);cursor:pointer;overflow:hidden}
+.artist-photo-thumbnail img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.artist-photo-thumbnail.is-active{border-color:#d9a6ff;box-shadow:0 0 0 2px rgba(190,126,255,.24)}
