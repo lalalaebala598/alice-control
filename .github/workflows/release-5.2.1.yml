@@ -1,7 +1,6 @@
 name: Build and publish Alice Control 5.2.1
 on:
-  push:
-    branches: [main, release/alice-control-5.2.1]
+  workflow_dispatch:
 
 permissions:
   contents: write
