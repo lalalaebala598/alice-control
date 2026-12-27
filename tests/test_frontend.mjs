@@ -1198,3 +1198,13 @@ test('playlist track results render inside the dedicated playlist modal', () => 
   assert.match(app, /const grid=el\("likedPlaylistModalTracks"\)/);
   assert.match(app, /renderLikedTrackList\(grid,result\.tracks\|\|\[\],"В этом плейлисте пока нет треков\."/);
 });
+
+
+test("5.4.0 artist cards hydrate cached portraits and profile exposes the complete release track index", () => {
+  assert.match(app, /const cached = artistProfileCache\.get\(artistIdentity\(item\)\)/);
+  assert.match(app, /artist-photo-thumbnails/);
+  assert.match(app, /profileAllTracks: Array\.isArray\(result\.allTracks\)/);
+  assert.match(app, /renderLikedTrackList\(el\("artistProfileTopTracks"\), allTracks/);
+  assert.match(musicLibrary, /all_tracks: list\[dict\[str, Any\]\] = \[\]/);
+  assert.match(musicLibrary, /"allTracks": all_tracks/);
+});
