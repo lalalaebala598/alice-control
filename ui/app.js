@@ -1872,11 +1872,21 @@ function openArtistFromTrack(name,track){const artist=artistByName(name,track);i
 let activePlaylistDetail=false;
 let activePlaylistContext=null;
 function ensurePlaylistDetailDialog(){
-  let overlay=el("likedPlaylistDetailOverlay");
+  const overlay=el("likedPlaylistDetailOverlay");
   if(!overlay){ throw new Error("Playlist detail dialog markup is missing."); }
+  // Keep the modal at document level, exactly like the album dialog. A nested
+  // fixed element inherits transformed/stacking ancestors and can sit behind
+  // the sticky library tabs or be clipped by the library surface.
+  if(overlay.parentElement!==document.body)document.body.append(overlay);
   const back=el("likedPlaylistModalBack");
-  if(back&&!back.dataset.bound){back.dataset.bound="true";back.addEventListener("click",closePlaylistDetail);}
-  if(!overlay.dataset.bound){overlay.dataset.bound="true";overlay.addEventListener("click",event=>{if(event.target===overlay)closePlaylistDetail();});}
+  if(back&&!back.dataset.bound){
+    back.dataset.bound="true";
+    back.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();closePlaylistDetail();});
+  }
+  if(!overlay.dataset.bound){
+    overlay.dataset.bound="true";
+    overlay.addEventListener("click",event=>{if(event.target===overlay)closePlaylistDetail();});
+  }
   return overlay;
 }
 function closePlaylistDetail(){
@@ -2108,7 +2118,9 @@ function renderAlbumTracksResult(raw){
   renderLikedTrackList(grid,result.tracks||[],"В этом альбоме пока нет доступных треков.",String(album.id||activeAlbumContext?.id||""));
 }
 document.addEventListener("keydown",event=>{
-  if(event.key==="Escape"&&!el("likedAlbumDetailOverlay")?.hidden){event.preventDefault();closeAlbumDetail();}
+  if(event.key!=="Escape")return;
+  if(!el("likedPlaylistDetailOverlay")?.hidden){event.preventDefault();closePlaylistDetail();return;}
+  if(!el("likedAlbumDetailOverlay")?.hidden){event.preventDefault();closeAlbumDetail();}
 });
 
 function renderLikedAlbums(albums){
