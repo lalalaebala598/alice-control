@@ -532,8 +532,8 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
                 break
             collected.extend(fresh)
             seen_ids.update(entry["id"] for entry in fresh)
-            if len(page_items) < 50:
-                break
+            # Some Yandex responses return fewer than page_size items even
+            # when more pages exist. Only an empty/repeated page ends paging.
         return collected
 
     albums = _call_album_method("artists_direct_albums")
