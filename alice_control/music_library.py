@@ -537,6 +537,8 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
         collected: list[dict[str, Any]] = []
         seen_ids: set[str] = set()
         page_size = 50
+        endpoint_ok = False
+        endpoint_failed = False
         for page in range(40):
             try:
                 response = method(artist_key, page=page, page_size=page_size)
@@ -544,15 +546,20 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
                 try:
                     response = method(artist_key, page, page_size)
                 except Exception as error:
+                    endpoint_failed = True
                     if page == 0:
                         section_errors.append(method_name)
                     logger.debug("Artist release page failed: %s", type(error).__name__)
                     break
             except Exception as error:
+                endpoint_failed = True
                 if page == 0:
                     section_errors.append(method_name)
                 logger.debug("Artist release page failed: %s", type(error).__name__)
                 break
+            if response is None:
+                break
+            endpoint_ok = True
             page_items = _artist_album_items(response, item["name"])
             fresh = [entry for entry in page_items if entry["id"] not in seen_ids]
             if not fresh:
@@ -565,7 +572,7 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
             # Without pager metadata, keep requesting pages until the API
             # returns an empty/repeated page. Some client fixtures and older
             # server responses omit pager even when more pages exist.
-        return collected, True
+        return collected, endpoint_ok and not endpoint_failed
 
     direct_albums, direct_available = collect_album_pages("artists_direct_albums")
     discography_albums, discography_available = collect_album_pages("artists_discography_albums")
@@ -583,11 +590,15 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
     seen_track_ids: set[str] = set()
     tracks_method = getattr(client, "artists_tracks", None)
     tracks_available = callable(tracks_method)
+    tracks_endpoint_ok = False
     if tracks_available:
         page_size = 20  # Yandex API currently serves 20 tracks per page.
         for page in range(250):
             try:
                 response = tracks_method(artist_key, page=page, page_size=page_size)
+                if response is None:
+                    break
+                tracks_endpoint_ok = True
             except Exception as error:
                 if page == 0:
                     section_errors.append("artists_tracks")
@@ -679,7 +690,7 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
         "alsoTracks": also_tracks,
         "freshRelease": fresh_release,
         "sectionErrors": section_errors,
-        "catalogComplete": bool(tracks_available and (direct_available or discography_available)),
+        "catalogComplete": bool(tracks_endpoint_ok and (direct_available or discography_available) and also_available),
     }
 
 def _load_user_playlists(client: Any) -> list[dict[str, Any]]:
