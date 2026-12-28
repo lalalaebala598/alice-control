@@ -870,7 +870,7 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
                     credited_ids = set(normalized.get("artistIds") or [])
                     credited_names = {
                         _normalize_track_text(name)
-                        for name in artist_name_parts(normalized.get("artist") or "")
+                        for name in _artist_credit_names(normalized.get("artist") or "")
                     }
                     if artist_key not in credited_ids and target_name not in credited_names:
                         continue
@@ -1140,6 +1140,13 @@ def load_library(x_token: str, force_refresh: bool = False) -> dict[str, Any]:
 def _normalize_track_text(value: Any) -> str:
     text = str(value or "").casefold().replace("ё", "е")
     return " ".join(re.sub(r"[^\w]+", " ", text, flags=re.UNICODE).split())
+
+
+def _artist_credit_names(value: Any) -> set[str]:
+    """Normalize individual artist credits without substring false positives."""
+    raw = str(value or "")
+    parts = re.split(r"\s*(?:,|;|\||&|×|\bx\b|\bfeat(?:uring)?\.?\b|\bft\.?\b|\bwith\b)\s*", raw, flags=re.IGNORECASE)
+    return {_normalize_track_text(part) for part in parts if _normalize_track_text(part)}
 
 
 def _resolve_track_id(client: Any, raw_id: str, title: str, artist: str, album: str = "") -> str:
