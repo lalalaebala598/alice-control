@@ -123,7 +123,7 @@ def _artist_photo_uris(artist: Any) -> list[str]:
     candidates.extend([
         _value(artist, "cover_uri", "coverUri", default=""),
         _value(artist, "og_image", "ogImage", default=""),
-        _value(_value(artist, "cover", default=None), "uri", default=""),
+        _value(artist, "cover", default=None),
     ])
     result: list[str] = []
     seen: set[str] = set()
