@@ -5,6 +5,9 @@ from alice_control import updater
 
 
 class VersionTests(unittest.TestCase):
+    def test_application_version_is_current_release(self):
+        self.assertEqual(updater.APP_VERSION, '5.7.1')
+
     def test_semver_prerelease_order(self):
         self.assertLess(updater.compare_versions('0.9.0-beta.3', '0.9.0-beta.5'), 0)
         self.assertLess(updater.compare_versions('0.9.0-beta.9', '0.9.0'), 0)
