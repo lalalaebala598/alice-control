@@ -148,12 +148,13 @@ def _artist_photo_uris(artist: Any) -> list[str]:
                 text = "https://" + text.lstrip("/")
             if text.startswith("https://") and text not in seen:
                 seen.add(text)
-                result.append(text)
-        else:
-            for field in ("photos", "images", "pictures", "photo", "cover_uris", "coverUris", "cover", "avatar"):
-                child = _value(value, field, default=None)
-                if child is not None:
-                    collect(child, depth + 1)
+        # A cover can contain its primary URI plus several thumbnail/photo
+        # variants. Keep walking nested fields even after finding the URI.
+        for field in ("photos", "images", "pictures", "thumbnails", "photo",
+                      "cover_uris", "coverUris", "cover", "avatar"):
+            child = _value(value, field, default=None)
+            if child is not None:
+                collect(child, depth + 1)
     for candidate in candidates:
         collect(candidate)
     return result[:24]
