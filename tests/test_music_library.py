@@ -694,3 +694,41 @@ class ArtistPublicSearchFallbackTests(unittest.TestCase):
         }})()
         found = music_library._artist_search_results(client, "Search Artist", "track", "333", "Search Artist")
         self.assertEqual([entry["id"] for entry in found], [2])
+
+
+class ArtistBriefMetadataFallbackTests(unittest.TestCase):
+    def test_artist_profile_merges_portraits_from_brief_info(self):
+        class BriefClient:
+            def artists(self, artist_ids):
+                return [{"id": 778, "name": "Portrait Artist"}]
+            def artists_brief_info(self, artist_id):
+                return {"artist": {"id": 778, "name": "Portrait Artist",
+                                   "cover_uri": "avatars/portrait%%"}} 
+            def artists_direct_albums(self, artist_id, **kwargs): return {"albums": []}
+            def artists_discography_albums(self, artist_id, **kwargs): return {"albums": []}
+            def artists_also_albums(self, artist_id, **kwargs): return {"albums": []}
+            def artists_tracks(self, artist_id, **kwargs): return {"tracks": []}
+            def artists_track_ids(self, artist_id, **kwargs): return []
+            def search(self, query, type_, page=0):
+                return {"tracks": {"results": []}, "albums": {"results": []}}
+        with patch.object(music_library, "_client", return_value=BriefClient()):
+            result = music_library.get_artist_profile("token", "778", "")
+        self.assertEqual(result["artist"]["cover"], "https://avatars/portrait400x400")
+        self.assertIn("https://avatars/portrait400x400", result["artist"]["photos"])
+
+    def test_artist_profile_uses_safe_direct_albums_as_last_catalogue_fallback(self):
+        class SafeClient:
+            def artists(self, artist_ids):
+                return [{"id": 779, "name": "Safe Artist"}]
+            def artists_direct_albums(self, artist_id, **kwargs): return {"albums": []}
+            def artists_discography_albums(self, artist_id, **kwargs): return {"albums": []}
+            def artists_safe_direct_albums(self, artist_id, limit=20):
+                return {"albums": [{"id": 880, "title": "Safe Album", "year": 2026}]}
+            def artists_also_albums(self, artist_id, **kwargs): return {"albums": []}
+            def artists_tracks(self, artist_id, **kwargs): return {"tracks": []}
+            def artists_track_ids(self, artist_id, **kwargs): return []
+            def search(self, query, type_, page=0):
+                return {"tracks": {"results": []}, "albums": {"results": []}}
+        with patch.object(music_library, "_client", return_value=SafeClient()):
+            result = music_library.get_artist_profile("token", "779", "")
+        self.assertEqual([album["id"] for album in result["albums"]], ["880"])
