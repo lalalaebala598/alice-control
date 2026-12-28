@@ -713,8 +713,8 @@ class ArtistBriefMetadataFallbackTests(unittest.TestCase):
                 return {"tracks": {"results": []}, "albums": {"results": []}}
         with patch.object(music_library, "_client", return_value=BriefClient()):
             result = music_library.get_artist_profile("token", "778", "")
-        self.assertEqual(result["artist"]["cover"], "https://avatars/portrait400x400")
-        self.assertIn("https://avatars/portrait400x400", result["artist"]["photos"])
+        self.assertEqual(result["artist"]["cover"], "https://avatars/portrait1000x1000")
+        self.assertIn("https://avatars/portrait1000x1000", result["artist"]["photos"])
 
     def test_artist_profile_uses_safe_direct_albums_as_last_catalogue_fallback(self):
         class SafeClient:
