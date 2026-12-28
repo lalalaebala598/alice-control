@@ -732,3 +732,70 @@ class ArtistBriefMetadataFallbackTests(unittest.TestCase):
         with patch.object(music_library, "_client", return_value=SafeClient()):
             result = music_library.get_artist_profile("token", "779", "")
         self.assertEqual([album["id"] for album in result["albums"]], ["880"])
+
+
+class ArtistPlaylistMatchingRegressionTests(unittest.TestCase):
+    def test_artist_profile_hydrates_id_only_playlist_tracks_and_matches_artist_id(self):
+        class PlaylistModel:
+            def __init__(self, owner_id):
+                self.owner = {"uid": owner_id}
+                self.tracks = [{"id": 7001}, {"id": 7002}]
+
+        class Client:
+            def artists(self, artist_ids):
+                return [{"id": 77, "name": "Playlist Artist"}]
+            def artists_direct_albums(self, artist_id, **kwargs):
+                return {"albums": []}
+            def artists_discography_albums(self, artist_id, **kwargs):
+                return {"albums": []}
+            def artists_also_albums(self, artist_id, **kwargs):
+                return {"albums": []}
+            def artists_tracks(self, artist_id, **kwargs):
+                return {"tracks": []}
+            def users_playlists_list(self):
+                return [{"kind": 5, "title": "My Mix", "owner": {"uid": 42}, "track_count": 2}]
+            def users_playlists(self, kind, user_id=None):
+                return PlaylistModel(user_id)
+            def tracks(self, ids):
+                return [
+                    {"id": 7001, "title": "Artist song", "artists": [{"id": 77, "name": "Playlist Artist"}]},
+                    {"id": 7002, "title": "Other song", "artists": [{"id": 88, "name": "Other Artist"}]},
+                ]
+
+        with patch.object(music_library, "_client", return_value=Client()):
+            result = music_library.get_artist_profile("playlist-token", "77", "")
+        self.assertEqual(len(result["playlistsWithArtist"]), 1)
+        playlist = result["playlistsWithArtist"][0]
+        self.assertEqual(playlist["title"], "My Mix")
+        self.assertEqual(playlist["artistTrackCount"], 1)
+        self.assertEqual([track["id"] for track in playlist["matchedTracks"]], ["7001"])
+
+    def test_artist_profile_reads_all_playlist_track_pages_when_model_supports_it(self):
+        class PlaylistModel:
+            owner = {"uid": 42}
+            def fetch_tracks(self, page=0, page_size=100):
+                pages = {
+                    0: [{"track": {"id": 8001, "title": "First", "artists": [{"id": 77, "name": "Playlist Artist"}]}}],
+                    1: [{"track": {"id": 8002, "title": "Second", "artists": [{"id": 77, "name": "Playlist Artist"}]}}],
+                }
+                return pages.get(page, [])
+
+        class Client:
+            def artists(self, artist_ids):
+                return [{"id": 77, "name": "Playlist Artist"}]
+            def artists_direct_albums(self, artist_id, **kwargs): return {"albums": []}
+            def artists_discography_albums(self, artist_id, **kwargs): return {"albums": []}
+            def artists_also_albums(self, artist_id, **kwargs): return {"albums": []}
+            def artists_tracks(self, artist_id, **kwargs): return {"tracks": []}
+            def users_playlists_list(self):
+                return [{"kind": 6, "title": "Long Mix", "owner": {"uid": 42}, "track_count": 2}]
+            def users_playlists(self, kind, user_id=None): return PlaylistModel()
+
+        with patch.object(music_library, "_client", return_value=Client()), \
+             patch.object(music_library, "_hydrate_track", side_effect=lambda client, track: track):
+            result = music_library.get_artist_profile("playlist-token", "77", "")
+        self.assertEqual(result["playlistsWithArtist"][0]["artistTrackCount"], 2)
+        self.assertEqual(
+            [track["id"] for track in result["playlistsWithArtist"][0]["matchedTracks"]],
+            ["8001", "8002"],
+        )
