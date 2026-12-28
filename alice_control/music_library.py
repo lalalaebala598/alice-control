@@ -842,8 +842,9 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
                             break
                         seen_pages.add(page_ids)
                         raw_entries.extend(page_entries)
-                        if len(page_entries) < 100:
-                            break
+                        # Some API adapters return short pages before the end.
+                        # Continue until an empty or repeated page instead of
+                        # assuming that a short page means pagination is complete.
                 else:
                     raw_entries = _track_list(_value(raw_playlist, "tracks", default=[]))
 
