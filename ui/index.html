@@ -535,6 +535,7 @@
               <button type="button" data-artist-tab="albums">Альбомы</button>
               <button type="button" data-artist-tab="featured">Совместные</button>
               <button type="button" data-artist-tab="collection">Моя коллекция</button>
+              <button type="button" data-artist-tab="playlists">В плейлистах</button>
               <span class="artist-profile-tabs-glow" aria-hidden="true"></span>
             </nav>
             <div class="artist-profile-status" id="artistProfileStatus" role="status" aria-live="polite">Загружаем профиль исполнителя…</div>
@@ -571,6 +572,10 @@
             <section class="artist-profile-section artist-profile-panel" data-artist-panel="collection">
               <header><div><div class="eyebrow">04 / YOUR LIBRARY</div><h3>Треки из твоей коллекции</h3></div><span class="artist-profile-section-mark">PERSONAL</span></header>
               <div class="library-grid liked-track-grid artist-profile-track-grid" id="artistProfileSavedTracks"><div class="empty-state">Ищем треки в твоей коллекции…</div></div>
+            </section>
+            <section class="artist-profile-section artist-profile-panel" data-artist-panel="playlists">
+              <header><div><div class="eyebrow">05 / YOUR PLAYLISTS</div><h3>Плейлисты с этим исполнителем</h3></div><span class="artist-profile-section-mark">IN YOUR MIXES</span></header>
+              <div class="artist-playlist-matches" id="artistProfilePlaylists"><div class="empty-state">Ищем треки исполнителя в твоих плейлистах…</div></div>
             </section>
           </div>
         </section>
