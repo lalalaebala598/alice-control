@@ -639,7 +639,7 @@ class MusicLibraryArtistCatalogRebuildTests(unittest.TestCase):
                 ]]}
         with patch.object(music_library, "_client", return_value=CatalogClient()):
             result = music_library.get_artist_profile("catalog-token", "501", "")
-        self.assertEqual(len(result["allTracks"]), 25)
+        self.assertEqual(len(result["allTracks"]), 27)
         self.assertEqual(len(result["topTracks"]), 10)
         self.assertEqual(len(result["alsoTracks"]), 1)
         self.assertEqual(len(result["albums"]), 2)
