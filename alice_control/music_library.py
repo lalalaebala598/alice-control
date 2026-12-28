@@ -840,7 +840,9 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
     if playlist_scan_errors:
         section_errors.append("user_playlists")
 
-    # The artist endpoint returns its own ordered list; preserve that order for Top 10.\n    # The full discography below is independently reconciled against every release.\n    top_tracks = all_tracks[:10]
+    # The artist endpoint returns its own ordered list; preserve that order for Top 10.
+    # The full discography below is independently reconciled against every release.
+    top_tracks = all_tracks[:10]
     fresh_candidates = albums + also_albums
     fresh_release = max(fresh_candidates, key=_artist_release_sort_key) if fresh_candidates else None
     item["counts"]["tracks"] = max(item["counts"]["tracks"], len(all_tracks) + len(also_tracks))
