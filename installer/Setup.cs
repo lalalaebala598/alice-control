@@ -121,7 +121,7 @@ namespace AliceControlSetup
             header.Controls.Add(brand);
 
             Label versionBadge = new Label();
-            versionBadge.Text = "5.1.0";
+            versionBadge.Text = "5.5.3";
             versionBadge.AutoSize = true;
             versionBadge.Font = new Font("Segoe UI Semibold", 7.5F, FontStyle.Bold);
             versionBadge.ForeColor = Lavender;
@@ -152,7 +152,7 @@ namespace AliceControlSetup
             releaseCard.SetBounds(30, 244, 660, 72);
             releaseCard.BackColor = Surface;
             Controls.Add(releaseCard);
-            Label releaseTitle = MakeLabel((updateMode ? "НОВАЯ ВЕРСИЯ  ·  5.1.0" : "ALICE CONTROL  ·  5.1.0"), 20, 14, 340, 20, 9F, TextColor, true);
+            Label releaseTitle = MakeLabel((updateMode ? "НОВАЯ ВЕРСИЯ  ·  5.5.3" : "ALICE CONTROL  ·  5.5.3"), 20, 14, 340, 20, 9F, TextColor, true);
             releaseCard.Controls.Add(releaseTitle);
             Label releaseDescription = MakeLabel((updateMode ? "Обновление компонентов приложения" : "Быстрая установка · Без лишних окон · Тёмная тема"), 18, 40, 610, 18, 8.5F, Muted, false);
             releaseCard.Controls.Add(releaseDescription);
@@ -279,6 +279,7 @@ namespace AliceControlSetup
             actionButton.Enabled = false;
             cancelButton.Enabled = false;
             status.Text = updateMode ? "Закрываем Alice Control и готовим обновление…" : "Устанавливаем Alice Control…";
+            progressLabel.Text = updateMode && waitPid > 0 ? "Ожидаем закрытия приложения…" : "Подготовка файлов…";
             progress.Value = 2;
             ThreadPool.QueueUserWorkItem(delegate { InstallWorker(); });
         }
@@ -423,7 +424,7 @@ namespace AliceControlSetup
             catch (ArgumentException) { return; }
             using (process)
             {
-                if (!process.WaitForExit(90000))
+                if (!process.WaitForExit(60000))
                     throw new TimeoutException("Alice Control is still running.");
             }
         }
@@ -459,7 +460,7 @@ namespace AliceControlSetup
                 if (key == null) return;
                 string uninstaller = Path.Combine(installDirectory, "Uninstall Alice Control.exe");
                 key.SetValue("DisplayName", "Alice Control", RegistryValueKind.String);
-                key.SetValue("DisplayVersion", "5.1.0", RegistryValueKind.String);
+                key.SetValue("DisplayVersion", "5.5.3", RegistryValueKind.String);
                 key.SetValue("Publisher", "Alice Control", RegistryValueKind.String);
                 key.SetValue("InstallLocation", installDirectory, RegistryValueKind.String);
                 key.SetValue("DisplayIcon", executable, RegistryValueKind.String);
