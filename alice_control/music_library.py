@@ -537,7 +537,7 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
     # portrait/background fields that are absent from the lightweight Artist
     # object returned by the batch artists endpoint.
     photo_sources: list[Any] = [artist]
-    for method_name in ("artists_brief_info", "artists_about", "artists_info"):
+    for method_name in ("artists_brief_info",):
         method = getattr(client, method_name, None)
         if not callable(method):
             continue
