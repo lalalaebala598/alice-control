@@ -127,21 +127,36 @@ def _artist_photo_uris(artist: Any) -> list[str]:
     ])
     result: list[str] = []
     seen: set[str] = set()
+    def collect(value: Any, depth: int = 0) -> None:
+        if value is None or depth > 4:
+            return
+        if isinstance(value, (list, tuple)):
+            for child in value:
+                collect(child, depth + 1)
+            return
+        uri = _value(value, "uri", "url", "src", default=None)
+        if uri:
+            text = str(uri).strip().replace("%%", "1000x1000")
+            if text and not text.startswith(("http://", "https://")):
+                text = "https://" + text.lstrip("/")
+            if text.startswith("https://") and text not in seen:
+                seen.add(text)
+                result.append(text)
+        elif isinstance(value, str):
+            text = value.strip().replace("%%", "1000x1000")
+            if text and not text.startswith(("http://", "https://")):
+                text = "https://" + text.lstrip("/")
+            if text.startswith("https://") and text not in seen:
+                seen.add(text)
+                result.append(text)
+        else:
+            for field in ("photos", "images", "pictures", "photo", "cover_uris", "coverUris", "cover", "avatar"):
+                child = _value(value, field, default=None)
+                if child is not None:
+                    collect(child, depth + 1)
     for candidate in candidates:
-        uri = _value(candidate, "uri", "url", "src", default=candidate)
-        if not uri:
-            continue
-        uri = str(uri).strip()
-        if not uri:
-            continue
-        uri = uri.replace("%%", "1000x1000")
-        if not uri.startswith(("http://", "https://")):
-            uri = "https://" + uri.lstrip("/")
-        if not uri.startswith("https://") or uri in seen:
-            continue
-        seen.add(uri)
-        result.append(uri)
-    return result[:12]
+        collect(candidate)
+    return result[:24]
 
 
 def _artist_cover_uri(artist: Any) -> str:
@@ -790,6 +805,40 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
     seen_also_ids: set[str] = set()
     for release in also_albums:
         also_tracks.extend(tracks_from_release(release, seen_also_ids))
+
+    # Match the artist against the authenticated user's own playlists.
+    # Limit the scan to 100 playlists to keep profile loading bounded.
+    playlists_with_artist: list[dict[str, Any]] = []
+    playlist_scan_errors = False
+    try:
+        playlists = _load_user_playlists(client)[:100]
+        for playlist in playlists:
+            try:
+                raw_playlist = client.users_playlists(int(playlist["id"]), user_id=int(playlist["ownerId"]))
+                raw_entries = _track_list(_value(raw_playlist, "tracks", default=[]))
+                matched: list[dict[str, Any]] = []
+                for entry in raw_entries:
+                    track = _value(entry, "track", default=entry)
+                    if track is None:
+                        continue
+                    normalized = _track_item(_hydrate_track(client, track))
+                    credited_ids = set(normalized.get("artistIds") or [])
+                    credited_names = _normalize_track_text(normalized.get("artist") or "")
+                    if artist_key in credited_ids or _normalize_track_text(item["name"]) in credited_names:
+                        if normalized.get("id"):
+                            matched.append(normalized)
+                if matched:
+                    playlists_with_artist.append({**playlist, "matchedTracks": matched[:30],
+                                                  "artistTrackCount": len(matched)})
+            except Exception as error:
+                playlist_scan_errors = True
+                logger.debug("Artist playlist scan failed: %s", type(error).__name__)
+    except Exception as error:
+        playlist_scan_errors = True
+        logger.info("Artist playlist list failed: %s", type(error).__name__)
+    if playlist_scan_errors:
+        section_errors.append("user_playlists")
+
     top_tracks = all_tracks[:10]
     fresh_candidates = albums + also_albums
     fresh_release = max(fresh_candidates, key=_artist_release_sort_key) if fresh_candidates else None
@@ -805,6 +854,7 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
         "topTracks": top_tracks,
         "allTracks": all_tracks,
         "alsoTracks": also_tracks,
+        "playlistsWithArtist": playlists_with_artist,
         "freshRelease": fresh_release,
         "sectionErrors": section_errors,
         "catalogComplete": bool(tracks_endpoint_ok and (direct_available or discography_available) and also_available),
