@@ -469,6 +469,7 @@ def _artist_search_results(client: Any, query: str, kind: str, artist_id: str, a
     wanted_name = _normalize_track_text(artist_name)
     collected: list[Any] = []
     seen: set[str] = set()
+    previous_page_ids: tuple[str, ...] | None = None
     for page in range(limit_pages):
         try:
             response = search(query, type_=kind, page=page)
@@ -485,7 +486,10 @@ def _artist_search_results(client: Any, query: str, kind: str, artist_id: str, a
         results = _value(section, "results", default=[]) or []
         if not results:
             break
-        added = 0
+        page_ids = tuple(str(_value(candidate, "id", default="") or "") for candidate in results)
+        if page_ids == previous_page_ids:
+            break
+        previous_page_ids = page_ids
         for candidate in results:
             credits = _artist_objects(candidate)
             ids = {str(_value(entry, "id", default="") or "") for entry in credits}
@@ -497,8 +501,9 @@ def _artist_search_results(client: Any, query: str, kind: str, artist_id: str, a
                 continue
             seen.add(key)
             collected.append(candidate)
-            added += 1
-        if len(results) < 20 or added == 0:
+        # A page without matching credits must not terminate pagination:
+        # relevant results can appear on a later page of a broad catalogue search.
+        if len(results) < 20:
             break
     return collected
 
@@ -527,6 +532,38 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
 
     item = _artist_item(artist)
     raw_counts = _value(artist, "counts", default=None)
+
+    # Brief artist metadata is a separate catalogue endpoint. It often carries
+    # portrait/background fields that are absent from the lightweight Artist
+    # object returned by the batch artists endpoint.
+    photo_sources: list[Any] = [artist]
+    for method_name in ("artists_brief_info",):
+        method = getattr(client, method_name, None)
+        if not callable(method):
+            continue
+        try:
+            details = method(item["id"])
+            if details is None:
+                continue
+            photo_sources.append(details)
+            for field in ("artist", "brief_info", "briefInfo", "artist_info", "artistInfo"):
+                nested = _value(details, field, default=None)
+                if nested is not None:
+                    photo_sources.append(nested)
+            if raw_counts is None:
+                raw_counts = _value(details, "counts", default=None)
+                if raw_counts is None:
+                    raw_counts = _value(_value(details, "artist", default=None), "counts", default=None)
+        except Exception as error:
+            logger.debug("Artist metadata %s failed: %s", method_name, type(error).__name__)
+    photos: list[str] = []
+    for source in photo_sources:
+        for photo in _artist_photo_uris(source):
+            if photo not in photos:
+                photos.append(photo)
+    if photos:
+        item["photos"] = photos[:12]
+        item["cover"] = photos[0]
 
     def safe_count(*names: str) -> int:
         try:
@@ -581,7 +618,7 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
             return [], False
         collected: list[dict[str, Any]] = []
         seen_ids: set[str] = set()
-        page_size = 50
+        page_size = 20
         endpoint_ok = False
         endpoint_failed = False
         for page in range(40):
@@ -621,6 +658,20 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
 
     direct_albums, direct_available = collect_album_pages("artists_direct_albums")
     discography_albums, discography_available = collect_album_pages("artists_discography_albums")
+    # The safe-direct endpoint is an additional catalogue source on accounts
+    # where regular artist album pages are empty or unavailable.
+    if not direct_albums and not discography_albums:
+        safe_method = getattr(client, "artists_safe_direct_albums", None)
+        if callable(safe_method):
+            try:
+                safe_response = safe_method(artist_key, limit=100)
+                safe_albums = _artist_album_items(safe_response, item["name"])
+                if safe_albums:
+                    direct_albums = safe_albums
+                    direct_available = True
+            except Exception as error:
+                section_errors.append("artists_safe_direct_albums")
+                logger.debug("Safe artist albums failed: %s", type(error).__name__)
     # Discography is the canonical complete index; merge direct albums to cover
     # older API versions where one of the endpoints is more complete.
     album_by_id: dict[str, dict[str, Any]] = {}
