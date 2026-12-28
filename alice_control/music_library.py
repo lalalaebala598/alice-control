@@ -123,7 +123,7 @@ def _artist_photo_uris(artist: Any) -> list[str]:
     candidates.extend([
         _value(artist, "cover_uri", "coverUri", default=""),
         _value(artist, "og_image", "ogImage", default=""),
-        _value(_value(artist, "cover", default=None), "uri", default=""),
+        _value(artist, "cover", default=None),
     ])
     result: list[str] = []
     seen: set[str] = set()
@@ -149,11 +149,13 @@ def _artist_photo_uris(artist: Any) -> list[str]:
             if text.startswith("https://") and text not in seen:
                 seen.add(text)
                 result.append(text)
-        else:
-            for field in ("photos", "images", "pictures", "photo", "cover_uris", "coverUris", "cover", "avatar"):
-                child = _value(value, field, default=None)
-                if child is not None:
-                    collect(child, depth + 1)
+        # A cover can contain its primary URI plus several thumbnail/photo
+        # variants. Keep walking nested fields even after finding the URI.
+        for field in ("photos", "images", "pictures", "thumbnails", "photo",
+                      "cover_uris", "coverUris", "cover", "avatar"):
+            child = _value(value, field, default=None)
+            if child is not None:
+                collect(child, depth + 1)
     for candidate in candidates:
         collect(candidate)
     return result[:24]
@@ -793,52 +795,109 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
                       _normalize_track_text(item["name"]) in _normalize_track_text(entry.get("artist") or "")]
         seen_track_ids.update(entry["id"] for entry in all_tracks)
 
-    # Use release payloads as a fallback if the paginated artist-track endpoint
-    # is unavailable/empty, while keeping featured tracks in their own section.
-    if not all_tracks:
-        for release in albums:
-            all_tracks.extend(tracks_from_release(release, seen_track_ids))
-            if len(all_tracks) >= 3000:
-                break
+    # Reconcile the artist-track endpoint with every release track listing.
+    # The paginated artist endpoint is useful for ranking/top tracks, but it can
+    # omit tracks on long discographies or return only a partial catalogue.
+    # Album volumes are therefore merged unconditionally, with IDs deduplicated.
+    for release in albums:
+        if len(all_tracks) >= 10000:
+            break
+        all_tracks.extend(tracks_from_release(release, seen_track_ids))
 
     also_tracks: list[dict[str, Any]] = []
     seen_also_ids: set[str] = set()
     for release in also_albums:
         also_tracks.extend(tracks_from_release(release, seen_also_ids))
 
-    # Match the artist against the authenticated user's own playlists.
-    # Limit the scan to 100 playlists to keep profile loading bounded.
+    # Match against the complete owned-playlist contents, not only embedded
+    # TrackShort objects. Playlist APIs frequently return ID-only entries or a
+    # truncated first page; hydrate IDs in batches and use the playlist model's
+    # own paginated fetch method when available.
     playlists_with_artist: list[dict[str, Any]] = []
     playlist_scan_errors = False
     try:
-        playlists = _load_user_playlists(client)[:100]
+        playlists = _load_user_playlists(client)
+        target_name = _normalize_track_text(item["name"])
         for playlist in playlists:
             try:
-                raw_playlist = client.users_playlists(int(playlist["id"]), user_id=int(playlist["ownerId"]))
-                raw_entries = _track_list(_value(raw_playlist, "tracks", default=[]))
-                matched: list[dict[str, Any]] = []
+                raw_playlist = client.users_playlists(
+                    int(playlist["id"]), user_id=int(playlist["ownerId"])
+                )
+                raw_entries: list[Any] = []
+                fetch_tracks = getattr(raw_playlist, "fetch_tracks", None)
+                if callable(fetch_tracks):
+                    seen_pages: set[tuple[str, ...]] = set()
+                    for page in range(100):
+                        try:
+                            page_value = fetch_tracks(page=page, page_size=100)
+                        except TypeError:
+                            page_value = fetch_tracks(page)
+                        page_entries = _track_list(page_value)
+                        if not page_entries:
+                            break
+                        page_ids = tuple(
+                            str(_value(_value(entry, "track", default=entry), "id", default="") or
+                                _value(entry, "id", default=""))
+                            for entry in page_entries
+                        )
+                        if page_ids in seen_pages:
+                            break
+                        seen_pages.add(page_ids)
+                        raw_entries.extend(page_entries)
+                        # Some API adapters return short pages before the end.
+                        # Continue until an empty or repeated page instead of
+                        # assuming that a short page means pagination is complete.
+                else:
+                    raw_entries = _track_list(_value(raw_playlist, "tracks", default=[]))
+
+                hydrated_tracks: list[Any] = []
+                unresolved_ids: list[str] = []
                 for entry in raw_entries:
-                    track = _value(entry, "track", default=entry)
-                    if track is None:
+                    track = _value(entry, "track", default=None)
+                    if track is not None and not isinstance(track, (str, int)):
+                        hydrated_tracks.append(track)
                         continue
+                    raw_id = _value(entry, "id", "track_id", "trackId", default=track or "")
+                    match = re.fullmatch(r"(\d+)(?::\d+)?", str(raw_id or "").strip())
+                    if match:
+                        unresolved_ids.append(match.group(1))
+                if unresolved_ids:
+                    unique_ids = list(dict.fromkeys(unresolved_ids))
+                    for offset in range(0, len(unique_ids), 100):
+                        hydrated_tracks.extend(client.tracks(unique_ids[offset:offset + 100]) or [])
+
+                matched: list[dict[str, Any]] = []
+                matched_ids: set[str] = set()
+                for track in hydrated_tracks:
                     normalized = _track_item(_hydrate_track(client, track))
                     credited_ids = set(normalized.get("artistIds") or [])
-                    credited_names = _normalize_track_text(normalized.get("artist") or "")
-                    if artist_key in credited_ids or _normalize_track_text(item["name"]) in credited_names:
-                        if normalized.get("id"):
-                            matched.append(normalized)
+                    credited_names = {
+                        _normalize_track_text(name)
+                        for name in _artist_credit_names(normalized.get("artist") or "")
+                    }
+                    if artist_key not in credited_ids and target_name not in credited_names:
+                        continue
+                    track_id = normalized.get("id")
+                    if track_id and track_id not in matched_ids:
+                        matched_ids.add(track_id)
+                        matched.append(normalized)
                 if matched:
-                    playlists_with_artist.append({**playlist, "matchedTracks": matched[:30],
-                                                  "artistTrackCount": len(matched)})
+                    playlists_with_artist.append({
+                        **playlist, "matchedTracks": matched[:50],
+                        "artistTrackCount": len(matched),
+                    })
             except Exception as error:
                 playlist_scan_errors = True
-                logger.debug("Artist playlist scan failed: %s", type(error).__name__)
+                logger.debug("Artist playlist scan failed for %s: %s",
+                             playlist.get("title", playlist.get("id", "")), type(error).__name__)
     except Exception as error:
         playlist_scan_errors = True
         logger.info("Artist playlist list failed: %s", type(error).__name__)
     if playlist_scan_errors:
         section_errors.append("user_playlists")
 
+    # The artist endpoint returns its own ordered list; preserve that order for Top 10.
+    # The full discography below is independently reconciled against every release.
     top_tracks = all_tracks[:10]
     fresh_candidates = albums + also_albums
     fresh_release = max(fresh_candidates, key=_artist_release_sort_key) if fresh_candidates else None
@@ -1084,6 +1143,13 @@ def load_library(x_token: str, force_refresh: bool = False) -> dict[str, Any]:
 def _normalize_track_text(value: Any) -> str:
     text = str(value or "").casefold().replace("ё", "е")
     return " ".join(re.sub(r"[^\w]+", " ", text, flags=re.UNICODE).split())
+
+
+def _artist_credit_names(value: Any) -> set[str]:
+    """Normalize individual artist credits without substring false positives."""
+    raw = str(value or "")
+    parts = re.split(r"\s*(?:,|;|\||&|×|\bx\b|\bfeat(?:uring)?\.?\b|\bft\.?\b|\bwith\b)\s*", raw, flags=re.IGNORECASE)
+    return {_normalize_track_text(part) for part in parts if _normalize_track_text(part)}
 
 
 def _resolve_track_id(client: Any, raw_id: str, title: str, artist: str, album: str = "") -> str:
