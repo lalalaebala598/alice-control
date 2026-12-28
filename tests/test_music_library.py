@@ -114,6 +114,25 @@ class MusicLibrarySerializationTests(unittest.TestCase):
         result = music_library._artist_item(artist)
         self.assertEqual(result["cover"], "https://artists/portrait")
 
+    def test_artist_serialization_collects_nested_cover_thumbnail_variants(self):
+        artist = {
+            "id": 9,
+            "name": "Gallery Artist",
+            "cover": {
+                "uri": "artists/main",
+                "thumbnails": [
+                    {"uri": "artists/alternate-one"},
+                    {"uri": "artists/alternate-two"},
+                ],
+            },
+        }
+        result = music_library._artist_item(artist)
+        self.assertEqual(result["photos"], [
+            "https://artists/main",
+            "https://artists/alternate-one",
+            "https://artists/alternate-two",
+        ])
+
     def test_artist_cover_hydration_never_uses_an_album_cover(self):
         artist = {"id": "8", "name": "Artist", "cover": ""}
         client = type("Client", (), {"artists": lambda self, ids: [
