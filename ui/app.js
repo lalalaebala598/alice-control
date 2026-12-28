@@ -1613,6 +1613,7 @@ function renderArtistProfileResult(raw) {
     profileTopTracks: Array.isArray(result.topTracks) ? result.topTracks : [],
     profileAllTracks: Array.isArray(result.allTracks) ? result.allTracks : (Array.isArray(result.topTracks) ? result.topTracks : []),
     profileAlsoTracks: Array.isArray(result.alsoTracks) ? result.alsoTracks : [],
+    profilePlaylistsWithArtist: Array.isArray(result.playlistsWithArtist) ? result.playlistsWithArtist : [],
     profileFreshRelease: result.freshRelease && typeof result.freshRelease === "object" ? result.freshRelease : null,
     profileCatalogComplete: result.catalogComplete === true,
     profileSectionErrors: Array.isArray(result.sectionErrors) ? result.sectionErrors : [] };
@@ -1714,8 +1715,44 @@ function renderArtistAlbumCards(container, albums, artist) {
     container.append(card);
   });
 }
+function renderArtistPlaylistMatches(container, playlists) {
+  if (!container) return;
+  container.replaceChildren();
+  if (!Array.isArray(playlists) || !playlists.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = "В твоих плейлистах пока не найдено треков этого исполнителя.";
+    container.append(empty);
+    return;
+  }
+  playlists.forEach(playlist => {
+    const card = document.createElement("article");
+    card.className = "artist-playlist-match";
+    const cover = createLibraryCover({ ...playlist, kind: "playlist" }, "artist-playlist-match-cover");
+    const copy = document.createElement("div");
+    copy.className = "artist-playlist-match-copy";
+    const title = document.createElement("strong");
+    title.textContent = playlist.title || "Плейлист";
+    const meta = document.createElement("span");
+    meta.textContent = (Number(playlist.artistTrackCount) || 0) + " треков исполнителя";
+    copy.append(title, meta);
+    const tracks = document.createElement("div");
+    tracks.className = "artist-playlist-match-tracks";
+    (playlist.matchedTracks || []).slice(0, 5).forEach(track => {
+      const line = document.createElement("span");
+      line.textContent = track.title || "Трек";
+      tracks.append(line);
+    });
+    card.append(cover, copy, tracks);
+    card.addEventListener("click", () => {
+      if (!backend) return;
+      backend.loadPlaylistTracks(String(playlist.id || ""), String(playlist.ownerId || ""));
+    });
+    container.append(card);
+  });
+}
 function setArtistProfileTab(tab = "overview") {
-  const valid = ["overview", "tracks", "albums", "featured", "collection"];
+  const valid = ["overview", "tracks", "albums", "featured", "collection", "playlists"];
   const active = valid.includes(tab) ? tab : "overview";
   document.querySelectorAll("[data-artist-tab]").forEach(button => {
     const selected = button.dataset.artistTab === active;
@@ -1882,6 +1919,7 @@ function renderArtistProfile(artist) {
   renderArtistAlbumCards(el("artistProfileAlsoAlbums"), alsoAlbums, artist);
   renderLikedTrackList(el("artistProfileAlsoTracks"), alsoTracks, "Совместные треки пока не удалось загрузить.");
   renderLikedTrackList(el("artistProfileSavedTracks"), saved, "В твоей коллекции пока нет треков этого исполнителя.");
+  renderArtistPlaylistMatches(el("artistProfilePlaylists"), artist.profilePlaylistsWithArtist || []);
   renderArtistProfileSpotlight(artist.profileFreshRelease ? [artist.profileFreshRelease] : albums, artist);
   if (artist.profileLoaded) {
     const hasCatalog = allTracks.length || topTracks.length || albums.length || alsoAlbums.length || alsoTracks.length;
