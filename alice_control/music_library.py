@@ -793,13 +793,14 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
                       _normalize_track_text(item["name"]) in _normalize_track_text(entry.get("artist") or "")]
         seen_track_ids.update(entry["id"] for entry in all_tracks)
 
-    # Use release payloads as a fallback if the paginated artist-track endpoint
-    # is unavailable/empty, while keeping featured tracks in their own section.
-    if not all_tracks:
-        for release in albums:
-            all_tracks.extend(tracks_from_release(release, seen_track_ids))
-            if len(all_tracks) >= 3000:
-                break
+    # Reconcile the artist-track endpoint with every release track listing.
+    # The paginated artist endpoint is useful for ranking/top tracks, but it can
+    # omit tracks on long discographies or return only a partial catalogue.
+    # Album volumes are therefore merged unconditionally, with IDs deduplicated.
+    for release in albums:
+        if len(all_tracks) >= 10000:
+            break
+        all_tracks.extend(tracks_from_release(release, seen_track_ids))
 
     also_tracks: list[dict[str, Any]] = []
     seen_also_ids: set[str] = set()
@@ -839,7 +840,7 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
     if playlist_scan_errors:
         section_errors.append("user_playlists")
 
-    top_tracks = all_tracks[:10]
+    # The artist endpoint returns its own ordered list; preserve that order for Top 10.\n    # The full discography below is independently reconciled against every release.\n    top_tracks = all_tracks[:10]
     fresh_candidates = albums + also_albums
     fresh_release = max(fresh_candidates, key=_artist_release_sort_key) if fresh_candidates else None
     item["counts"]["tracks"] = max(item["counts"]["tracks"], len(all_tracks) + len(also_tracks))
