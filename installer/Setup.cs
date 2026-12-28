@@ -121,7 +121,7 @@ namespace AliceControlSetup
             header.Controls.Add(brand);
 
             Label versionBadge = new Label();
-            versionBadge.Text = "5.5.3";
+            versionBadge.Text = "5.5.4";
             versionBadge.AutoSize = true;
             versionBadge.Font = new Font("Segoe UI Semibold", 7.5F, FontStyle.Bold);
             versionBadge.ForeColor = Lavender;
@@ -152,7 +152,7 @@ namespace AliceControlSetup
             releaseCard.SetBounds(30, 244, 660, 72);
             releaseCard.BackColor = Surface;
             Controls.Add(releaseCard);
-            Label releaseTitle = MakeLabel((updateMode ? "НОВАЯ ВЕРСИЯ  ·  5.5.3" : "ALICE CONTROL  ·  5.5.3"), 20, 14, 340, 20, 9F, TextColor, true);
+            Label releaseTitle = MakeLabel((updateMode ? "НОВАЯ ВЕРСИЯ  ·  5.5.4" : "ALICE CONTROL  ·  5.5.4"), 20, 14, 340, 20, 9F, TextColor, true);
             releaseCard.Controls.Add(releaseTitle);
             Label releaseDescription = MakeLabel((updateMode ? "Обновление компонентов приложения" : "Быстрая установка · Без лишних окон · Тёмная тема"), 18, 40, 610, 18, 8.5F, Muted, false);
             releaseCard.Controls.Add(releaseDescription);
@@ -296,7 +296,7 @@ namespace AliceControlSetup
             bool newMoved = false;
             try
             {
-                if (waitPid > 0) WaitForProcess(waitPid);
+                if (waitPid > 0) WaitForProcess(waitPid, installDirectory);
                 if (updateMode)
                 {
                     string parent = Path.GetDirectoryName(installDirectory);
@@ -417,13 +417,21 @@ namespace AliceControlSetup
             }
         }
 
-        private static void WaitForProcess(int pid)
+        private static void WaitForProcess(int pid, string expectedInstallDirectory)
         {
             Process process;
             try { process = Process.GetProcessById(pid); }
             catch (ArgumentException) { return; }
             using (process)
             {
+                // PIDs can be reused after Alice Control exits. Never wait for an
+                // unrelated process that inherited the old PID.
+                string expectedExecutable = Path.GetFullPath(Path.Combine(expectedInstallDirectory, "AliceControl.exe"));
+                string actualExecutable;
+                try { actualExecutable = Path.GetFullPath(process.MainModule.FileName); }
+                catch (Exception) { return; }
+                if (!String.Equals(actualExecutable, expectedExecutable, StringComparison.OrdinalIgnoreCase))
+                    return;
                 if (!process.WaitForExit(60000))
                     throw new TimeoutException("Alice Control is still running.");
             }
@@ -460,7 +468,7 @@ namespace AliceControlSetup
                 if (key == null) return;
                 string uninstaller = Path.Combine(installDirectory, "Uninstall Alice Control.exe");
                 key.SetValue("DisplayName", "Alice Control", RegistryValueKind.String);
-                key.SetValue("DisplayVersion", "5.5.3", RegistryValueKind.String);
+                key.SetValue("DisplayVersion", "5.5.4", RegistryValueKind.String);
                 key.SetValue("Publisher", "Alice Control", RegistryValueKind.String);
                 key.SetValue("InstallLocation", installDirectory, RegistryValueKind.String);
                 key.SetValue("DisplayIcon", executable, RegistryValueKind.String);
