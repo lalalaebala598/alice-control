@@ -112,55 +112,56 @@ def _artists(obj: Any) -> str:
 
 
 def _artist_photo_uris(artist: Any) -> list[str]:
-    """Collect distinct artist-owned portraits exposed by Yandex Music models."""
-    candidates: list[Any] = []
-    for field in ("photos", "images", "pictures", "photo", "cover_uris", "coverUris"):
-        value = _value(artist, field, default=None)
-        if isinstance(value, (list, tuple)):
-            candidates.extend(value)
-        elif value:
-            candidates.append(value)
-    candidates.extend([
-        _value(artist, "cover_uri", "coverUri", default=""),
-        _value(artist, "og_image", "ogImage", default=""),
-        _value(artist, "cover", default=None),
-        _value(artist, "all_covers", "allCovers", default=None),
-        _value(artist, "background_image_url", "backgroundImageUrl", default=None),
-    ])
+    """Collect distinct portrait and background variants from Yandex artist models."""
     result: list[str] = []
     seen: set[str] = set()
-    def collect(value: Any, depth: int = 0) -> None:
-        if value is None or depth > 4:
+    visited: set[int] = set()
+
+    def add_uri(value: Any) -> None:
+        text = str(value or "").strip().replace("%%", "1000x1000")
+        if not text:
             return
-        if isinstance(value, (list, tuple)):
+        if not text.startswith(("http://", "https://")):
+            text = "https://" + text.lstrip("/")
+        if text.startswith("https://") and text not in seen:
+            seen.add(text)
+            result.append(text)
+
+    def collect(value: Any, depth: int = 0) -> None:
+        if value is None or depth > 6 or len(result) >= 24:
+            return
+        if isinstance(value, (list, tuple, set)):
             for child in value:
                 collect(child, depth + 1)
             return
-        uri = _value(value, "uri", "url", "src", default=None)
-        if uri:
-            text = str(uri).strip().replace("%%", "1000x1000")
-            if text and not text.startswith(("http://", "https://")):
-                text = "https://" + text.lstrip("/")
-            if text.startswith("https://") and text not in seen:
-                seen.add(text)
-                result.append(text)
-        elif isinstance(value, str):
-            text = value.strip().replace("%%", "1000x1000")
-            if text and not text.startswith(("http://", "https://")):
-                text = "https://" + text.lstrip("/")
-            if text.startswith("https://") and text not in seen:
-                seen.add(text)
-                result.append(text)
-        # A cover can contain its primary URI plus several thumbnail/photo
-        # variants. Keep walking nested fields even after finding the URI.
-        for field in ("photos", "images", "pictures", "thumbnails", "photo",
-                      "cover_uris", "coverUris", "all_covers", "allCovers",
-                      "cover", "avatar"):
+        if isinstance(value, str):
+            add_uri(value)
+            return
+        marker = id(value)
+        if marker in visited:
+            return
+        visited.add(marker)
+
+        # Yandex model versions use different names for the same image field.
+        for field in ("uri", "url", "src", "cover_uri", "coverUri",
+                      "url_template", "urlTemplate", "background_image_url",
+                      "backgroundImageUrl"):
+            uri = _value(value, field, default=None)
+            if isinstance(uri, str):
+                add_uri(uri)
+
+        # Walk only known image-bearing fields. This supports BriefInfo,
+        # ArtistCover and nested Cover/Thumbnail model instances as well as dicts.
+        for field in ("all_covers", "allCovers", "photos", "images", "pictures",
+                      "thumbnails", "photo", "cover", "avatar", "background",
+                      "background_image", "backgroundImage", "cover_uris",
+                      "coverUris", "artist", "brief_info", "briefInfo",
+                      "artist_info", "artistInfo"):
             child = _value(value, field, default=None)
-            if child is not None:
+            if child is not None and child is not value:
                 collect(child, depth + 1)
-    for candidate in candidates:
-        collect(candidate)
+
+    collect(artist)
     return result[:24]
 
 
@@ -571,11 +572,6 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
                 nested = _value(details, field, default=None)
                 if nested is not None:
                     photo_sources.append(nested)
-            # Add gallery fields only after the nested primary portrait.
-            for field in ("all_covers", "allCovers", "background_image_url", "backgroundImageUrl"):
-                value = _value(details, field, default=None)
-                if value is not None:
-                    photo_sources.append(value)
             # BriefInfo carries additional artist portraits in `all_covers`.
             # Its background image is retained as a final atmosphere source.
             for field in ("all_covers", "allCovers", "background_image_url", "backgroundImageUrl"):
