@@ -114,7 +114,7 @@ def _artists(obj: Any) -> str:
 def _artist_photo_uris(artist: Any) -> list[str]:
     """Collect distinct artist-owned portraits exposed by Yandex Music models."""
     candidates: list[Any] = []
-    for field in ("photos", "images", "pictures", "photo", "cover_uris", "coverUris"):
+    for field in ("photos", "images", "pictures", "photo", "cover_uris", "coverUris", "all_covers", "allCovers", "background_image_url", "backgroundImageUrl"):
         value = _value(artist, field, default=None)
         if isinstance(value, (list, tuple)):
             candidates.extend(value)
@@ -152,7 +152,8 @@ def _artist_photo_uris(artist: Any) -> list[str]:
         # A cover can contain its primary URI plus several thumbnail/photo
         # variants. Keep walking nested fields even after finding the URI.
         for field in ("photos", "images", "pictures", "thumbnails", "photo",
-                      "cover_uris", "coverUris", "cover", "avatar"):
+                      "cover_uris", "coverUris", "all_covers", "allCovers",
+                      "cover", "avatar"):
             child = _value(value, field, default=None)
             if child is not None:
                 collect(child, depth + 1)
@@ -563,6 +564,13 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
             if details is None:
                 continue
             photo_sources.append(details)
+            # BriefInfo carries the artist gallery as `all_covers`; these are
+            # separate artist portraits, not album artwork. Its background image
+            # is also artist-owned and is retained as a final atmosphere source.
+            for field in ("all_covers", "allCovers", "background_image_url", "backgroundImageUrl"):
+                value = _value(details, field, default=None)
+                if value is not None:
+                    photo_sources.append(value)
             for field in ("artist", "brief_info", "briefInfo", "artist_info", "artistInfo"):
                 nested = _value(details, field, default=None)
                 if nested is not None:
