@@ -1240,7 +1240,7 @@ test("5.5.0 artist profile uses paginated full catalog and canonical fresh relea
   assert.match(musicLibrary, /for page in range\(250\)/);
   assert.match(musicLibrary, /"freshRelease": fresh_release/);
   assert.match(musicLibrary, /Reconcile the artist track pages with the independent track-ID index/);
-  assert.match(musicLibrary, /"catalogComplete": bool\(\(tracks_endpoint_ok \|\| track_ids_endpoint_ok\)/);
+  assert.match(musicLibrary, /"catalogComplete": bool\(\(tracks_endpoint_ok or track_ids_endpoint_ok\)/);
   assert.match(app, /profileFreshRelease: result\.freshRelease/);
   assert.match(app, /artist\.profileFreshRelease \? \[artist\.profileFreshRelease\] : albums/);
   assert.match(app, /artistProfileStatus[\s\S]*Каталог загружен частично/);
