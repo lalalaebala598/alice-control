@@ -142,6 +142,15 @@ def _artist_photo_uris(artist: Any) -> list[str]:
             return
         visited.add(marker)
 
+        # Prefer an explicit artist gallery, then the nested primary artist,
+        # then this model's own portrait URI. This preserves the public
+        # _artist_item contract while keeping BriefInfo's main portrait first.
+        for field in ("photos", "images", "pictures", "photo", "artist",
+                      "brief_info", "briefInfo", "artist_info", "artistInfo"):
+            child = _value(value, field, default=None)
+            if child is not None and child is not value:
+                collect(child, depth + 1)
+
         # Yandex model versions use different names for the same image field.
         for field in ("uri", "url", "src", "cover_uri", "coverUri",
                       "url_template", "urlTemplate", "background_image_url",
@@ -150,13 +159,10 @@ def _artist_photo_uris(artist: Any) -> list[str]:
             if isinstance(uri, str):
                 add_uri(uri)
 
-        # Walk only known image-bearing fields. This supports BriefInfo,
-        # ArtistCover and nested Cover/Thumbnail model instances as well as dicts.
-        for field in ("all_covers", "allCovers", "photos", "images", "pictures",
-                      "thumbnails", "photo", "cover", "avatar", "background",
-                      "background_image", "backgroundImage", "cover_uris",
-                      "coverUris", "artist", "brief_info", "briefInfo",
-                      "artist_info", "artistInfo"):
+        # BriefInfo.all_covers and image variants follow the primary portrait.
+        for field in ("all_covers", "allCovers", "thumbnails", "cover",
+                      "avatar", "background", "background_image",
+                      "backgroundImage", "cover_uris", "coverUris"):
             child = _value(value, field, default=None)
             if child is not None and child is not value:
                 collect(child, depth + 1)
