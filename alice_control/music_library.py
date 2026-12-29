@@ -565,7 +565,6 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
             details = method(item["id"])
             if details is None:
                 continue
-            photo_sources.append(details)
             # The nested artist object owns the primary portrait. Keep it ahead
             # of the supplementary gallery and background image in display order.
             for field in ("artist", "brief_info", "briefInfo", "artist_info", "artistInfo"):
