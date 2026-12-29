@@ -1244,3 +1244,16 @@ test("5.5.0 artist profile uses paginated full catalog and canonical fresh relea
   assert.match(app, /artist\.profileFreshRelease \? \[artist\.profileFreshRelease\] : albums/);
   assert.match(app, /artistProfileStatus[\s\S]*Каталог загружен частично/);
 });
+
+
+test("5.8.0 artist gallery uses Yandex all_covers and only the main portrait drives atmosphere", () => {
+  assert.match(musicLibrary, /"all_covers", "allCovers"/);
+  assert.match(musicLibrary, /"background_image_url", "backgroundImageUrl"/);
+  assert.match(app, /image\.classList\.add\("artist-profile-portrait"\)/);
+  assert.match(app, /libraryRequest\.image\.classList\.contains\("artist-profile-portrait"\)/);
+  const swipe = app.match(/cover\.addEventListener\("pointerup", event => \{[\s\S]*?\n    \}\);/)?.[0] || "";
+  assert.match(swipe, /Math\.abs\(dx\) < 48/);
+  assert.match(swipe, /cover\._artistPhotoSwipe\?\.\(dx < 0 \? 1 : -1\)/);
+  assert.match(app, /cover\._artistPhotoSwipe = delta =>/);
+  assert.match(styles, /artist-profile-atmosphere img\.is-transitioning/);
+});

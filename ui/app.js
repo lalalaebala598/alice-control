@@ -1863,6 +1863,25 @@ function renderArtistPhotoControls(cover, photos, artist) {
     requestArtistPortrait(thumb, url, artist);
   });
   cover.append(controls, thumbnails);
+  if (!cover.dataset.photoSwipeBound) {
+    cover.dataset.photoSwipeBound = "1";
+    let startX = 0, startY = 0;
+    cover.addEventListener("pointerdown", event => {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      startX = event.clientX; startY = event.clientY;
+    }, { passive: true });
+    cover.addEventListener("pointerup", event => {
+      if (!photos || photos.length < 2) return;
+      const dx = event.clientX - startX, dy = event.clientY - startY;
+      if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+      event.preventDefault();
+      cover._artistPhotoSwipe?.(dx < 0 ? 1 : -1);
+    });
+  }
+  cover._artistPhotoSwipe = delta => {
+    const current = artistPhotoIndexes.get(artistIdentity(artist)) || 0;
+    selectPhoto(current + delta);
+  };
 }
 function renderArtistProfile(artist) {
   if (!artist) return;
@@ -1888,7 +1907,7 @@ function renderArtistProfile(artist) {
     cover.replaceChildren();
     const fallback = document.createElement("span"); fallback.textContent = "♪"; cover.append(fallback);
     const image = document.createElement("img");
-    image.alt = artist.name || "Фото исполнителя"; image.loading = "eager"; image.decoding = "async";
+    image.alt = artist.name || "Фото исполнителя"; image.loading = "eager"; image.decoding = "async"; image.classList.add("artist-profile-portrait");
     image.dataset.artistIdentity = artistIdentity(artist);
     cover.append(image);
     cover.dataset.artistIdentity = artistIdentity(artist);
@@ -2930,7 +2949,13 @@ function renderCoverReady(raw) {
           libraryRequest.image.classList.remove("is-switching");
           applyArtworkAccent(libraryRequest.image);
           const atmosphere = el("artistProfileAtmosphereImage");
-          if (atmosphere && libraryRequest.image.currentSrc) atmosphere.src = libraryRequest.image.currentSrc;
+          if (atmosphere && libraryRequest.image.classList.contains("artist-profile-portrait") && libraryRequest.image.currentSrc) {
+            atmosphere.classList.add("is-transitioning");
+            const nextAtmosphere = libraryRequest.image.currentSrc;
+            atmosphere.onload = () => atmosphere.classList.remove("is-transitioning");
+            atmosphere.src = nextAtmosphere;
+            if (atmosphere.complete) atmosphere.classList.remove("is-transitioning");
+          }
         }
       };
       libraryRequest.image.onerror = () => {
