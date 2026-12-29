@@ -114,7 +114,7 @@ def _artists(obj: Any) -> str:
 def _artist_photo_uris(artist: Any) -> list[str]:
     """Collect distinct artist-owned portraits exposed by Yandex Music models."""
     candidates: list[Any] = []
-    for field in ("photos", "images", "pictures", "photo", "cover_uris", "coverUris", "all_covers", "allCovers", "background_image_url", "backgroundImageUrl"):
+    for field in ("photos", "images", "pictures", "photo", "cover_uris", "coverUris"):
         value = _value(artist, field, default=None)
         if isinstance(value, (list, tuple)):
             candidates.extend(value)
@@ -124,6 +124,8 @@ def _artist_photo_uris(artist: Any) -> list[str]:
         _value(artist, "cover_uri", "coverUri", default=""),
         _value(artist, "og_image", "ogImage", default=""),
         _value(artist, "cover", default=None),
+        _value(artist, "all_covers", "allCovers", default=None),
+        _value(artist, "background_image_url", "backgroundImageUrl", default=None),
     ])
     result: list[str] = []
     seen: set[str] = set()
