@@ -2960,3 +2960,14 @@ html[data-theme="light"] .playlist-detail-dialog{background:linear-gradient(150d
 
 /* Artist profile: personal playlist matches */
 .artist-playlist-matches{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}.artist-playlist-match{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:11px;padding:13px;border:1px solid rgba(205,163,238,.14);border-radius:16px;background:linear-gradient(135deg,rgba(174,123,214,.10),rgba(255,255,255,.025));cursor:pointer;transition:transform .22s,border-color .22s,background .22s}.artist-playlist-match:hover{transform:translateY(-3px);border-color:rgba(207,163,239,.4);background:rgba(168,117,211,.13)}.artist-playlist-match-cover{width:58px;height:58px;overflow:hidden;border-radius:11px}.artist-playlist-match-copy{display:grid;gap:5px;min-width:0}.artist-playlist-match-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f5eafa;font-size:12px}.artist-playlist-match-copy span{color:#b4a5bf;font-size:10px}.artist-playlist-match-tracks{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}.artist-playlist-match-tracks span{max-width:100%;padding:5px 8px;overflow:hidden;border-radius:7px;background:rgba(255,255,255,.045);color:#c9bdcf;font-size:9px;text-overflow:ellipsis;white-space:nowrap}.artist-profile-tabs{overflow-x:auto;scrollbar-width:thin}
+
+/* 5.8.0 Artist portrait experience: cinematic crossfade and touch-friendly gallery. */
+.artist-profile-atmosphere img{transition:opacity .65s ease,filter .8s ease,transform 1.2s cubic-bezier(.2,.8,.2,1);will-change:opacity,transform}
+.artist-profile-atmosphere img.is-transitioning{opacity:.12;filter:blur(34px) saturate(.65);transform:scale(1.18)}
+.artist-profile-cover{touch-action:pan-y;isolation:isolate}
+.artist-profile-cover img.artist-profile-portrait{transition:opacity .34s ease,transform .75s cubic-bezier(.2,.8,.2,1)!important;will-change:opacity,transform}
+.artist-profile-cover img.artist-profile-portrait.is-switching{opacity:.35;transform:scale(1.035)}
+.artist-photo-thumbnail{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease;}
+.artist-photo-thumbnail:hover{transform:scale(1.09)}
+.artist-photo-arrow:active{transform:scale(.92)}
+@media(prefers-reduced-motion:reduce){.artist-profile-atmosphere img,.artist-profile-cover img.artist-profile-portrait,.artist-photo-thumbnail,.artist-photo-arrow{transition:none!important}}
