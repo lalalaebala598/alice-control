@@ -566,17 +566,18 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
             if details is None:
                 continue
             photo_sources.append(details)
-            # BriefInfo carries the artist gallery as `all_covers`; these are
-            # separate artist portraits, not album artwork. Its background image
-            # is also artist-owned and is retained as a final atmosphere source.
-            for field in ("all_covers", "allCovers", "background_image_url", "backgroundImageUrl"):
-                value = _value(details, field, default=None)
-                if value is not None:
-                    photo_sources.append(value)
+            # The nested artist object owns the primary portrait. Keep it ahead
+            # of the supplementary gallery and background image in display order.
             for field in ("artist", "brief_info", "briefInfo", "artist_info", "artistInfo"):
                 nested = _value(details, field, default=None)
                 if nested is not None:
                     photo_sources.append(nested)
+            # BriefInfo carries additional artist portraits in `all_covers`.
+            # Its background image is retained as a final atmosphere source.
+            for field in ("all_covers", "allCovers", "background_image_url", "backgroundImageUrl"):
+                value = _value(details, field, default=None)
+                if value is not None:
+                    photo_sources.append(value)
             if raw_counts is None:
                 raw_counts = _value(details, "counts", default=None)
                 if raw_counts is None:
