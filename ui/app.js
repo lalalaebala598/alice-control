@@ -1875,13 +1875,13 @@ function renderArtistPhotoControls(cover, photos, artist) {
       const dx = event.clientX - startX, dy = event.clientY - startY;
       if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
       event.preventDefault();
-      selectSwipePhoto(dx < 0 ? 1 : -1);
+      cover._artistPhotoSwipe?.(dx < 0 ? 1 : -1);
     });
   }
-  function selectSwipePhoto(delta) {
+  cover._artistPhotoSwipe = delta => {
     const current = artistPhotoIndexes.get(artistIdentity(artist)) || 0;
     selectPhoto(current + delta);
-  }
+  };
 }
 function renderArtistProfile(artist) {
   if (!artist) return;
