@@ -571,6 +571,11 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
                 nested = _value(details, field, default=None)
                 if nested is not None:
                     photo_sources.append(nested)
+            # Add gallery fields only after the nested primary portrait.
+            for field in ("all_covers", "allCovers", "background_image_url", "backgroundImageUrl"):
+                value = _value(details, field, default=None)
+                if value is not None:
+                    photo_sources.append(value)
             # BriefInfo carries additional artist portraits in `all_covers`.
             # Its background image is retained as a final atmosphere source.
             for field in ("all_covers", "allCovers", "background_image_url", "backgroundImageUrl"):
