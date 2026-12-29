@@ -1888,7 +1888,7 @@ function renderArtistProfile(artist) {
     cover.replaceChildren();
     const fallback = document.createElement("span"); fallback.textContent = "♪"; cover.append(fallback);
     const image = document.createElement("img");
-    image.alt = artist.name || "Фото исполнителя"; image.loading = "eager"; image.decoding = "async";
+    image.alt = artist.name || "Фото исполнителя"; image.loading = "eager"; image.decoding = "async"; image.classList.add("artist-profile-portrait");
     image.dataset.artistIdentity = artistIdentity(artist);
     cover.append(image);
     cover.dataset.artistIdentity = artistIdentity(artist);
@@ -2930,7 +2930,13 @@ function renderCoverReady(raw) {
           libraryRequest.image.classList.remove("is-switching");
           applyArtworkAccent(libraryRequest.image);
           const atmosphere = el("artistProfileAtmosphereImage");
-          if (atmosphere && libraryRequest.image.currentSrc) atmosphere.src = libraryRequest.image.currentSrc;
+          if (atmosphere && libraryRequest.image.classList.contains("artist-profile-portrait") && libraryRequest.image.currentSrc) {
+            atmosphere.classList.add("is-transitioning");
+            const nextAtmosphere = libraryRequest.image.currentSrc;
+            atmosphere.onload = () => atmosphere.classList.remove("is-transitioning");
+            atmosphere.src = nextAtmosphere;
+            if (atmosphere.complete) atmosphere.classList.remove("is-transitioning");
+          }
         }
       };
       libraryRequest.image.onerror = () => {
