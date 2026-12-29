@@ -753,26 +753,37 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
             if not total and len(page_items) < page_size:
                 break
 
-    # Compatibility fallback for older client versions exposing only track IDs.
-    if not all_tracks:
-        # Some account/region combinations return an empty /tracks page while
-        # album payloads still contain the playable catalogue.
-        ids_method = getattr(client, "artists_track_ids", None)
-        if callable(ids_method):
+    # Reconcile the artist track pages with the independent track-ID index.
+    # The /tracks endpoint can return a valid but truncated first page, so using
+    # track IDs only when it is completely empty silently loses the rest of the
+    # artist's catalogue. Always merge both sources, preserving /tracks order.
+    ids_method = getattr(client, "artists_track_ids", None)
+    track_ids_endpoint_ok = False
+    if callable(ids_method):
+        seen_id_pages: set[tuple[str, ...]] = set()
+        for page in range(250):
             try:
-                for page in range(250):
-                    ids = ids_method(artist_key, page=page, page_size=20) or []
-                    page_items = _artist_profile_track_items(ids, client)
-                    fresh = [entry for entry in page_items if entry["id"] not in seen_track_ids]
-                    if not fresh:
-                        break
-                    all_tracks.extend(fresh)
-                    seen_track_ids.update(entry["id"] for entry in fresh)
-                    if len(ids) < 20:
-                        break
+                ids = ids_method(artist_key, page=page, page_size=20) or []
+                track_ids_endpoint_ok = True
             except Exception as error:
-                section_errors.append("artists_track_ids")
-                logger.info("Artist track ID pages failed: %s", type(error).__name__)
+                if page == 0:
+                    section_errors.append("artists_track_ids")
+                logger.info("Artist track ID page %s failed: %s", page, type(error).__name__)
+                break
+            if not ids:
+                break
+            page_signature = tuple(str(value) for value in ids)
+            if page_signature in seen_id_pages:
+                break
+            seen_id_pages.add(page_signature)
+            page_items = _artist_profile_track_items(ids, client)
+            fresh = [entry for entry in page_items if entry["id"] not in seen_track_ids]
+            if fresh:
+                all_tracks.extend(fresh)
+                seen_track_ids.update(entry["id"] for entry in fresh)
+            # Do not stop on a short page: Yandex may return a partial page
+            # while its index is still paginating. The empty/repeated page is
+            # the reliable end marker, and the hard cap protects bad responses.
 
     def tracks_from_release(release: dict[str, Any], seen: set[str]) -> list[dict[str, Any]]:
         try:
@@ -933,7 +944,7 @@ def get_artist_profile(x_token: str, artist_id: str = "", artist_name: str = "")
         "playlistsWithArtist": playlists_with_artist,
         "freshRelease": fresh_release,
         "sectionErrors": section_errors,
-        "catalogComplete": bool(tracks_endpoint_ok and (direct_available or discography_available) and also_available),
+        "catalogComplete": bool((tracks_endpoint_ok or track_ids_endpoint_ok) and (direct_available or discography_available) and also_available),
     }
 
 def _load_user_playlists(client: Any) -> list[dict[str, Any]]:

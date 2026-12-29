@@ -666,6 +666,48 @@ class MusicLibraryArtistCatalogRebuildTests(unittest.TestCase):
         self.assertEqual(result["artist"]["description"], "Bio")
         self.assertTrue(result["catalogComplete"])
 
+    def test_artist_catalog_merges_track_ids_when_artist_tracks_page_is_partial(self):
+        class PartialIndexClient:
+            def artists(self, artist_ids):
+                return [{"id": 503, "name": "Partial Index Artist", "counts": {"tracks": 3}}]
+            def artists_direct_albums(self, artist_id, page=0, page_size=20):
+                return {"albums": [], "pager": {"total": 0}}
+            def artists_discography_albums(self, artist_id, page=0, page_size=20):
+                return {"albums": [], "pager": {"total": 0}}
+            def artists_also_albums(self, artist_id, page=0, page_size=20):
+                return {"albums": [], "pager": {"total": 0}}
+            def artists_tracks(self, artist_id, page=0, page_size=20):
+                # The endpoint responds successfully but exposes only a partial
+                # catalogue. This must not suppress the independent ID index.
+                if page == 0:
+                    return {"tracks": [{"id": 1, "title": "First Page Track",
+                                        "artists": [{"id": 503, "name": "Partial Index Artist"}]}],
+                            "pager": {"total": 1}}
+                return {"tracks": [], "pager": {"total": 1}}
+            def artists_track_ids(self, artist_id, page=0, page_size=20):
+                pages = {0: ["1", "2"], 1: ["3"], 2: []}
+                return pages.get(page, [])
+            def tracks(self, track_ids):
+                catalogue = {
+                    "1": {"id": 1, "title": "First Page Track",
+                          "artists": [{"id": 503, "name": "Partial Index Artist"}]},
+                    "2": {"id": 2, "title": "Recovered Track Two",
+                          "artists": [{"id": 503, "name": "Partial Index Artist"}]},
+                    "3": {"id": 3, "title": "Recovered Track Three",
+                          "artists": [{"id": 503, "name": "Partial Index Artist"}]},
+                }
+                return [catalogue[str(track_id)] for track_id in track_ids if str(track_id) in catalogue]
+            def users_playlists_list(self):
+                return []
+
+        with patch.object(music_library, "_client", return_value=PartialIndexClient()):
+            result = music_library.get_artist_profile("catalog-token", "503", "")
+
+        self.assertEqual([track["id"] for track in result["allTracks"]], ["1", "2", "3"])
+        self.assertEqual([track["title"] for track in result["allTracks"]],
+                         ["First Page Track", "Recovered Track Two", "Recovered Track Three"])
+        self.assertEqual([track["id"] for track in result["topTracks"]], ["1", "2", "3"])
+
     def test_artist_catalog_accepts_list_shaped_album_endpoint_and_nested_track_records(self):
         class ListClient:
             def artists(self, artist_ids): return [{"id": 502, "name": "List Artist"}]
