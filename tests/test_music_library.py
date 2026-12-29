@@ -721,8 +721,16 @@ class ArtistBriefMetadataFallbackTests(unittest.TestCase):
             def artists(self, artist_ids):
                 return [{"id": 778, "name": "Portrait Artist"}]
             def artists_brief_info(self, artist_id):
-                return {"artist": {"id": 778, "name": "Portrait Artist",
-                                   "cover_uri": "avatars/portrait%%"}} 
+                return {
+                    "artist": {"id": 778, "name": "Portrait Artist",
+                               "cover_uri": "avatars/portrait%%"},
+                    "all_covers": [
+                        {"uri": "avatars/gallery-one%%"},
+                        {"uri": "avatars/gallery-two%%"},
+                        {"uri": "avatars/gallery-three%%"},
+                    ],
+                    "background_image_url": "avatars/artist-background%%",
+                } 
             def artists_direct_albums(self, artist_id, **kwargs): return {"albums": []}
             def artists_discography_albums(self, artist_id, **kwargs): return {"albums": []}
             def artists_also_albums(self, artist_id, **kwargs): return {"albums": []}
@@ -734,6 +742,11 @@ class ArtistBriefMetadataFallbackTests(unittest.TestCase):
             result = music_library.get_artist_profile("token", "778", "")
         self.assertEqual(result["artist"]["cover"], "https://avatars/portrait1000x1000")
         self.assertIn("https://avatars/portrait1000x1000", result["artist"]["photos"])
+        self.assertIn("https://avatars/gallery-one1000x1000", result["artist"]["photos"])
+        self.assertIn("https://avatars/gallery-two1000x1000", result["artist"]["photos"])
+        self.assertIn("https://avatars/gallery-three1000x1000", result["artist"]["photos"])
+        self.assertIn("https://avatars/artist-background1000x1000", result["artist"]["photos"])
+        self.assertEqual(len(result["artist"]["photos"]), 5)
 
     def test_artist_profile_uses_safe_direct_albums_as_last_catalogue_fallback(self):
         class SafeClient:
