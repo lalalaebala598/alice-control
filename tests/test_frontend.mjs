@@ -1251,6 +1251,9 @@ test("5.8.0 artist gallery uses Yandex all_covers and only the main portrait dri
   assert.match(musicLibrary, /"background_image_url", "backgroundImageUrl"/);
   assert.match(app, /image\.classList\.add\("artist-profile-portrait"\)/);
   assert.match(app, /libraryRequest\.image\.classList\.contains\("artist-profile-portrait"\)/);
-  assert.match(app, /selectSwipePhoto\(dx < 0 \? 1 : -1\)/);
+  const swipe = app.match(/cover\.addEventListener\("pointerup", event => \{[\s\S]*?\n    \}\);/)?.[0] || "";
+  assert.match(swipe, /Math\.abs\(dx\) < 48/);
+  assert.match(swipe, /cover\._artistPhotoSwipe\?\.\(dx < 0 \? 1 : -1\)/);
+  assert.match(app, /cover\._artistPhotoSwipe = delta =>/);
   assert.match(styles, /artist-profile-atmosphere img\.is-transitioning/);
 });
